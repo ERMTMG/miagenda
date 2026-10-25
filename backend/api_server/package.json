@@ -1,0 +1,24 @@
+{
+  "name": "api_server",
+  "version": "1.0.0",
+  "description": "Este directorio contiene la implementación de la API del servidor por HTTP desarrollada en Node.js.",
+  "main": "index.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "db:migrate": "dbmate --migrations-dir ../db/migrations --schema-file ../db/schema.sql up",
+    "db:new": "dbmate --migrations-dir ../db/migrations --schema-file ../db/schema.sql new"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0",
+    "mysql2": "^3.24.6"
+  },
+  "devDependencies": {
+    "dbmate": "^2.37.0",
+    "nodemon": "^3.1.14"
+  }
+}
