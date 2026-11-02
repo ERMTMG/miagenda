@@ -5,9 +5,10 @@ CREATE TABLE ma_student_config (
     button_size ENUM('xs', 's', 'm', 'l', 'xl') NOT NULL,
     representation_mode ENUM('txt', 'pictogram') NOT NULL,
     task_time_view ENUM('timer', 'progressbar', 'none') NOT NULL,
-    button_position INT NOT NULL, --TODO: poner opciones propiamente dichas, todavía no se sabe cuáles van a ser los presets
+    -- TODO: poner opciones propiamente dichas, todavía no se sabe cuáles van a ser los presets
+    button_position INT NOT NULL, 
     theme ENUM('light', 'dark') NOT NULL,
-    theme_color ENUM('blue', 'red', 'green', 'orange', 'purple'), --hacen falta más colores?
+    theme_color ENUM('blue', 'red', 'green', 'orange', 'purple'), -- hacen falta más colores?
     alternate_profile_picture MEDIUMBLOB,
 
     FOREIGN KEY (student_id) REFERENCES ma_students(user_id)
