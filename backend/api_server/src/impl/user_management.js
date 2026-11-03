@@ -1,5 +1,5 @@
-import { getDbPool } from "../db_pool";
-import { UserRole } from "../middleware/authentication";
+import { getDbPool } from "../db_pool.js";
+import { UserRole } from "../middleware/authentication.js";
 
 // TODO: diseñar api
 /**

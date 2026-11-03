@@ -1,6 +1,6 @@
 import fp from 'fastify-plugin';
 import * as fast from 'fastify';
-import { getDbPool } from '../db_pool';
+import { getDbPool } from '../db_pool.js';
 
 /**
  * Función que se encarga de hacer disponible el _pool_ de conexiones a la base de datos desde la instancia de Fastify. 
