@@ -113,7 +113,7 @@ export async function createNewUser(userData) {
 function convertUserRow(row) {
     return {
         name: row.user_name || '',
-        imageBinary: (Buffer.from(row.user_img) || Buffer.from([])).toString('binary'),
+        imageBinary: (Buffer.from(row.user_img || [])).toString('binary'),
         usable: row.usable || false,
         role: row.user_role || UserRole.STUDENT,
     }
@@ -151,9 +151,9 @@ export async function getUserList(pageNumber, pageSize) {
     LEFT JOIN ma_family_tutors f ON f.user_id = u.user_id
     LEFT JOIN ma_students s on s.user_id = u.user_id
     ORDER BY u.user_id
-    LIMIT :limit OFFSET :offset;`;
+    LIMIT ? OFFSET ?;`;
 
-    /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, { limit: pageSize, offset });
+    /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, [pageSize, offset]);
     return rows.map(convertUserRow);
 }
 

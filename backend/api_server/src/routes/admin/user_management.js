@@ -12,6 +12,7 @@ import * as fastify from 'fastify';
          *  monitoredStudentId: int[] | undefined
  * }} UserCreationData
  */
+export let UserCreationData = {};
 
 /**
  * @param {fastify.FastifyInstance} fastify
@@ -71,7 +72,7 @@ export default async function adminUserManagerRoutes(fastify) {
                     },
                     monitoredStudentIds: {
                         type: 'array',
-                        items: { type: 'int' }
+                        items: { type: 'number' }
                     }
                 }
             }

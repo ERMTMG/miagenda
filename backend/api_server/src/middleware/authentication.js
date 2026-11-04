@@ -1,5 +1,6 @@
 import * as fastify from 'fastify';
 import mysql from 'mysql2/promise';
+import { getDbPool } from '../db_pool.js';
 
 /**
  * Decorador de las peticiones HTTP que comprueba la autenticación, mirando si hay una _cookie_ de sesión y asignándola a su usuario en ese caso.
@@ -16,20 +17,21 @@ export async function authenticate(request, reply) {
     
     /** @type {mysql.Pool} */ const db = request.server.db;
     const [rows, _] = await db.execute(`
-        SELECT s.session_id, CONVERT(s.user_id, CHAR) AS user_id
+        SELECT s.session_id, s.user_id
         FROM ma_sessions s
-        WHERE s.session_id = ? AND s.expiration_time > CURRENT_TIMESTAMP;
-        `, [sessionId]); // Nota: Se transforma el user_id a un string porque los números en JS son todos floats
-    
+        WHERE s.session_id = ? AND s.expiration_time > CURRENT_TIMESTAMP;`, 
+        [sessionId]
+    );
+        
     if(rows.length === 0) {
         return reply.code(401).send({
             error: 'Invalid session'
         });
     }
-
+    
     /**
-     * @type {{session_id: string, user_id: string}}
-     */
+     * @type {{session_id: string, user_id: number}}
+    */
     const session = rows[0];
     request.userId = session.user_id;
     request.sessionId = session.session_id;
@@ -68,18 +70,20 @@ function getRoleCheckerQuery(role) {
 export function requireRole(requiredRole) {
     /** @param {fastify.FastifyRequest} request @param {fastify.FastifyReply} reply */
     return async function(request, reply) {
-        /** @type {string | undefined} */ const userId = request.userId;
+        /** @type {number | undefined} */ const userId = request.userId;
         if(userId === undefined) {
             return reply.code(401).send({
                 error: 'Authentication required'
             });
         }
         
-        /** @type {mysql.Pool} */ const db = request.server.db;
-        const [rows, _] = db.execute(
+        const db = getDbPool();
+        const [rows, _] = await db.query(
             getRoleCheckerQuery(requiredRole), 
-            [Number(userId)]
+            [userId]
         );
+        
+        console.log(`userid: ${userId}`);
 
         if(rows.length === 0) {
             return reply.code(403).send({

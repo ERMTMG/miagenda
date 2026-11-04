@@ -12,7 +12,7 @@ export default async function loginRoutes(fastify) {
         /** @type {{username: string, password: string}} */ const body = request.body;
         const sessionId = await login(body.username, body.password);
         if(sessionId !== null) {
-            reply.setCookie('session-id', sessionId, {
+            reply.setCookie('sessionId', sessionId, {
                 httpOnly: true,
                 secure: true,
                 sameSite: 'lax',
