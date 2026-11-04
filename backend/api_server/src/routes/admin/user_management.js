@@ -1,6 +1,17 @@
-import { getUserCount, getUserList } from "../../impl/user_management.js";
+import { createNewUser, getUserCount, getUserList } from "../../impl/user_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
+
+/**
+ * @typedef {{
+         *  username: string,
+         *  userImgBlob: string | null, // creo que esto es el blob 
+         *  userRole: 'student' | 'professional' | 'family-tutor',
+         *  autonomyPermission: boolean | undefined,
+         *  dietaryRestrictions: string[] | undefined,
+         *  monitoredStudentId: int[] | undefined
+ * }} UserCreationData
+ */
 
 /**
  * @param {fastify.FastifyInstance} fastify
@@ -8,11 +19,7 @@ import * as fastify from 'fastify';
 export default async function adminUserManagerRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.ADMINISTRATOR));
-    fastify.post('/users', (request, reply) => { // POST /users, añade nuevo usuario
-
-    });
-
-    fastify.get('/users', async (request, reply) => { // GET /users, lista usuarios
+    fastify.get('/users', async (request, _) => { // GET /users, lista usuarios
         const DEFAULT_PAGE_SIZE = 32;
         const MAX_PAGE_SIZE = 128;
 
@@ -36,4 +43,47 @@ export default async function adminUserManagerRoutes(fastify) {
             totalPages
         }
     });
+
+    fastify.post('/users', {
+        schema: {
+            body: {
+                type: 'object',
+                required: ['username', 'userImgBlob', 'userRole'],
+                additionalProperties: false,
+                properties: {
+                    username: {
+                        type: 'string', 
+                    },
+                    userImgBlob: {
+                        type: 'string',
+                        contentEncoding: 'base64',
+                    }, 
+                    userRole: {
+                        type: 'string',
+                        enum: ['student', 'professional', 'family-tutor'],
+                    },
+                    autonomyPermission: {
+                        type: 'boolean',
+                    },
+                    dietaryRestrictions: {
+                        type: 'array',
+                        items: { type: 'string' }
+                    },
+                    monitoredStudentIds: {
+                        type: 'array',
+                        items: { type: 'int' }
+                    }
+                }
+            }
+        }
+    },
+    async (request, _) => { // POST /users, añadir usuario
+        /** 
+         * @type {UserCreationData} */ 
+        const userData = request.body;
+        const createdUserId = await createNewUser(userData);
+        return {
+            userId: createdUserId
+        };
+    })
 }

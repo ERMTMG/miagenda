@@ -1,12 +1,97 @@
 import { getDbPool } from "../db_pool.js";
 import { UserRole } from "../middleware/authentication.js";
+import { UserCreationData } from "../routes/admin/user_management.js";
+import crypto from 'node:crypto';
 
-// TODO: diseñar api
 /**
- * @param  {...any} _
+ * @returns {[string, string]}
  */
-export async function createNewUser(..._) {
+function getDefaultPassHashAndSalt() {
+    const SALT_LENGTH = 8;
+    const salt = crypto.randomBytes(SALT_LENGTH).toString('hex');
+    const DEFAULT_PASSWORD = 'password';
+    const hashBuffer = crypto.argon2Sync('argon2id', {
+        message: DEFAULT_PASSWORD,
+        nonce: salt,
+        parallelism: 1,
+        memory: 2 ** 16,
+        passes: 2,
+        tagLength: 32,
+    });
+    return [hashBuffer.toString('hex'), salt];
+}
 
+/**
+ * 
+ * @param {string} username 
+ * @param {Buffer?} imgBlob 
+ * @returns {Promise<number>}
+ */
+async function createGenericUser(username, imgBlob) {
+    const QUERY = `INSERT INTO ma_users (user_name, pass_hash, pass_salt, user_img, usable) 
+    VALUES (?, ?, ?, ?, 1)`;
+    const [passHash, passSalt] = getDefaultPassHashAndSalt();
+    const [result] = await getDbPool().execute(QUERY, [username, passHash, passSalt, imgBlob]);
+    return result.insertId;
+}
+
+/**
+ * 
+ * @param {number} userId 
+ * @param {boolean} autonomyPermission 
+ * @param {string[]} dietaryRestrictions 
+ */
+async function setStudentData(userId, autonomyPermission, dietaryRestrictions) {
+    const STUDENT_AUTONOMY_QUERY = `INSERT INTO ma_students (user_id, autonomy_permission) VALUES (?, ?)`;
+    const DIETARY_RESTRICTION_ADD_QUERY = `INSERT IGNORE INTO ma_dietary_restrictions (restriction_name) VALUES (?)`;
+    const DIETARY_RESTRICTION_ASSIGN_QUERY = `INSERT INTO ma_student_diets (student_id, student_restriction) VALUES (?, ?)`;
+    await getDbPool().execute(STUDENT_AUTONOMY_QUERY, [userId, autonomyPermission]);
+    for(const restriction of dietaryRestrictions) {
+        await getDbPool().execute(DIETARY_RESTRICTION_ADD_QUERY, [restriction]);
+        await getDbPool().execute(DIETARY_RESTRICTION_ASSIGN_QUERY, [userId, restriction]);
+    }
+}  
+
+/**
+ * 
+ * @param {number} userId 
+ * @param {number[]} managedStudents 
+ * @param {'professional' | 'family-tutor'} role 
+ */
+async function setProfessionalOrTutorData(userId, managedStudents, role) {
+    const PROFESSIONAL_QUERY = `INSERT INTO ma_professional_management (prof_id, managed_student_id) VALUES ?`;
+    const TUTOR_QUERY = `INSERT INTO ma_tutor_management (tutor_id, managed_student_id) VALUES ?`;
+    const insertedValues = managedStudents.map(
+        /** @returns {[number, number]} */ (studentId) => { return [userId, studentId]; }
+    );
+    if(role === 'professional') {
+        await getDbPool().execute(PROFESSIONAL_QUERY, [insertedValues]);
+    } else {
+        await getDbPool().execute(TUTOR_QUERY, [insertedValues]);
+    }
+}
+
+/**
+ * @param {UserCreationData} userData
+ * @returns {Promise<number>}
+ */
+export async function createNewUser(userData) {
+    const { username, userImgBlob: imgBlobEncoded, userRole } = userData; 
+    const imgBlob = (imgBlobEncoded === null) ? null : Buffer.from(imgBlobEncoded, 'base64');
+    const userId = await createGenericUser(username, imgBlob);
+    switch(userRole) {
+      case 'student': {
+        const autonomyPermission = (userData.autonomyPermission === undefined) ? true : userData.autonomyPermission;
+        const dietaryRestrictions = (userData.dietaryRestrictions === undefined) ? [] : userData.dietaryRestrictions;
+        await setStudentData(userId, autonomyPermission, dietaryRestrictions);
+      } break;
+      case 'professional':
+      case 'family-tutor': {
+        const managedStudents = (userData.monitoredStudentId === undefined) ? [] : userData.monitoredStudentId;
+        await setProfessionalOrTutorData(userId, managedStudents, userRole);
+      } break;
+    }
+    return userId;
 }
 
 /**
