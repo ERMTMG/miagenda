@@ -12,7 +12,7 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
 
   //los controladores son para los inputs
-  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _userController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
   bool _isPasswordVisible = false;
@@ -20,7 +20,7 @@ class _LoginPageState extends State<LoginPage> {
   //Libera memoria destruyendo los controladores
   @override
   void dispose() {
-    _emailController.dispose();
+    _userController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -31,7 +31,7 @@ class _LoginPageState extends State<LoginPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Entrando con ${_emailController.text}...'),
+          content: Text('Entrando con ${_userController.text}...'),
           backgroundColor: Colors.green,
           duration: const Duration(seconds: 1),
         ),
@@ -97,10 +97,10 @@ class _LoginPageState extends State<LoginPage> {
 
                           //CAMPO EMAIL
                           TextFormField(
-                            controller: _emailController,
+                            controller: _userController,
                             keyboardType: TextInputType.emailAddress,
                             decoration: InputDecoration(
-                              labelText: 'Correo electrónico',
+                              labelText: 'Usuario',
                               prefixIcon: const Icon(Icons.email_outlined),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
@@ -108,11 +108,7 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                             validator: (value) {
                               if (value == null || value.isEmpty) {
-                                return 'El correo esta vació';
-                              }
-                              if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                                  .hasMatch(value)) {
-                                return 'El formato de correo no es correcto';
+                                return 'La contraseña esta vacia';
                               }
                               return null;
                             },
