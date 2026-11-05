@@ -7,7 +7,23 @@ import login from '../../impl/login.js';
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function loginRoutes(fastify) {
-    fastify.post('/login', async (request, reply) => {
+    fastify.post('/login', {
+        schema: {
+            body: {
+                type: 'object',
+                required: ['username', 'password'],
+                additionalProperties: false,
+                properties: {
+                    username: {
+                        type: 'string', 
+                    },
+                    password: {
+                        type: 'string',
+                    } 
+                }
+            }
+        }
+    }, async (request, reply) => {
         // TODO: validar estructura del JSON del cuerpo (se necesita un esquema de ruta)
         /** @type {{username: string, password: string}} */ const body = request.body;
         const sessionId = await login(body.username, body.password);
