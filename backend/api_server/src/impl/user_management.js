@@ -126,11 +126,6 @@ function convertUserRow(row) {
  * @pre `pageNumber` y `pageSize` son números enteros.
  */
 export async function getUserList(pageNumber, pageSize) {
-    const MAX_PAGE_SIZE = 128;
-
-    pageNumber = Math.round(pageNumber);
-    pageSize = Math.round(pageSize);
-
     const offset = pageSize * (pageNumber - 1);
 
     const QUERY = 
@@ -158,7 +153,7 @@ export async function getUserList(pageNumber, pageSize) {
 }
 
 /**
- * @returns {number}
+ * @returns {Promise<number>}
  */
 export async function getUserCount() {
     const QUERY = `SELECT COUNT(*) AS count FROM ma_users;`
