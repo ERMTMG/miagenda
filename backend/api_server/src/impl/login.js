@@ -3,7 +3,7 @@ import { argon2, argon2Sync } from "node:crypto";
 
 /**
  * @typedef {{
- *  id: string,
+ *  id: number,
  *  passHash: string,
  *  passSalt: string
  * }} UserLoginData
@@ -11,12 +11,12 @@ import { argon2, argon2Sync } from "node:crypto";
  * @returns {Promise<UserLoginData[]>}
  */
 async function getUserLoginData(username) {
-    const QUERY = `SELECT CONVERT(u.user_id, CHAR) id, u.pass_hash, u.pass_salt
+    const QUERY = `SELECT u.user_id, u.pass_hash, u.pass_salt
     FROM ma_users u
     WHERE u.user_name = ? AND u.usable = 1;`
     /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, [username]);
     return rows.map((row) => { 
-        return { id: row.id, passHash: row.pass_hash, passSalt: row.pass_salt };
+        return { id: row.user_id, passHash: row.pass_hash, passSalt: row.pass_salt };
     });
 }
 
@@ -64,13 +64,13 @@ async function getValidLogin(username, password) {
 
 /**
  * 
- * @param {string} userId
+ * @param {number} userId
  * @return {Promise<string>} 
  */
 async function createNewSession(userId) {
     const QUERY = `INSERT INTO 
         ma_sessions(session_id, user_id, creation_time, last_activity_time)
-    VALUES (?, CONVERT(?, INT), CURRENT_TIMESTAMP(), CURRENT_TIMESTAMP());`;
+    VALUES (?, ?, CURRENT_TIMESTAMP(), CURRENT_TIMESTAMP());`;
     const sessionCode = crypto.randomUUID().replaceAll('-', ''); // Cadena hex de 32 caracteres aleatorios. Es casi imposible que dos UUIDs colisionen por casualidad
     try {
         await getDbPool().execute(QUERY, [sessionCode, userId]);
