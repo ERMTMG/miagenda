@@ -1,4 +1,4 @@
-import { createNewUser, getUserCount, getUserList } from "../../impl/user_management.js";
+import { createNewUser, getUserCount, getUserList, deleteUser } from "../../impl/user_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -86,5 +86,29 @@ export default async function adminUserManagerRoutes(fastify) {
         return {
             userId: createdUserId
         };
+    })
+
+    fastify.delete('/users/:userId', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['userId'],
+                properties: {
+                    userId: { 
+                        type: 'integer',
+                        minimum: 1
+                    }
+                },
+                additionalProperties: false
+            }
+        }
+    }, async (request, reply) => { // DELETE /users/:userId, eliminar usuario
+        /** @type {number} */ const userId = Number(request.params.userId);
+        if(isNaN(userId)) {
+            reply.status(400).send({ error: 'Invalid user ID' });
+            return;
+        }
+        const success = await deleteUser(userId);
+        return { result: success };
     })
 }

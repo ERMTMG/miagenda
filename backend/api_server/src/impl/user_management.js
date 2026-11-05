@@ -165,3 +165,27 @@ export async function getUserCount() {
     const [rows, _] = await getDbPool().query(QUERY);
     return rows[0].count;
 }
+
+/**
+ * @param {number} userId
+ * @returns {Promise<boolean>}
+ */
+export async function deleteUser(userId) {
+    const QUERY = `UPDATE ma_users SET usable = 0 WHERE user_id = ?;`;
+    const [result, _] = await getDbPool().execute(QUERY, [userId]);
+    return result.affectedRows > 0;
+}
+
+/**
+ * @param {number} userId
+ *  * @typedef {{
+ *      name: string,
+ *      imageBinary: string,
+ *      usable: boolean,
+ *      role: 'administrator' | 'professional' | 'family-tutor' | 'student',
+ *      other: undefined
+ * }} UserRow
+ * @returns {UserRow}
+ */
+export async function getUserById(userId) {
+}
