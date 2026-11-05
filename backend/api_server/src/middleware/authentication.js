@@ -18,8 +18,10 @@ export async function authenticate(request, reply) {
     /** @type {mysql.Pool} */ const db = request.server.db;
     const [rows, _] = await db.execute(`
         SELECT s.session_id, s.user_id
-        FROM ma_sessions s
-        WHERE s.session_id = ? AND s.expiration_time > CURRENT_TIMESTAMP;`, 
+        FROM ma_sessions s LEFT JOIN ma_users u ON u.user_id = s.user_id
+        WHERE s.session_id = ? 
+        AND s.expiration_time > CURRENT_TIMESTAMP
+        AND u.usable = 1;`, 
         [sessionId]
     );
         

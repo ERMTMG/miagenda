@@ -13,7 +13,7 @@ import { argon2, argon2Sync } from "node:crypto";
 async function getUserLoginData(username) {
     const QUERY = `SELECT CONVERT(u.user_id, CHAR) id, u.pass_hash, u.pass_salt
     FROM ma_users u
-    WHERE u.user_name = ?;`
+    WHERE u.user_name = ? AND u.usable = 1;`
     /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, [username]);
     return rows.map((row) => { 
         return { id: row.id, passHash: row.pass_hash, passSalt: row.pass_salt };
