@@ -1,5 +1,5 @@
 import { error } from "node:console";
-import { addClassMember, createClass, getClassCount, getClassesList, getClassMemberList, setClassPictogram } from "../../impl/class_management.js";
+import { addClassMember, createClass, getClassCount, getClassesList, getClassMemberList, removeClassMember, setClassPictogram } from "../../impl/class_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -165,5 +165,36 @@ export default async function adminClassManagerRoutes(fastify) {
         } else {
             return { added: result };
         }
+    })
+
+    fastify.delete('/classes/:className/members/:memberId', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['className', 'memberId'],
+                additionalProperties: false,
+                properties: {
+                    className: {
+                        type: 'string',
+                        minLength: 4,
+                        maxLength: 64,
+                    },
+                    memberId: {
+                        type: 'integer',
+                        minimum: 1,
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {string} */ const className = request.params.className;
+        const memberId = Number(request.params.memberId);
+        if(Number.isNaN(memberId)) {
+            reply.code(400).send({
+                error: 'Invalid user ID'
+            });
+        }
+        const removed = await removeClassMember(className, memberId);
+        return { result: removed };
     })
 }

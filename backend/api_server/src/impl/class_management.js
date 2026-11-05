@@ -107,3 +107,14 @@ export async function addClassMember(className, userId) {
     const [result, _] = await getDbPool().query(QUERY, [className, userId]);
     return (result.affectedRows > 0);
 }
+
+/**
+ * 
+ * @param {string} className 
+ * @param {number} userId 
+ */
+export async function removeClassMember(className, userId) {
+    const QUERY = `DELETE FROM ma_class_members WHERE class_name = ? AND member_id = ?;`
+    const [result, _] = await getDbPool().query(QUERY, [className, userId]);
+    return (result.affectedRows > 0);
+}
