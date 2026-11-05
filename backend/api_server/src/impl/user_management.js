@@ -120,6 +120,42 @@ function convertUserRow(row) {
 }
 
 /**
+ * 
+ * @param {number} userId 
+ * @returns {Promise<UserRole?>}
+ */
+export async function getUserRole(userId) {
+    const QUERY = 
+    `SELECT 
+        CASE
+            WHEN a.user_id IS NOT NULL THEN 'administrator'
+            WHEN p.user_id IS NOT NULL THEN 'professional'
+            WHEN f.user_id IS NOT NULL THEN 'family-tutor'
+            WHEN s.user_id IS NOT NULL THEN 'student'
+            ELSE '--'
+        END AS 'user_role'
+    FROM ma_users u
+    LEFT JOIN ma_admins a ON a.user_id = u.user_id
+    LEFT JOIN ma_professionals p ON p.user_id = u.user_id
+    LEFT JOIN ma_family_tutors f ON f.user_id = u.user_id
+    LEFT JOIN ma_students s on s.user_id = u.user_id
+    WHERE u.user_id = ?;`;
+    const [rows, _] = await getDbPool().query(QUERY, [userId]);
+    if(rows.length === 0) {
+        return null;
+    } else {
+        /** @type {'administrator' | 'professional' | 'family-tutor' | 'student'} */
+        const roleStr = rows[0].user_role;
+        switch(roleStr) {
+            case "administrator": return UserRole.ADMINISTRATOR;
+            case "professional": return UserRole.PROFESSIONAL;
+            case "family-tutor": return UserRole.FAMILY_TUTOR;
+            case "student": return UserRole.STUDENT;
+        }
+    }
+}
+
+/**
  * Función implementativa de GET /api/admin/users
  * @param {number} pageNumber
  * @param {number} pageSize

@@ -1,4 +1,5 @@
-import { createClass, getClassCount, getClassesList } from "../../impl/class_management.js";
+import { error } from "node:console";
+import { addClassMember, createClass, getClassCount, getClassesList, getClassMemberList, setClassPictogram } from "../../impl/class_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -63,4 +64,106 @@ export default async function adminClassManagerRoutes(fastify) {
             totalPages
         }
     });
+
+    fastify.put('/classes/:className', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['className'],
+                additionalProperties: false,
+                properties: {
+                    className: {
+                        type: 'string',
+                        minLength: 4,
+                        maxLength: 64,
+                    }
+                }
+            },
+            body: {
+                type: 'object',
+                required: ['pictogramId'],
+                additionalProperties: false,
+                properties: {
+                    pictogramId: {
+                        type: 'string',
+                        maxLength: 255,
+                    }
+                }
+            }
+        }
+    }, async (request, _) => {
+        /** @type {string} */ const className = request.params.className;
+        /** @type {{pictogramId: string}} */
+        const { pictogramId } = request.body;
+        const modified = await setClassPictogram(className, pictogramId);
+        return { modified };
+    });
+
+    fastify.get('/classes/:className/members', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['className'],
+                additionalProperties: false,
+                properties: {
+                    className: {
+                        type: 'string',
+                        minLength: 4,
+                        maxLength: 64,
+                    }
+                }
+            }
+        }
+    }, async (request, _) => {
+        /** @type {string} */ const className = request.params.className;
+        const classMemberIds = await getClassMemberList(className);
+        return {
+            userIds: classMemberIds
+        };
+    })
+
+    fastify.post('/classes/:className/members', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['className'],
+                additionalProperties: false,
+                properties: {
+                    className: {
+                        type: 'string',
+                        minLength: 4,
+                        maxLength: 64,
+                    }
+                }
+            },
+            body: {
+                type: 'object',
+                required: ['userId'],
+                additionalProperties: false,
+                properties: {
+                    userId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {string} */ const className = request.params.className;
+        /** @type {{ userId: number }} */ const { userId } = request.body;
+        if(Number.isNaN(userId)) {
+            reply.code(400).send({
+                error: 'Invalid user ID'
+            });
+        }
+        console.log(`Adding user #${userId} to class "${className}"`);
+        const result = await addClassMember(className, userId);
+        if(result === 'invalid') {
+            reply.code(400).send({
+                error: 'Invalid user (no such user or wrong role)'
+            });
+        } else {
+            return { added: result };
+        }
+    })
 }

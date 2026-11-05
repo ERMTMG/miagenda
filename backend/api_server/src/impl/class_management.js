@@ -1,4 +1,6 @@
 import { getDbPool } from "../db_pool.js";
+import { UserRole } from "../middleware/authentication.js";
+import { getUserRole } from "./user_management.js";
 
 /**
  * 
@@ -66,4 +68,42 @@ export async function getClassCount() {
     const QUERY = `SELECT COUNT(*) as count FROM ma_classes;`
     const [rows, _] = await getDbPool().query(QUERY);
     return rows[0].count;
+}
+
+/**
+ * 
+ * @param {string} className 
+ * @param {string} pictogramId 
+ * @returns {Promise<boolean>}
+ */
+export async function setClassPictogram(className, pictogramId) {
+    const QUERY = `UPDATE ma_classes SET pictogram_id = ? WHERE class_name = ?;`;
+    const [result, _] = await getDbPool().execute(QUERY, [pictogramId, className]);
+    return (result.affectedRows > 0);
+}
+
+/**
+ * @param {string} className 
+ * @returns {Promise<number[]>}
+ */
+export async function getClassMemberList(className) {
+    const QUERY = `SELECT m.member_id FROM ma_class_members m WHERE m.class_name = ?;`;
+    const [rows, _] = await getDbPool().query(QUERY, [className]);
+    return rows.map((row) => { return row.member_id; });
+}
+
+/**
+ * 
+ * @param {string} className 
+ * @param {number} userId 
+ * @returns {Promise<boolean | 'invalid'>}
+ */
+export async function addClassMember(className, userId) {
+    const userRole = await getUserRole(userId);
+    if(userRole !== UserRole.STUDENT & userRole !== UserRole.PROFESSIONAL) {
+        return 'invalid';
+    }
+    const QUERY = `INSERT IGNORE INTO ma_class_members (class_name, member_id) VALUES (?, ?);`;
+    const [result, _] = await getDbPool().query(QUERY, [className, userId]);
+    return (result.affectedRows > 0);
 }
