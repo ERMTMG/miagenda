@@ -107,8 +107,9 @@ export default async function adminUserManagerRoutes(fastify) {
     }, async (request, reply) => { // DELETE /users/:userId, eliminar usuario
         /** @type {number} */ const userId = Number(request.params.userId);
         if(isNaN(userId)) {
-            reply.status(400).send({ error: 'Invalid user ID' });
-            return;
+            return reply.status(400).send({ 
+                error: 'Invalid user ID' 
+            });
         }
         const success = await deleteUser(userId);
         return { result: success };

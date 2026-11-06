@@ -37,7 +37,9 @@ export default async function adminClassManagerRoutes(fastify) {
         if(classCreated) {
             return { className };
         } else {
-            reply.code(400).send({ error: 'Class name already exists' });
+            return reply.code(400).send({ 
+                error: 'Class name already exists' 
+            });
         }
     });
 
@@ -174,7 +176,7 @@ export default async function adminClassManagerRoutes(fastify) {
         /** @type {string} */ const className = request.params.className;
         /** @type {{ userId: number }} */ const { userId } = request.body;
         if(Number.isNaN(userId)) {
-            reply.code(400).send({
+            return reply.code(400).send({
                 error: 'Invalid user ID'
             });
         }
@@ -211,7 +213,7 @@ export default async function adminClassManagerRoutes(fastify) {
         /** @type {string} */ const className = request.params.className;
         const memberId = Number(request.params.memberId);
         if(Number.isNaN(memberId)) {
-            reply.code(400).send({
+            return reply.code(400).send({
                 error: 'Invalid user ID'
             });
         }
