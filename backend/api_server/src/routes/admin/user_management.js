@@ -1,4 +1,4 @@
-import { createNewUser, getUserCount, getUserList, deleteUser } from "../../impl/user_management.js";
+import { createNewUser, getUserCount, getUserList, deleteUser, addManagedStudentToTutor, removeManagedStudentFromTutor } from "../../impl/user_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -111,4 +111,88 @@ export default async function adminUserManagerRoutes(fastify) {
         const success = await deleteUser(userId);
         return { result: success };
     })
+
+    fastify.post('/users/:userId/managedStudents', {
+        schema: {
+            body: {
+                type: 'object',
+                required: ['managedStudentId'],
+                additionalProperties: false,
+                properties: {
+                    managedStudentId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            },
+            params: {
+                type: 'object',
+                required: ['userId'],
+                additionalProperties: false,
+                properties: {
+                    userId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const tutorId = request.params.userId;
+        /** @type {{ managedStudentId: number }} */ const { managedStudentId } = request.body;
+        if(Number.isNaN(tutorId) || Number.isNaN(managedStudentId)) {
+            reply.code(400).send({
+                error: 'Invalid user IDs'
+            });
+        }
+        const result = await addManagedStudentToTutor(tutorId, managedStudentId);
+        if(result === 'invalid-student') {
+            reply.code(400).send({
+                error: 'Student ID does not correspond to student'
+            });
+        } else if(result === 'invalid-tutor') {
+            reply.code(400).send({
+                error: 'Tutor ID does not correspond to tutor (professional or family)'
+            });
+        }
+        return { added: result };
+    });
+
+    fastify.delete('/users/:userId/managedStudents/:managedStudentId', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['userId', 'managedStudentId'],
+                additionalProperties: false,
+                properties: {
+                    userId: {
+                        type: 'integer',
+                        minimum: 1
+                    },
+                    managedStudentId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {{ tutorId: number, managedStudentId: number }} */ const { tutorId, managedStudentId } = request.body;
+        if(Number.isNaN(tutorId) || Number.isNaN(managedStudentId)) {
+            reply.code(400).send({
+                error: 'Invalid user IDs'
+            });
+        }
+        const result = await removeManagedStudentFromTutor(tutorId, managedStudentId);
+        if(result === 'invalid-student') {
+            reply.code(400).send({
+                error: 'Student ID does not correspond to student'
+            });
+        } else if(result === 'invalid-tutor') {
+            reply.code(400).send({
+                error: 'Tutor ID does not correspond to tutor (professional or family)'
+            });
+        }
+        return { removed: result };
+    });
 }

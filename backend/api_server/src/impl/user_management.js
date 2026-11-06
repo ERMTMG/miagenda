@@ -220,3 +220,49 @@ export async function deleteUser(userId) {
  */
 export async function getUserById(userId) {
 }
+
+/**
+ * @param {number} tutorId 
+ * @param {number} managedStudentId 
+ * @returns {Promise<boolean | 'invalid-tutor' | 'invalid-student'>}
+ */
+export async function addManagedStudentToTutor(tutorId, managedStudentId) {
+    const tutorRoleCheck = await getUserRole(tutorId);
+    if(tutorRoleCheck !== UserRole.PROFESSIONAL && tutorRoleCheck !== UserRole.FAMILY_TUTOR) {
+        return 'invalid-tutor';
+    }
+    const studentRoleCheck = await getUserRole(managedStudentId);
+    if(studentRoleCheck !== UserRole.STUDENT) {
+        return 'invalid-student';
+    }
+
+    const PROFESSIONAL_QUERY = `INSERT IGNORE INTO ma_professional_management (prof_id, managed_student_id) VALUES (?, ?);`;
+    const TUTOR_QUERY = `INSERT IGNORE INTO ma_tutor_management (tutor_id, managed_student_id) VALUES (?, ?);`;
+    const query = (tutorRoleCheck === UserRole.PROFESSIONAL) ? PROFESSIONAL_QUERY : TUTOR_QUERY;
+
+    const [result, _] = await getDbPool().execute(query, [tutorId, managedStudentId]);
+    return (result.affectedRows > 0);
+}
+
+/**
+ * 
+ * @param {number} tutorId 
+ * @param {number} managedStudentId 
+ */
+export async function removeManagedStudentFromTutor(tutorId, managedStudentId) {
+    const tutorRoleCheck = await getUserRole(tutorId);
+    if(tutorRoleCheck !== UserRole.PROFESSIONAL && tutorRoleCheck !== UserRole.FAMILY_TUTOR) {
+        return 'invalid-tutor';
+    }
+    const studentRoleCheck = await getUserRole(managedStudentId);
+    if(studentRoleCheck !== UserRole.STUDENT) {
+        return 'invalid-student';
+    }
+
+    const PROFESSIONAL_QUERY = `DELETE FROM ma_professional_management WHERE prof_id = ? AND managed_student_id = ?;`;
+    const TUTOR_QUERY = `DELETE FROM ma_tutor_management WHERE tutor_id = ? AND managed_student_id = ?;`;
+    const query = (tutorRoleCheck === UserRole.PROFESSIONAL) ? PROFESSIONAL_QUERY : TUTOR_QUERY;
+
+    const [result, _] = await getDbPool().execute(query, [tutorId, managedStudentId]);
+    return (result.affectedRows > 0);
+}
