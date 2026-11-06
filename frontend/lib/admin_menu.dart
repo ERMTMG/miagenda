@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/AltaUsuario.dart';
+import 'package:frontend/alta_clase.dart';
 import 'login.dart';
 import 'user_menu.dart';
 import 'class_menu.dart';
@@ -69,6 +71,54 @@ class AdminMenu extends StatelessWidget {
                 },
                 icon: const Icon(Icons.class_),
                 label: const Text('Gestionar Clases'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ICON_COLORS,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 20), // Altura del botón
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              //DAR DE ALTA USUARIO
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const AddUserPage(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.upload),
+                label: const Text('Dar de alta usuarios'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ICON_COLORS,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 20), // Altura del botón
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              //DAR DE ALTA CLASES
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const AddClassPage(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.upload),
+                label: const Text('Dar de alta clases'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ICON_COLORS,
                   foregroundColor: Colors.white,
