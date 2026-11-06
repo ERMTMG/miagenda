@@ -3,10 +3,10 @@ import { UserRole } from "../middleware/authentication.js";
 import { getUserRole } from "./user_management.js";
 
 /**
- * 
+ * Crea una clase nueva en la base de datos.
  * @param {string} className 
- * @param {string} pictogramId 
- * @returns {Promise<boolean>}
+ * @param {string} pictogramId Identificador del pictograma correspondiente a la clase en la API de ARASAAC
+ * @returns {Promise<boolean>} Devuelve `false` si ya existe una clase con el nombre `className`.
  */
 export async function createClass(className, pictogramId) {
     const QUERY = `INSERT INTO ma_classes (class_name, pictogram_id) VALUES (?, ?)`;
@@ -19,7 +19,7 @@ export async function createClass(className, pictogramId) {
 }
 
 /**
- * 
+ * Transforma una fila de salida de la base de datos correspondiente a una clase a formato JSON estándar.
  * @param {{
  *  class_name: string,
  *  pictogram_id: string,
@@ -37,9 +37,12 @@ function convertClassRow(row) {
 }
 
 /**
- * 
+ * Obtiene una página de la lista de todas las clases, ordenadas por número de miembros.
+ * TODO: a lo mejor añadir una opción para ordenar por otros criterios
  * @param {number} pageNumber 
  * @param {number} pageSize 
+ * @returns Un _array_ de las clases correspondientes a dicha página.
+ * @pre `pageNumber` y `pageSize` son números enteros.
  */
 export async function getClassesList(pageNumber, pageSize) {
     pageNumber = Math.round(pageNumber);
@@ -61,7 +64,7 @@ export async function getClassesList(pageNumber, pageSize) {
 }
 
 /**
- * 
+ * Devuelve el número total de clases que existen en el sistema.
  * @returns {Promise<number>}
  */
 export async function getClassCount() {
@@ -71,10 +74,10 @@ export async function getClassCount() {
 }
 
 /**
- * 
+ * Modifica los datos de la clase cuyo nombre sea `className`, cambiando su identificador de pictograma por el especificado.
  * @param {string} className 
  * @param {string} pictogramId 
- * @returns {Promise<boolean>}
+ * @returns {Promise<boolean>} Devuelve `true` solo si la clase con dicho nombre ya existía
  */
 export async function setClassPictogram(className, pictogramId) {
     const QUERY = `UPDATE ma_classes SET pictogram_id = ? WHERE class_name = ?;`;
@@ -83,6 +86,7 @@ export async function setClassPictogram(className, pictogramId) {
 }
 
 /**
+ * Obtiene la lista de los identificadores de todos los miembros de una clase. Devuelve la lista vacía si la clase no existe.
  * @param {string} className 
  * @returns {Promise<number[]>}
  */
@@ -93,10 +97,10 @@ export async function getClassMemberList(className) {
 }
 
 /**
- * 
+ * Añade un miembro nuevo a una clase.
  * @param {string} className 
  * @param {number} userId 
- * @returns {Promise<boolean | 'invalid'>}
+ * @returns {Promise<boolean | 'invalid'>} Devuelve `'invalid'` si el ID del usuario no es válido (tiene que ser estudiante o profesional). Si es válido, devuelve `true` solo cuando la clase en cuestión ya existía y no tenía al usuario dado como miembro.
  */
 export async function addClassMember(className, userId) {
     const userRole = await getUserRole(userId);
@@ -109,9 +113,10 @@ export async function addClassMember(className, userId) {
 }
 
 /**
- * 
+ * Elimina un miembro de una clase.
  * @param {string} className 
  * @param {number} userId 
+ * @returns Devuelve `true` solo si el miembro y la clase existían y el miembro ya estaba en la clase.
  */
 export async function removeClassMember(className, userId) {
     const QUERY = `DELETE FROM ma_class_members WHERE class_name = ? AND member_id = ?;`

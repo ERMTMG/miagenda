@@ -2,6 +2,7 @@ import { getDbPool } from "../db_pool.js";
 import { argon2, argon2Sync } from "node:crypto";
 
 /**
+ * Obtiene los datos de _login_ de todos los usuarios cuyo nombre coincida con el dado: su identificador, el _hash_ y la sal de su contraseña. La lista estará vacía si ningún usuario tiene dicho nombre.
  * @typedef {{
  *  id: number,
  *  passHash: string,
@@ -20,27 +21,11 @@ async function getUserLoginData(username) {
     });
 }
 
-
-// const SIMD_FILENAME = './node_modules/argon2id/dist/simd.wasm';
-// const NON_SIMD_FILENAME = './node_modules/argon2id/dist/no-simd.wasm';
-
-// const argon2id = await setupWasm(
-//     (importObject) =>
-//         WebAssembly.instantiate(
-//             fs.readFileSync(SIMD_FILENAME),
-//             importObject
-//         ),
-//     (importObject) =>
-//         WebAssembly.instantiate(
-//             fs.readFileSync(NON_SIMD_FILENAME),
-//             importObject
-//         )
-// );
-
 /**
+ * Realiza la comprobación de _login_, buscando el ID del usuario para el que dicho nombre y contraseña coinciden.
  * @param {string} username 
  * @param {string} password
- * @returns {Promise<string | null>}
+ * @returns {Promise<number | null>} Devuelve `null` si el intento de _login_ falla (si no hay ningún usuario con ese nombre y contraseña).
  */
 async function getValidLogin(username, password) {
     const potentialMatches = await getUserLoginData(username);
@@ -63,7 +48,7 @@ async function getValidLogin(username, password) {
 }
 
 /**
- * 
+ * Crea una nueva sesión para el usuario dado y devuelve su identificador.
  * @param {number} userId
  * @return {Promise<string>} 
  */

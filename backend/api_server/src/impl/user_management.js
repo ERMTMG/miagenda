@@ -4,7 +4,8 @@ import { UserCreationData } from "../routes/admin/user_management.js";
 import crypto from 'node:crypto';
 
 /**
- * @returns {[string, string]}
+ * Crea una sal aleatoria, _hashea_ la contraseña por defecto junto a ella, y devuelve el _hash_ y la sal.
+ * @returns {[string, string]} El primer elemento es el _hash_ y el segundo la sal.
  */
 function getDefaultPassHashAndSalt() {
     const SALT_LENGTH = 8;
@@ -22,10 +23,10 @@ function getDefaultPassHashAndSalt() {
 }
 
 /**
- * 
+ * Se encarga de hacer la inserción en la tabla genérica de usuarios, sin tener en cuenta el rol.
  * @param {string} username 
  * @param {Buffer?} imgBlob 
- * @returns {Promise<number>}
+ * @returns {Promise<number>} Devuelve el identificador del usuario creado.
  */
 async function createGenericUser(username, imgBlob) {
     const QUERY = `INSERT INTO ma_users (user_name, pass_hash, pass_salt, user_img, usable) 
@@ -36,7 +37,7 @@ async function createGenericUser(username, imgBlob) {
 }
 
 /**
- * 
+ * Declara un usuario en la BD como alumno, rellenando los datos específicos de su rol.
  * @param {number} userId 
  * @param {boolean} autonomyPermission 
  * @param {string[]} dietaryRestrictions 
@@ -53,7 +54,7 @@ async function setStudentData(userId, autonomyPermission, dietaryRestrictions) {
 }  
 
 /**
- * 
+ * Declara un usuario en la BD como tutor (profesional ó tutor familiar), rellenando los datos específicos de su rol (ambos tienen los mismos datos específicos)
  * @param {number} userId 
  * @param {number[]} managedStudents 
  * @param {'professional' | 'family-tutor'} role 
@@ -72,8 +73,9 @@ async function setProfessionalOrTutorData(userId, managedStudents, role) {
 }
 
 /**
+ * Crea un nuevo usuario y rellena todos sus detalles con los datos del JSON dado.
  * @param {UserCreationData} userData
- * @returns {Promise<number>}
+ * @returns {Promise<number>} El identificador del usuario recién creado.
  */
 export async function createNewUser(userData) {
     const { username, userImgBlob: imgBlobEncoded, userRole } = userData; 
@@ -95,6 +97,7 @@ export async function createNewUser(userData) {
 }
 
 /**
+ * Transforma una fila de salida de la base de datos correspondiente a un usuario a formato JSON estándar.
  * @param {{
  *      user_id: number
  *      user_name: string | undefined,
@@ -102,7 +105,6 @@ export async function createNewUser(userData) {
  *      usable: boolean | undefined,
  *      user_role: 'administrator' | 'professional' | 'family-tutor' | 'student' | undefined
  * }} row 
- * 
  * @typedef {{
  *      id: number
  *      name: string,
@@ -123,9 +125,9 @@ function convertUserRow(row) {
 }
 
 /**
- * 
+ * Obtiene el rol correspondiente a un identificador de usuario, devolviéndolo como miembro del enumerado `UserRole`.
  * @param {number} userId 
- * @returns {Promise<UserRole?>}
+ * @returns {Promise<UserRole?>} Devuelve `null` si el usuario con dicho ID no existe.
  */
 export async function getUserRole(userId) {
     const QUERY = 
@@ -159,7 +161,8 @@ export async function getUserRole(userId) {
 }
 
 /**
- * Función implementativa de GET /api/admin/users
+ * Obtiene una página de la lista de todos los usuarios, ordenados por identificador.
+ * TODO: a lo mejor añadir una opción para ordenar por otros criterios
  * @param {number} pageNumber
  * @param {number} pageSize
  * @pre `pageNumber` y `pageSize` son números enteros.
@@ -193,6 +196,7 @@ export async function getUserList(pageNumber, pageSize) {
 }
 
 /**
+ * Obtiene el número total de usuarios que existen en el sistema.
  * @returns {Promise<number>}
  */
 export async function getUserCount() {
@@ -202,6 +206,7 @@ export async function getUserCount() {
 }
 
 /**
+ * Da de baja un usuario del sistema (pone el campo de alta a `0` en lugar de eliminar al usuario y todas sus dependencias)
  * @param {number} userId
  * @returns {Promise<boolean>}
  */
@@ -212,6 +217,7 @@ export async function deleteUser(userId) {
 }
 
 /**
+ * TODO: Terminar esto
  * @param {number} userId
  *  * @typedef {{
  *      name: string,
@@ -226,9 +232,10 @@ export async function getUserById(userId) {
 }
 
 /**
+ * Añade un alumno a la lista de alumnos gestionados por un tutor. 
  * @param {number} tutorId 
  * @param {number} managedStudentId 
- * @returns {Promise<boolean | 'invalid-tutor' | 'invalid-student'>}
+ * @returns {Promise<boolean | 'invalid-tutor' | 'invalid-student'>} Devuelve `'invalid-tutor'` si `tutorId` es el identificador de un usuario no tutor, análogamente para `'invalid-student'`; si no, devuelve `true` si dicho alumno no estaba ya gestionado por el profesor.
  */
 export async function addManagedStudentToTutor(tutorId, managedStudentId) {
     const tutorRoleCheck = await getUserRole(tutorId);
@@ -251,9 +258,10 @@ export async function addManagedStudentToTutor(tutorId, managedStudentId) {
 }
 
 /**
- * 
+ * Quita un alumno de la lista de alumnos gestionados por un tutor.
  * @param {number} tutorId 
  * @param {number} managedStudentId 
+ * @returns Devuelve `'invalid-tutor'` si `tutorId` es el identificador de un usuario no tutor, análogamente para `'invalid-student'`; si no, devuelve `true` si dicho alumno estaba gestionado por el profesor.
  */
 export async function removeManagedStudentFromTutor(tutorId, managedStudentId) {
     const tutorRoleCheck = await getUserRole(tutorId);

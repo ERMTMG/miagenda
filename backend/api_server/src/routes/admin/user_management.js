@@ -3,6 +3,7 @@ import { authenticate, requireRole, UserRole } from "../../middleware/authentica
 import * as fastify from 'fastify';
 
 /**
+ * Tipo de dato que recoge la estructura del JSON de cuerpo para crear un nuevo usuario.
  * @typedef {{
          *  username: string,
          *  userImgBlob: string | null, // creo que esto es el blob 
@@ -15,12 +16,13 @@ import * as fastify from 'fastify';
 export let UserCreationData = {};
 
 /**
+ * Define las rutas de la API para la gestión de usuarios. PREFIJO: /api/admin
  * @param {fastify.FastifyInstance} fastify
  */
 export default async function adminUserManagerRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.ADMINISTRATOR));
-    fastify.get('/users', async (request, _) => { // GET /users, lista usuarios
+    fastify.get('/users', async (request, _) => { // GET /users, obtener lista paginada de usuarios
         const DEFAULT_PAGE_SIZE = 32;
         const MAX_PAGE_SIZE = 128;
 
@@ -45,7 +47,7 @@ export default async function adminUserManagerRoutes(fastify) {
         }
     });
 
-    fastify.post('/users', {
+    fastify.post('/users', { // POST /users, añadir nuevo usuario
         schema: {
             body: {
                 type: 'object',
@@ -88,7 +90,7 @@ export default async function adminUserManagerRoutes(fastify) {
         };
     })
 
-    fastify.delete('/users/:userId', {
+    fastify.delete('/users/:userId', { // DELETE /users/{userId}, dar de baja usuario
         schema: {
             params: {
                 type: 'object',
@@ -112,7 +114,7 @@ export default async function adminUserManagerRoutes(fastify) {
         return { result: success };
     })
 
-    fastify.post('/users/:userId/managedStudents', {
+    fastify.post('/users/:userId/managedStudents', { // POST /users/{userId}/managedStudents, añadir nuevo alumno gestionado por tutor
         schema: {
             body: {
                 type: 'object',
@@ -158,7 +160,7 @@ export default async function adminUserManagerRoutes(fastify) {
         return { added: result };
     });
 
-    fastify.delete('/users/:userId/managedStudents/:managedStudentId', {
+    fastify.delete('/users/:userId/managedStudents/:managedStudentId', { // DELETE /users/{userId}/managedStudents/{managedStudentId}, eliminar gestión tutor-alumno existente
         schema: {
             params: {
                 type: 'object',

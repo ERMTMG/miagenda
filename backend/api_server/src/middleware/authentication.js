@@ -39,10 +39,14 @@ export async function authenticate(request, reply) {
     request.sessionId = session.session_id;
 }
 
-/** @enum {string} */ export const UserRole = {
+/** 
+ * Enumerado que determina los roles de usuario.
+ * @enum {string} 
+ */ 
+export const UserRole = {
     STUDENT: 'student',
     PROFESSIONAL: 'professional',
-    FAMILY_TUTOR: 'family tutor',
+    FAMILY_TUTOR: 'family-tutor',
     ADMINISTRATOR: 'administrator',
 };
 
@@ -68,6 +72,7 @@ function getRoleCheckerQuery(role) {
 /** 
  * Decorador de la petición HTTP, que la restringe a usuarios registrados con un rol específico, rechazándola si no.
  * @param {UserRole} requiredRole 
+ * @returns Devuelve una _función_ decoradora que comprueba específicamente para el rol dado. 
  */
 export function requireRole(requiredRole) {
     /** @param {fastify.FastifyRequest} request @param {fastify.FastifyReply} reply */

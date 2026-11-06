@@ -3,7 +3,7 @@ import cookie from '@fastify/cookie';
 import login from '../../impl/login.js';
 
 /**
- * Añade las rutas públicas para la función de login.
+ * Añade las rutas públicas de la API para la función de _login_.
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function loginRoutes(fastify) {
@@ -38,6 +38,5 @@ export default async function loginRoutes(fastify) {
         } else {
             return { success: false };
         }
-        
     });
 }

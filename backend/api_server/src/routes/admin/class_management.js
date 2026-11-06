@@ -4,13 +4,14 @@ import { authenticate, requireRole, UserRole } from "../../middleware/authentica
 import * as fastify from 'fastify';
 
 /** 
+ * Define las rutas de la API para gestión de clases. PREFIJO: /api/admin
  * @param {fastify.FastifyInstance} fastify  
  * */
 export default async function adminClassManagerRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.ADMINISTRATOR));
     
-    fastify.post('/classes', {
+    fastify.post('/classes', { // POST /api/admin/classes, añadir clase
         schema: {
             body: {
                 type: 'object',
@@ -40,7 +41,7 @@ export default async function adminClassManagerRoutes(fastify) {
         }
     });
 
-    fastify.get('/classes', async (request, _) => {
+    fastify.get('/classes', async (request, _) => { // GET /api/admin/clases, obtener lista de clases
         const DEFAULT_PAGE_SIZE = 16;
         const MAX_PAGE_SIZE = 128;
         
@@ -65,7 +66,7 @@ export default async function adminClassManagerRoutes(fastify) {
         }
     });
 
-    fastify.put('/classes/:className', {
+    fastify.put('/classes/:className', { // PUT /api/admin/classes/{className}, modificar pictograma de clases
         schema: {
             params: {
                 type: 'object',
@@ -99,7 +100,7 @@ export default async function adminClassManagerRoutes(fastify) {
         return { modified };
     });
 
-    fastify.get('/classes/:className/members', {
+    fastify.get('/classes/:className/members', { // GET /api/admin/classes/{className}/members, obtener la lista de miembros de una clase
         schema: {
             params: {
                 type: 'object',
@@ -122,7 +123,7 @@ export default async function adminClassManagerRoutes(fastify) {
         };
     })
 
-    fastify.post('/classes/:className/members', {
+    fastify.post('/classes/:className/members', { // POST /api/admin/classes/{className}/members, añade un miembro nuevo a una clase
         schema: {
             params: {
                 type: 'object',
@@ -156,7 +157,6 @@ export default async function adminClassManagerRoutes(fastify) {
                 error: 'Invalid user ID'
             });
         }
-        console.log(`Adding user #${userId} to class "${className}"`);
         const result = await addClassMember(className, userId);
         if(result === 'invalid') {
             reply.code(400).send({
@@ -167,7 +167,7 @@ export default async function adminClassManagerRoutes(fastify) {
         }
     })
 
-    fastify.delete('/classes/:className/members/:memberId', {
+    fastify.delete('/classes/:className/members/:memberId', { // DELETE /api/admin/classes/{className}/members, elimina un miembro de una clase
         schema: {
             params: {
                 type: 'object',

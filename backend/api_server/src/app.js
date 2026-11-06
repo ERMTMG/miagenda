@@ -7,6 +7,7 @@ import publicRoutes from './routes/public/public.js';
 import adminClassManagerRoutes from './routes/admin/class_management.js';
 
 /**
+ * Construye la instancia de Fastify con las rutas, la gestión de _cookies_ y el _middleware_ de autenticación.
  * @returns {Promise<import('fastify').FastifyInstance>}
  */
 export async function buildApp() {
