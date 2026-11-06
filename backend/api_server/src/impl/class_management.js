@@ -123,3 +123,27 @@ export async function removeClassMember(className, userId) {
     const [result, _] = await getDbPool().query(QUERY, [className, userId]);
     return (result.affectedRows > 0);
 }
+
+/**
+ * Hace la función auxiliar de eliminar todos los miembros apuntados a una clase antes de borrarla.
+ * @param {string} className 
+ */
+async function clearClass(className) {
+    const QUERY = `DELETE FROM ma_class_members WHERE class_name = ?;`;
+
+    const _ = await getDbPool().execute(QUERY, [className]);
+}
+
+/**
+ * Elimina una clase del sistema junto con todos sus miembros apuntados.
+ * @param {string} className 
+ * @returns {Promise<boolean>} Devuelve `false` si la clase no existía
+ */
+export async function removeClass(className) {
+    const QUERY = `DELETE FROM ma_classes WHERE class_name = ?;`;
+
+    await clearClass(className);
+
+    const [result, _] = await getDbPool().execute(QUERY, [className]);
+    return (result.affectedRows > 0);
+}

@@ -1,5 +1,5 @@
 import { error } from "node:console";
-import { addClassMember, createClass, getClassCount, getClassesList, getClassMemberList, removeClassMember, setClassPictogram } from "../../impl/class_management.js";
+import { addClassMember, createClass, getClassCount, getClassesList, getClassMemberList, removeClass, removeClassMember, setClassPictogram } from "../../impl/class_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -99,6 +99,27 @@ export default async function adminClassManagerRoutes(fastify) {
         const modified = await setClassPictogram(className, pictogramId);
         return { modified };
     });
+
+    fastify.delete('/classes/:className', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['className'],
+                additionalProperties: false,
+                properties: {
+                    className: {
+                        type: 'string',
+                        minLength: 4,
+                        maxLength: 64,
+                    }
+                }
+            }
+        }
+    }, async (request, _) => {
+        /** @type {string} */ const className = request.params.className;
+        const result = await removeClass(className);
+        return { removed: result };
+    })
 
     fastify.get('/classes/:className/members', { // GET /api/admin/classes/{className}/members, obtener la lista de miembros de una clase
         schema: {
