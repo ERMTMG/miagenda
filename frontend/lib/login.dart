@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'admin_menu.dart';
 
+//En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
+const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)
+const int PASSWORD_MAX_LENGTH = 8;
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -52,7 +56,20 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[200], //FONDO
+      appBar: AppBar(
+        title: const Text('Usuarios'),
+        backgroundColor: ICON_COLORS, //FONDO
+        foregroundColor: Colors.white,
+        automaticallyImplyLeading: false,
+        //Añadir imagen logo
+        leading: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Image.asset(
+            'imgs/seluvis.png',
+            fit: BoxFit.fill,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -79,7 +96,7 @@ class _LoginPageState extends State<LoginPage> {
                           const Icon(
                             Icons.lock_outline_rounded,
                             size: 64,
-                            color: Colors.deepPurple,
+                            color: ICON_COLORS,
                           ),
                           const SizedBox(height: 16),
 
@@ -100,8 +117,9 @@ class _LoginPageState extends State<LoginPage> {
                             controller: _userController,
                             keyboardType: TextInputType.emailAddress,
                             decoration: InputDecoration(
+                              hintText: 'Escribe tu nombre de usuario',
                               labelText: 'Usuario',
-                              prefixIcon: const Icon(Icons.email_outlined),
+                              prefixIcon: const Icon(Icons.person),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -120,6 +138,7 @@ class _LoginPageState extends State<LoginPage> {
                             controller: _passwordController,
                             obscureText: !_isPasswordVisible,
                             decoration: InputDecoration(
+                              hintText: 'Escribe tu contraseña',
                               labelText: 'Contraseña',
                               prefixIcon: const Icon(Icons.lock_clock_outlined),
                               suffixIcon: IconButton(
@@ -142,19 +161,37 @@ class _LoginPageState extends State<LoginPage> {
                               if (value == null || value.isEmpty) {
                                 return 'La constraseña está vacia';
                               }
-                              if (value.length < 6) {
-                                return 'Mínimo 6 caracteres';
+                              if (value.length < PASSWORD_MAX_LENGTH) {
+                                return 'Mínimo $PASSWORD_MAX_LENGTH caracteres';
+
                               }
                               return null;
                             },
                           ),
                           const SizedBox(height: 24),
+                          //Icono accesibilidad
+                          const Icon(
+                            Icons.accessibility,
+                            size: 64,
+                            color: ICON_COLORS,
+                          ),
+                          const SizedBox(height: 16),
+                          Align(
+                            alignment: Alignment.center,
+                            child:
+                            const Text(
+                                'Ir a login accesible'
+                            )
+                          ),
+                          const SizedBox(height: 16),
+
+
 
                           // LOGIN
                           ElevatedButton(
                             onPressed: _submitForm,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.deepPurple,
+                              backgroundColor: ICON_COLORS,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 16),
                               shape: RoundedRectangleBorder(

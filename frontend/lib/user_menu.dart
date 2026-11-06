@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'AltaUsuario.dart';
+
+//En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
+const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)
+const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
 
 class UsersMenu extends StatefulWidget {
   const UsersMenu({super.key});
@@ -21,9 +26,17 @@ class _UsersMenuState extends State<UsersMenu> {
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text('Usuarios'),
-        backgroundColor: Colors.deepPurple,
+        backgroundColor: ICON_COLORS,
         foregroundColor: Colors.white,
         automaticallyImplyLeading: false,
+        //Añadir imagen logo
+        leading: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Image.asset(
+            'imgs/seluvis.png',
+            fit: BoxFit.fill,
+          ),
+        ),
       ),
       body: SafeArea(
         child: Padding(
@@ -36,7 +49,22 @@ class _UsersMenuState extends State<UsersMenu> {
               Align(
                   alignment: Alignment.centerLeft,
                   child: ElevatedButton.icon(
-                onPressed: null, // le ponemos null al onPressed para que se quede desabilitada hasta que se implemente la API
+                onPressed: () async {
+                  //NAVIGATOR A
+                  final newUser = await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const AddUserPage(), // Usa el nombre de la clase de AltaUsuario
+                    ),
+                  );
+
+                  //CUANDO HAYA UN USUARIO NUEVO SE AÑADE
+                  if (newUser != null) {
+                    setState(() {
+                      _users.add(newUser);
+                    });
+                  }
+                },
                 icon: const Icon(Icons.person_add),
                 label: const Text('Dar alta usuario'),
                 style: ElevatedButton.styleFrom(
@@ -110,7 +138,7 @@ class _UsersMenuState extends State<UsersMenu> {
         onPressed: () {
           Navigator.pop(context); // Vuelve al admin_menu.dart
         },
-        backgroundColor: Colors.deepPurple,
+        backgroundColor: ICON_COLORS,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.arrow_back),
         label: const Text('Volver'),

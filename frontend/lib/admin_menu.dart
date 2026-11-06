@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'login.dart';
 import 'user_menu.dart';
+import 'class_menu.dart';
+
+
+//En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
+const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)
+const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
 
 class AdminMenu extends StatelessWidget {
   const AdminMenu({super.key});
@@ -10,8 +16,16 @@ class AdminMenu extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Menú de Administración'),
-        backgroundColor: Colors.deepPurple,
+        backgroundColor: ICON_COLORS,
         foregroundColor: Colors.white,
+        //Añadir imagen logo
+        leading: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Image.asset(
+            'imgs/seluvis.png',
+            fit: BoxFit.fill,
+          ),
+        ),
       ),
       body: SafeArea(
         child: Padding(
@@ -32,7 +46,7 @@ class AdminMenu extends StatelessWidget {
                 icon: const Icon(Icons.people),
                 label: const Text('Gestionar Usuarios'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.deepPurple,
+                  backgroundColor: ICON_COLORS,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 20),
                   shape: RoundedRectangleBorder(
@@ -46,11 +60,17 @@ class AdminMenu extends StatelessWidget {
               //CLASES
               ElevatedButton.icon(
                 onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ClassesMenu(),
+                    ),
+                  );
                 },
                 icon: const Icon(Icons.class_),
                 label: const Text('Gestionar Clases'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.deepPurple,
+                  backgroundColor: ICON_COLORS,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 20), // Altura del botón
                   shape: RoundedRectangleBorder(
@@ -64,7 +84,7 @@ class AdminMenu extends StatelessWidget {
               //CERRAR SESIÓN
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.deepPurple,
+                  backgroundColor: ICON_COLORS,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 20),
                   side: const BorderSide(
