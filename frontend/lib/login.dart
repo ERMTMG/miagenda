@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'admin_menu.dart';
+import 'auth_service.dart';
 
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
 const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)
@@ -21,6 +22,9 @@ class _LoginPageState extends State<LoginPage> {
 
   bool _isPasswordVisible = false;
 
+  //Conexión con la API
+  final AuthService _authService = AuthService();
+
   //Libera memoria destruyendo los controladores
   @override
   void dispose() {
@@ -30,25 +34,42 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   //Envia el formulario !!(FALTA LA API)
-  void _submitForm() {
+  void _submitForm() async {
     if (_formKey.currentState!.validate()) {
 
+      // Muestra el SnackBar de información
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Entrando con ${_userController.text}...'),
-          backgroundColor: Colors.green,
-          duration: const Duration(seconds: 1),
+          content: Text('Entrando con ${_userController.text}...'), //[cite: 2]
+          backgroundColor: Colors.green, //[cite: 2]
+          duration: const Duration(seconds: 1), //[cite: 2]
         ),
       );
 
-
-      // NAVIGATOR PARA IR DE LOGIN AL ADMIN_MENU
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const AdminMenu(),
-        ),
+      // Llamada real a la API
+      final loginExitoso = await _authService.login(
+        _userController.text.trim(),
+        _passwordController.text.trim(),
       );
+
+      // Verifica que el widget sigue montado en pantalla antes de navegar
+      if (loginExitoso && mounted) {
+        // NAVIGATOR PARA IR DE LOGIN AL ADMIN_MENU[cite: 2]
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const AdminMenu(), //[cite: 2]
+          ),
+        );
+      } else if (mounted) {
+        // Muestra un error si { success: false }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Error: Usuario o contraseña incorrectos'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
