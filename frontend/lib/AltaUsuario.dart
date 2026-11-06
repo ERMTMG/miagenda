@@ -2,10 +2,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-//En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
-const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)
+// En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens
+const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
 const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
-
 
 class AddUserPage extends StatefulWidget {
   const AddUserPage({super.key});
@@ -66,11 +65,10 @@ class _AddUserPageState extends State<AddUserPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        // Cabecera con Logo a la izquierda e icono a la derecha como en tu boceto
         leading: Padding(
           padding: const EdgeInsets.all(8.0),
           child: CircleAvatar(
-            backgroundColor: Colors.grey[700],
+            backgroundColor: ICON_COLORS,
             child: const Text('Logo', style: TextStyle(color: Colors.white, fontSize: 12)),
           ),
         ),
@@ -80,7 +78,7 @@ class _AddUserPageState extends State<AddUserPage> {
             onPressed: () {},
           ),
         ],
-        backgroundColor: Colors.grey[300],
+        backgroundColor: ICON_COLORS,
         elevation: 0,
       ),
       body: SafeArea(
@@ -92,7 +90,6 @@ class _AddUserPageState extends State<AddUserPage> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const SizedBox(height: 10),
-                // Título principal
                 const Text(
                   'Dar de alta usuario',
                   style: TextStyle(
@@ -103,13 +100,13 @@ class _AddUserPageState extends State<AddUserPage> {
                 ),
                 const SizedBox(height: 24),
 
-                // Campo Nombre
+                // Campo Nombre (Corregido a grey[100])
                 TextFormField(
                   controller: _nameController,
                   decoration: InputDecoration(
                     labelText: 'Nombre',
                     filled: true,
-                    fillColor: Colors.grey[300],
+                    fillColor: Colors.grey[100],
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(4),
                       borderSide: BorderSide.none,
@@ -124,13 +121,13 @@ class _AddUserPageState extends State<AddUserPage> {
                 ),
                 const SizedBox(height: 12),
 
-                // Campo Apellidos
+                // Campo Apellidos (Corregido a grey[100])
                 TextFormField(
                   controller: _lastNameController,
                   decoration: InputDecoration(
                     labelText: 'Apellidos',
                     filled: true,
-                    fillColor: Colors.grey[300],
+                    fillColor: Colors.grey[100],
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(4),
                       borderSide: BorderSide.none,
@@ -145,56 +142,7 @@ class _AddUserPageState extends State<AddUserPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // Bloque para subir imagen (basado en el dibujo)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Cuadro contenedor de la vista previa de imagen
-                    Container(
-                      width: 130,
-                      height: 110,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[300],
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey[400]!),
-                      ),
-                      child: _selectedImage != null
-                          ? ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.file(_selectedImage!, fit: BoxFit.cover),
-                      )
-                          : Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          Icon(Icons.add_photo_alternate_outlined, size: 50, color: Colors.grey),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-
-                    // Botón de subir
-                    Column(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.drive_folder_upload_outlined, size: 36),
-                          onPressed: _pickImage,
-                        ),
-                        ElevatedButton(
-                          onPressed: _pickImage,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.grey[300],
-                            foregroundColor: Colors.black,
-                            elevation: 0,
-                          ),
-                          child: const Text('Subir'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 40),
-
-                // Botón Terminado abajo a la derecha
+                // Botón Terminado
                 Align(
                   alignment: Alignment.centerRight,
                   child: ElevatedButton(
@@ -213,9 +161,21 @@ class _AddUserPageState extends State<AddUserPage> {
           ),
         ),
       ),
+
+      // El FloatingActionButton va AQUÍ (pertenece al Scaffold, no a la Column)
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.pop(context);
+        },
+        backgroundColor: ICON_COLORS,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.arrow_back),
+        label: const Text('Volver'),
+      ),
+
       // Pie de página Copyright
       bottomNavigationBar: Container(
-        color: Colors.grey[300],
+        color: ICON_COLORS,
         padding: const EdgeInsets.all(12.0),
         child: const Text(
           '© Copyright Seluvis, 2026',
