@@ -141,17 +141,17 @@ export default async function adminUserManagerRoutes(fastify) {
         /** @type {number} */ const tutorId = request.params.userId;
         /** @type {{ managedStudentId: number }} */ const { managedStudentId } = request.body;
         if(Number.isNaN(tutorId) || Number.isNaN(managedStudentId)) {
-            reply.code(400).send({
+            return reply.code(400).send({
                 error: 'Invalid user IDs'
             });
         }
         const result = await addManagedStudentToTutor(tutorId, managedStudentId);
         if(result === 'invalid-student') {
-            reply.code(400).send({
+            return reply.code(400).send({
                 error: 'Student ID does not correspond to student'
             });
         } else if(result === 'invalid-tutor') {
-            reply.code(400).send({
+            return reply.code(400).send({
                 error: 'Tutor ID does not correspond to tutor (professional or family)'
             });
         }
@@ -177,19 +177,19 @@ export default async function adminUserManagerRoutes(fastify) {
             }
         }
     }, async (request, reply) => {
-        /** @type {{ tutorId: number, managedStudentId: number }} */ const { tutorId, managedStudentId } = request.body;
+        /** @type {{ tutorId: number, managedStudentId: number }} */ const { userId: tutorId, managedStudentId } = request.params;
         if(Number.isNaN(tutorId) || Number.isNaN(managedStudentId)) {
-            reply.code(400).send({
+            return reply.code(400).send({
                 error: 'Invalid user IDs'
             });
         }
         const result = await removeManagedStudentFromTutor(tutorId, managedStudentId);
         if(result === 'invalid-student') {
-            reply.code(400).send({
+            return reply.code(400).send({
                 error: 'Student ID does not correspond to student'
             });
         } else if(result === 'invalid-tutor') {
-            reply.code(400).send({
+            return reply.code(400).send({
                 error: 'Tutor ID does not correspond to tutor (professional or family)'
             });
         }

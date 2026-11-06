@@ -96,6 +96,7 @@ export async function createNewUser(userData) {
 
 /**
  * @param {{
+ *      user_id: number
  *      user_name: string | undefined,
  *      user_img: any | undefined,
  *      usable: boolean | undefined,
@@ -103,6 +104,7 @@ export async function createNewUser(userData) {
  * }} row 
  * 
  * @typedef {{
+ *      id: number
  *      name: string,
  *      imageBinary: string,
  *      usable: boolean,
@@ -112,6 +114,7 @@ export async function createNewUser(userData) {
  */
 function convertUserRow(row) {
     return {
+        id: row.user_id,
         name: row.user_name || '',
         imageBinary: (Buffer.from(row.user_img || [])).toString('binary'),
         usable: row.usable || false,
@@ -166,6 +169,7 @@ export async function getUserList(pageNumber, pageSize) {
 
     const QUERY = 
     `SELECT 
+        u.user_id,
         u.user_name, 
         u.user_img, 
         u.usable, 
@@ -228,10 +232,12 @@ export async function getUserById(userId) {
  */
 export async function addManagedStudentToTutor(tutorId, managedStudentId) {
     const tutorRoleCheck = await getUserRole(tutorId);
+    console.log(`tutor role: ${tutorRoleCheck}`);
     if(tutorRoleCheck !== UserRole.PROFESSIONAL && tutorRoleCheck !== UserRole.FAMILY_TUTOR) {
         return 'invalid-tutor';
     }
     const studentRoleCheck = await getUserRole(managedStudentId);
+    console.log(`student role: ${studentRoleCheck}`);
     if(studentRoleCheck !== UserRole.STUDENT) {
         return 'invalid-student';
     }
