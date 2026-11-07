@@ -294,7 +294,8 @@ async function setGenericUserData(userId, username, userImgBlob) {
         user_img: userImgBlob 
     }
     const updatedFields = Object.keys(updateData).filter((k) => updateData[k] !== undefined);
-    const updateValues = updatedFields.map((k) => updatedFields[k]);
+    console.log(updatedFields);
+    const updateValues = updatedFields.map((k) => updateData[k]);
     if(updatedFields.length > 0) {
         const queryUpdatePart = updatedFields.map((k) => `\`${k}\` = ?`).join(', ');
         const QUERY = `UPDATE ma_users SET ${queryUpdatePart} WHERE user_id = ?;`;
@@ -334,6 +335,8 @@ export async function setUserData(userId, username, userImgBlob, autonomyPermiss
         const userIsStudent = await setStudentAutoPermission(userId, autonomyPermission)
         if(!userIsStudent) {
             return 'invalid';
+        } else {
+            result = true;
         }
     } 
     return result;
@@ -351,8 +354,10 @@ export async function addStudentDietRestriction(studentId, restriction) {
         return 'invalid';
     }
     
-    const QUERY = 'INSERT IGNORE INTO ma_student_diets (student_id, student_restriction) VALUES (?, ?);';
-    const [result, _] = await getDbPool().execute(QUERY, [studentId, restriction]);
+    const DIETARY_RESTRICTION_ADD_QUERY = 'INSERT IGNORE INTO ma_dietary_restrictions (restriction_name) VALUES (?);';
+    const _0 = await getDbPool().execute(DIETARY_RESTRICTION_ADD_QUERY, [restriction]);
+    const DIETARY_RESTRICTION_ASSIGN_QUERY = 'INSERT IGNORE INTO ma_student_diets (student_id, student_restriction) VALUES (?, ?);';
+    const [result, _1] = await getDbPool().execute(DIETARY_RESTRICTION_ASSIGN_QUERY, [studentId, restriction]);
 
     return (result.affectedRows > 0);
 }

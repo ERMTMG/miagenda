@@ -254,7 +254,7 @@ export default async function adminUserManagerRoutes(fastify) {
         return { removed: result };
     });
 
-    fastify.post('/users/:userId/dietRestriction', { // POST /users/{userId}/dietRestriction, añadir nueva restricción dietética a alumno
+    fastify.post('/users/:userId/dietRestrictions', { // POST /users/{userId}/dietRestriction, añadir nueva restricción dietética a alumno
         schema: {
             body: {
                 type: 'object',
