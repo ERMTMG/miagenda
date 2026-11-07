@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'admin_menu.dart';
-import 'auth_service.dart';
+import 'api/auth_service.dart';
 
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
 const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)

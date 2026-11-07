@@ -4,14 +4,37 @@ import 'package:frontend/alta_clase.dart';
 import 'login.dart';
 import 'user_menu.dart';
 import 'class_menu.dart';
+import 'api/auth_service.dart';
 
 
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
 const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)
 const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
 
-class AdminMenu extends StatelessWidget {
+class AdminMenu extends StatefulWidget {
   const AdminMenu({super.key});
+
+  @override
+  State<AdminMenu> createState() => _AdminMenuState();
+}
+
+class _AdminMenuState extends State<AdminMenu> {
+
+  @override
+  void initState() {
+    super.initState();
+    // Comprobamos la sesión justo al cargar la pantalla
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!AuthService().estaLogueado) {
+        // Si no hay cookie en memoria, lo expulsamos al Login
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const LoginPage()),
+              (route) => false,
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +168,10 @@ class AdminMenu extends StatelessWidget {
                   ),
                 ),
                 onPressed: () {
-                  //NAVIGATOR LLEVAA DEL MENU DE ADMIN AL LOGIN
+                  // 1. Borramos la cookie de la memoria
+                  AuthService().logout();
+
+                  // 2. NAVIGATOR LLEVAA DEL MENU DE ADMIN AL LOGIN[cite: 5]
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(

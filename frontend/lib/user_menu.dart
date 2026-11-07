@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'AltaUsuario.dart';
+import 'package:frontend/api/admin_service.dart';
 
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
 const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)
@@ -14,12 +15,32 @@ class UsersMenu extends StatefulWidget {
 
 class _UsersMenuState extends State<UsersMenu> {
   //LISTA DE USUARIOS MOSTRADOS (VALORES HARDCODEADOS PROVISIONALES HASTA QUE ESTE LA API)
-  final List _users = [
-  {'name': 'Juan Pérez', 'email': 'juan@example.com'},
-  {'name': 'María López', 'email': 'maria@example.com'},
-  {'name': 'Carlos Ruiz', 'email': 'carlos@example.com'},
-  ];
+  List<dynamic> _users = [];
 
+  bool _isLoading = true;
+
+  final Map<String, String> _nombresRoles = {
+    'student': 'Estudiante',
+    'professional': 'Profesional',
+    'family-tutor': 'Tutor Familiar',
+    'administrator': 'Administrador',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarUsuarios(); // Se llama automáticamente al abrir el menú
+  }
+
+  Future<void> _cargarUsuarios() async {
+    // Ahora llamamos al especialista en administración
+    final usuariosApi = await AdminService().obtenerUsuarios();
+
+    setState(() {
+      _users = usuariosApi;
+      _isLoading = false;
+    });
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -86,7 +107,10 @@ class _UsersMenuState extends State<UsersMenu> {
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(8.0),
-                    child: ListView.separated(
+                    // Mostramos un spinner si _isLoading es true, si no, la lista
+                    child: _isLoading
+                        ? const Center(child: CircularProgressIndicator())
+                        : ListView.separated(
                       itemCount: _users.length,
                       separatorBuilder: (context, index) => const Divider(),
                       itemBuilder: (context, index) {
@@ -99,11 +123,14 @@ class _UsersMenuState extends State<UsersMenu> {
                               color: Colors.deepPurple.shade700,
                             ),
                           ),
+                          // Cambiamos 'name' y 'email' por los campos de tu API
                           title: Text(
-                            user['name']!,
+                            user['name'] ?? 'Sin nombre',
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          subtitle: Text(user['email']!),
+                          subtitle: Text(
+                            'Rol: ${_nombresRoles[user['role']] ?? user['userRole'] ?? 'Desconocido'}',
+                          ),
                           //MODIFICAR Y DAR DE BAJA
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -111,13 +138,13 @@ class _UsersMenuState extends State<UsersMenu> {
                               IconButton(
                                 icon: const Icon(Icons.edit, color: Colors.blue),
                                 onPressed: () {
-                                  // EDITAR (NO IMPLEMENTADO HASTA API)
+                                  // EDITAR
                                 },
                               ),
                               IconButton(
                                 icon: const Icon(Icons.delete, color: Colors.red),
                                 onPressed: () {
-                                  // BORRAR (NO IMPLEMENTADO HASTA API)
+                                  // BORRAR
                                 },
                               ),
                             ],

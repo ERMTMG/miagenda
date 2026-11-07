@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:frontend/api/admin_service.dart';
+import 'dart:convert';
 
 // En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
@@ -15,6 +17,7 @@ class AddUserPage extends StatefulWidget {
 
 class _AddUserPageState extends State<AddUserPage> {
   final _formKey = GlobalKey<FormState>();
+  String? _selectedRole;
 
   // Controladores para el Nombre y Apellidos
   final TextEditingController _nameController = TextEditingController();
@@ -41,22 +44,47 @@ class _AddUserPageState extends State<AddUserPage> {
     }
   }
 
-  void _saveUser() {
+  void _saveUser() async {
     if (_formKey.currentState!.validate()) {
-      final newUser = {
-        'name': _nameController.text.trim(),
-        'lastName': _lastNameController.text.trim(),
-        'imagePath': _selectedImage?.path,
-      };
+      // Validación extra: el backend exige una imagen[cite: 6]
+      if (_selectedImage == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Debes seleccionar una imagen'), backgroundColor: Colors.red),
+        );
+        return;
+      }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Usuario "${newUser['name']}" guardado'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      // Convierte el File a base64
+      final bytes = await _selectedImage!.readAsBytes();
+      final String base64Image = base64Encode(bytes);
 
-      Navigator.pop(context, newUser);
+      // Une Nombre y Apellidos[cite: 8]
+      final String username = '${_nameController.text.trim()} ${_lastNameController.text.trim()}';
+
+      // Llama a la API a través del servicio
+      final exito = await AdminService().crearUsuario({
+        'username': username,
+        'userRole': _selectedRole, // 'student', 'professional' o 'family-tutor'
+        'userImgBlob': base64Image,
+      });
+
+      if (exito && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Usuario "$username" guardado con éxito'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        // Devuelve true para que la lista anterior sepa que debe recargarse
+        Navigator.pop(context, true);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Error al guardar en el servidor'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -99,6 +127,45 @@ class _AddUserPageState extends State<AddUserPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
+                // --- BOTÓN PARA LA IMAGEN ---
+                GestureDetector(
+                  onTap: _pickImage, // Llama a tu función de image_picker[cite: 8]
+                  child: CircleAvatar(
+                    radius: 50,
+                    backgroundColor: Colors.grey[300],
+                    backgroundImage: _selectedImage != null ? FileImage(_selectedImage!) : null, // Muestra la imagen si existe[cite: 8]
+                    child: _selectedImage == null
+                        ? const Icon(Icons.add_a_photo, size: 40, color: Colors.black54)
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // --- SELECTOR DE ROL ---
+                DropdownButtonFormField<String>(
+                  value: _selectedRole,
+                  decoration: InputDecoration(
+                    labelText: 'Rol del usuario',
+                    filled: true,
+                    fillColor: Colors.grey[100], // Mismo estilo que los campos de texto[cite: 8]
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(4),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'student', child: Text('Estudiante')),
+                    DropdownMenuItem(value: 'professional', child: Text('Profesional')),
+                    DropdownMenuItem(value: 'family-tutor', child: Text('Tutor Familiar')),
+                  ], // Roles exactos de tu backend[cite: 6]
+                  onChanged: (String? newValue) {
+                    setState(() {
+                      _selectedRole = newValue;
+                    });
+                  },
+                  validator: (value) => value == null ? 'Por favor, selecciona un rol' : null,
+                ),
+                const SizedBox(height: 12),
 
                 // Campo Nombre (Corregido a grey[100])
                 TextFormField(
