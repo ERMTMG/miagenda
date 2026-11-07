@@ -2,12 +2,12 @@
 En este directorio se contiene lo relativo al _back-end_ de la aplicación y su comunicación con el _front-end_.
 
 ### _Setup_: Cómo instalar el servidor localmente
-Para hacer pruebas de la aplicación es conveniente hacer que el _back-end_ funcione de forma local. Para ello, tu máquina debe de tener instalados **MariaDB v15.1** ó superior y **Node.js v18.19.1** ó superior. Idealmente, las versiones deberían ser las mismas que se especifican en el documento y no superiores. Puede comprobarse que se hayan instalado correctamente introduciendo estos comandos en una terminal y esperando una salida similar:
+Para hacer pruebas de la aplicación es conveniente hacer que el _back-end_ funcione de forma local. Para ello, tu máquina debe de tener instalados **MariaDB v15.1** ó superior y **Node.js v24.15.0** ó superior. Puede comprobarse que se hayan instalado correctamente introduciendo estos comandos en una terminal y esperando una salida similar:
 ```
 $ mariadb --version
 mariadb  Ver 15.1 Distrib 10.11.14-MariaDB, for debian-linux-gnu (x86_64) using  EditLine wrapper
 $ nodejs --version
-v18.19.1
+v24.15.0
 ```
 Una vez se ha comprobado, los pasos para hacer que el servidor funcione son los siguientes:
 
