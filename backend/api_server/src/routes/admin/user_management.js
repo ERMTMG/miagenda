@@ -1,5 +1,5 @@
 import { error } from "node:console";
-import { createNewUser, getUserCount, getUserList, deleteUser, addManagedStudentToTutor, removeManagedStudentFromTutor, setUserData, addStudentDietRestriction, removeStudentDietRestriction } from "../../impl/user_management.js";
+import { createNewUser, getUserCount, getUserList, deleteUser, addManagedStudentToTutor, removeManagedStudentFromTutor, setUserData, addStudentDietRestriction, removeStudentDietRestriction, getAllDietRestrictions } from "../../impl/user_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -254,7 +254,7 @@ export default async function adminUserManagerRoutes(fastify) {
         return { removed: result };
     });
 
-    fastify.post('/users/:userId/dietRestrictions', { // POST /users/{userId}/dietRestriction, añadir nueva restricción dietética a alumno
+    fastify.post('/users/:userId/dietRestrictions', { // POST /users/{userId}/dietRestrictions, añadir nueva restricción dietética a alumno
         schema: {
             body: {
                 type: 'object',
@@ -332,4 +332,9 @@ export default async function adminUserManagerRoutes(fastify) {
         }
         return { removed: result };
     });
+
+    fastify.get('/dietRestrictions', async (request, reply) => { // GET /dietRestrictions, obtener lista de restricciones dietéticas registradas (usadas para autocomplete al añadir una)
+        const restrictionsList = await getAllDietRestrictions();
+        return { allRestrictions: restrictionsList };
+    })
 }

@@ -379,3 +379,13 @@ export async function removeStudentDietRestriction(studentId, restriction) {
 
     return (result.affectedRows > 0);
 }
+
+/**
+ * 
+ * @returns {Promise<string[]>}
+ */
+export async function getAllDietRestrictions() {
+    const QUERY = `SELECT restriction_name FROM ma_dietary_restrictions;`;
+    const [rows, _] = await getDbPool().query(QUERY);
+    return rows.map((row) => row.restriction_name);
+}
