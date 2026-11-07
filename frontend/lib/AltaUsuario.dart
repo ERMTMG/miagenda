@@ -1,10 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:frontend/api/admin_service.dart';
-import 'dart:convert';
 
-// En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens
+// Colores Sikkens
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
 const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
 
@@ -17,24 +15,67 @@ class AddUserPage extends StatefulWidget {
 
 class _AddUserPageState extends State<AddUserPage> {
   final _formKey = GlobalKey<FormState>();
-  String? _selectedRole;
 
-  // Controladores para el Nombre y Apellidos
+  // Controladores para Nombre y Apellidos
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
 
-  // Variable para guardar la imagen seleccionada
+  // Selección de Imagen
   File? _selectedImage;
   final ImagePicker _picker = ImagePicker();
+
+  // Selección de Rol ('Alumno', 'Profesional', 'Tutor')
+  String _selectedRole = 'Alumno';
+
+  // Controladores dinámicos para Alérgenos y Alumnos a cargo
+  final List<TextEditingController> _allergensControllers = [TextEditingController()];
+  final List<TextEditingController> _studentsControllers = [TextEditingController()];
 
   @override
   void dispose() {
     _nameController.dispose();
     _lastNameController.dispose();
+    for (var controller in _allergensControllers) {
+      controller.dispose();
+    }
+    for (var controller in _studentsControllers) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
-  // Función para seleccionar la imagen de la galería
+  // Métodos para alérgenos
+  void _addAllergenField() {
+    setState(() {
+      _allergensControllers.add(TextEditingController());
+    });
+  }
+
+  void _removeAllergenField(int index) {
+    if (_allergensControllers.length > 1) {
+      setState(() {
+        _allergensControllers[index].dispose();
+        _allergensControllers.removeAt(index);
+      });
+    }
+  }
+
+  // Métodos para alumnos a cargo
+  void _addStudentField() {
+    setState(() {
+      _studentsControllers.add(TextEditingController());
+    });
+  }
+
+  void _removeStudentField(int index) {
+    if (_studentsControllers.length > 1) {
+      setState(() {
+        _studentsControllers[index].dispose();
+        _studentsControllers.removeAt(index);
+      });
+    }
+  }
+
   Future<void> _pickImage() async {
     final XFile? pickedFile = await _picker.pickImage(source: ImageSource.gallery);
     if (pickedFile != null) {
@@ -44,47 +85,29 @@ class _AddUserPageState extends State<AddUserPage> {
     }
   }
 
-  void _saveUser() async {
+  void _saveUser() {
     if (_formKey.currentState!.validate()) {
-      // Validación extra: el backend exige una imagen[cite: 6]
-      if (_selectedImage == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Debes seleccionar una imagen'), backgroundColor: Colors.red),
-        );
-        return;
-      }
+      final newUser = {
+        'name': _nameController.text.trim(),
+        'lastName': _lastNameController.text.trim(),
+        'role': _selectedRole,
+        'imagePath': _selectedImage?.path,
+        'allergens': _selectedRole == 'Alumno'
+            ? _allergensControllers.map((c) => c.text.trim()).where((t) => t.isNotEmpty).toList()
+            : [],
+        'assignedStudents': _selectedRole == 'Tutor'
+            ? _studentsControllers.map((c) => c.text.trim()).where((t) => t.isNotEmpty).toList()
+            : [],
+      };
 
-      // Convierte el File a base64
-      final bytes = await _selectedImage!.readAsBytes();
-      final String base64Image = base64Encode(bytes);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Usuario "${newUser['name']}" guardado correctamente'),
+          backgroundColor: Colors.green,
+        ),
+      );
 
-      // Une Nombre y Apellidos[cite: 8]
-      final String username = '${_nameController.text.trim()} ${_lastNameController.text.trim()}';
-
-      // Llama a la API a través del servicio
-      final exito = await AdminService().crearUsuario({
-        'username': username,
-        'userRole': _selectedRole, // 'student', 'professional' o 'family-tutor'
-        'userImgBlob': base64Image,
-      });
-
-      if (exito && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Usuario "$username" guardado con éxito'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        // Devuelve true para que la lista anterior sepa que debe recargarse
-        Navigator.pop(context, true);
-      } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Error al guardar en el servidor'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      Navigator.pop(context, newUser);
     }
   }
 
@@ -95,14 +118,18 @@ class _AddUserPageState extends State<AddUserPage> {
       appBar: AppBar(
         leading: Padding(
           padding: const EdgeInsets.all(8.0),
-          child: CircleAvatar(
-            backgroundColor: ICON_COLORS,
-            child: const Text('Logo', style: TextStyle(color: Colors.white, fontSize: 12)),
+          child: Image.asset(
+            'imgs/seluvis.png',
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) => const CircleAvatar(
+              backgroundColor: ICON_COLORS,
+              child: Text('Logo', style: TextStyle(color: Colors.white, fontSize: 10)),
+            ),
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.person_outline, color: Colors.black, size: 30),
+            icon: const Icon(Icons.account_circle_outlined, color: Colors.black, size: 36),
             onPressed: () {},
           ),
         ],
@@ -121,93 +148,258 @@ class _AddUserPageState extends State<AddUserPage> {
                 const Text(
                   'Dar de alta usuario',
                   style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w600,
                     color: Colors.black,
                   ),
                 ),
-                const SizedBox(height: 24),
-                // --- BOTÓN PARA LA IMAGEN ---
-                GestureDetector(
-                  onTap: _pickImage, // Llama a tu función de image_picker[cite: 8]
-                  child: CircleAvatar(
-                    radius: 50,
-                    backgroundColor: Colors.grey[300],
-                    backgroundImage: _selectedImage != null ? FileImage(_selectedImage!) : null, // Muestra la imagen si existe[cite: 8]
-                    child: _selectedImage == null
-                        ? const Icon(Icons.add_a_photo, size: 40, color: Colors.black54)
-                        : null,
-                  ),
-                ),
                 const SizedBox(height: 20),
 
-                // --- SELECTOR DE ROL ---
-                DropdownButtonFormField<String>(
-                  value: _selectedRole,
-                  decoration: InputDecoration(
-                    labelText: 'Rol del usuario',
-                    filled: true,
-                    fillColor: Colors.grey[100], // Mismo estilo que los campos de texto[cite: 8]
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(4),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'student', child: Text('Estudiante')),
-                    DropdownMenuItem(value: 'professional', child: Text('Profesional')),
-                    DropdownMenuItem(value: 'family-tutor', child: Text('Tutor Familiar')),
-                  ], // Roles exactos de tu backend[cite: 6]
-                  onChanged: (String? newValue) {
-                    setState(() {
-                      _selectedRole = newValue;
-                    });
-                  },
-                  validator: (value) => value == null ? 'Por favor, selecciona un rol' : null,
-                ),
-                const SizedBox(height: 12),
-
-                // Campo Nombre (Corregido a grey[100])
+                // Campo Nombre estilo píldora
                 TextFormField(
                   controller: _nameController,
                   decoration: InputDecoration(
-                    labelText: 'Nombre',
+                    hintText: 'Nombre',
                     filled: true,
-                    fillColor: Colors.grey[100],
+                    fillColor: Colors.grey[300],
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(30),
                       borderSide: BorderSide.none,
                     ),
                   ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Por favor, mete el nombre';
-                    }
-                    return null;
-                  },
+                  validator: (value) =>
+                  (value == null || value.trim().isEmpty) ? 'Por favor, mete el nombre' : null,
                 ),
                 const SizedBox(height: 12),
 
-                // Campo Apellidos (Corregido a grey[100])
+                // Campo Apellidos estilo píldora
                 TextFormField(
                   controller: _lastNameController,
                   decoration: InputDecoration(
-                    labelText: 'Apellidos',
+                    hintText: 'Apellidos',
                     filled: true,
-                    fillColor: Colors.grey[100],
+                    fillColor: Colors.grey[300],
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(30),
                       borderSide: BorderSide.none,
                     ),
                   ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Por favor, mete los apellidos';
-                    }
-                    return null;
-                  },
+                  validator: (value) =>
+                  (value == null || value.trim().isEmpty) ? 'Por favor, mete los apellidos' : null,
                 ),
                 const SizedBox(height: 20),
+
+                // Recuadro de Subir Imagen (Idéntico a la imagen)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 110,
+                      height: 95,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[300],
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: Colors.grey[400]!),
+                      ),
+                      child: _selectedImage != null
+                          ? ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: Image.file(_selectedImage!, fit: BoxFit.cover),
+                      )
+                          : const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.add_photo_alternate_outlined, size: 48, color: Colors.grey),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Column(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.drive_folder_upload_outlined, size: 34, color: Colors.black),
+                          onPressed: _pickImage,
+                        ),
+                        ElevatedButton(
+                          onPressed: _pickImage,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.grey[300],
+                            foregroundColor: Colors.black,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                          ),
+                          child: const Text('Subir', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // Selector ¿De quién se trata?
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '¿De quién se trata?',
+                    style: TextStyle(fontSize: 14, color: Colors.black),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Row(
+                    children: ['Alumno', 'Profesional', 'Tutor'].map((role) {
+                      final isSelected = _selectedRole == role;
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _selectedRole = role;
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: isSelected ? Colors.grey[400] : Colors.transparent,
+                              borderRadius: BorderRadius.circular(25),
+                            ),
+                            child: Text(
+                              role,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                color: Colors.black,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Bloque Condicional Alumno (Alérgenos)
+                if (_selectedRole == 'Alumno')
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'Alérgenos/Necesidades dietéticas',
+                          style: TextStyle(fontSize: 14, color: Colors.black),
+                        ),
+                        const SizedBox(height: 12),
+                        ...List.generate(_allergensControllers.length, (index) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8.0),
+                            child: TextFormField(
+                              controller: _allergensControllers[index],
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: Colors.grey[400],
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                  borderSide: BorderSide.none,
+                                ),
+                                suffixIcon: IconButton(
+                                  icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
+                                  onPressed: () => _removeAllergenField(index),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                        const SizedBox(height: 8),
+                        ElevatedButton.icon(
+                          onPressed: _addAllergenField,
+                          icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
+                          label: const Text(
+                            'Añadir más',
+                            style: TextStyle(color: Colors.white, fontSize: 14),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ICON_COLORS.withOpacity(0.5),
+                            minimumSize: const Size.fromHeight(42),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            elevation: 0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                // Bloque Condicional Tutor (Alumnos a cargo)
+                if (_selectedRole == 'Tutor')
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'Alumnos a cargo',
+                          style: TextStyle(fontSize: 14, color: Colors.black),
+                        ),
+                        const SizedBox(height: 12),
+                        ...List.generate(_studentsControllers.length, (index) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8.0),
+                            child: TextFormField(
+                              controller: _studentsControllers[index],
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: Colors.grey[400],
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                  borderSide: BorderSide.none,
+                                ),
+                                suffixIcon: IconButton(
+                                  icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
+                                  onPressed: () => _removeStudentField(index),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                        const SizedBox(height: 8),
+                        ElevatedButton.icon(
+                          onPressed: _addStudentField,
+                          icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
+                          label: const Text(
+                            'Añadir más',
+                            style: TextStyle(color: Colors.white, fontSize: 14),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ICON_COLORS.withOpacity(0.5),
+                            minimumSize: const Size.fromHeight(42),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            elevation: 0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                const SizedBox(height: 24),
 
                 // Botón Terminado
                 Align(
@@ -217,10 +409,11 @@ class _AddUserPageState extends State<AddUserPage> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.grey[300],
                       foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                       elevation: 0,
                     ),
-                    child: const Text('Terminado'),
+                    child: const Text('Terminado', style: TextStyle(fontSize: 12)),
                   ),
                 ),
               ],
@@ -229,7 +422,8 @@ class _AddUserPageState extends State<AddUserPage> {
         ),
       ),
 
-      // El FloatingActionButton va AQUÍ (pertenece al Scaffold, no a la Column)
+      // Botón flotante Volver a la izquierda
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           Navigator.pop(context);
@@ -242,12 +436,12 @@ class _AddUserPageState extends State<AddUserPage> {
 
       // Pie de página Copyright
       bottomNavigationBar: Container(
-        color: ICON_COLORS,
-        padding: const EdgeInsets.all(12.0),
+        color: Colors.grey[300],
+        padding: const EdgeInsets.all(10.0),
         child: const Text(
           '© Copyright Seluvis, 2026',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.black, fontSize: 12),
+          style: TextStyle(color: Colors.black87, fontSize: 11),
         ),
       ),
     );
