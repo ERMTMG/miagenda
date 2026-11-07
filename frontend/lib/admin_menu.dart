@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/AltaUsuario.dart';
 import 'package:frontend/alta_clase.dart';
+import 'package:frontend/alta_tarea.dart';
 import 'login.dart';
 import 'user_menu.dart';
 import 'class_menu.dart';
@@ -142,6 +143,31 @@ class _AdminMenuState extends State<AdminMenu> {
                 },
                 icon: const Icon(Icons.upload),
                 label: const Text('Dar de alta clases'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ICON_COLORS,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 20), // Altura del botón
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Dar alta tarea
+              //DAR DE ALTA CLASES
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const AddTaskPage(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.upload),
+                label: const Text('Dar de alta tarea'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ICON_COLORS,
                   foregroundColor: Colors.white,
