@@ -280,3 +280,97 @@ export async function removeManagedStudentFromTutor(tutorId, managedStudentId) {
     const [result, _] = await getDbPool().execute(query, [tutorId, managedStudentId]);
     return (result.affectedRows > 0);
 }
+
+/**
+ * 
+ * @param {number} userId 
+ * @param {string | undefined} username 
+ * @param {Buffer | null | undefined} userImgBlob 
+ * @returns {Promise<boolean>}
+ */
+async function setGenericUserData(userId, username, userImgBlob) {
+    const updateData = { 
+        user_name: username, 
+        user_img: userImgBlob 
+    }
+    const updatedFields = Object.keys(updateData).filter((k) => updateData[k] !== undefined);
+    const updateValues = updatedFields.map((k) => updatedFields[k]);
+    if(updatedFields.length > 0) {
+        const queryUpdatePart = updatedFields.map((k) => `\`${k}\` = ?`).join(', ');
+        const QUERY = `UPDATE ma_users SET ${queryUpdatePart} WHERE user_id = ?;`;
+
+        const [result, _] = await getDbPool().execute(QUERY, [...updateValues, userId]);
+        return (result.affectedRows > 0);
+    }
+    return false;
+}
+
+/**
+ * 
+ * @param {number} userId 
+ * @param {boolean} autonomyPermission 
+ * @returns {Promise<boolean>}
+ */
+async function setStudentAutoPermission(userId, autonomyPermission) {
+    const QUERY = `UPDATE ma_students SET autonomy_permission = ? WHERE user_id = ?;`
+    const [result, _] = await getDbPool().execute(QUERY, [autonomyPermission, userId]);
+    return (result.affectedRows > 0);
+}
+
+/**
+ * 
+ * @param {number} userId 
+ * @param {string | undefined} username 
+ * @param {Buffer | null | undefined} userImgBlob 
+ * @param {boolean | undefined} autonomyPermission 
+ * @returns {Promise<boolean | 'invalid'}
+ */
+export async function setUserData(userId, username, userImgBlob, autonomyPermission) {
+    let result = false; 
+    if(username !== undefined || userImgBlob !== undefined) {
+        result = await setGenericUserData(userId, username, userImgBlob);
+    }
+    if(autonomyPermission !== undefined) {
+        const userIsStudent = await setStudentAutoPermission(userId, autonomyPermission)
+        if(!userIsStudent) {
+            return 'invalid';
+        }
+    } 
+    return result;
+}
+
+/**
+ * 
+ * @param {number} studentId 
+ * @param {string} restriction 
+ * @return {Promise<boolean | 'invalid'>}
+ */
+export async function addStudentDietRestriction(studentId, restriction) {
+    const studentRoleCheck = await getUserRole(studentId);
+    if(studentRoleCheck != UserRole.STUDENT) {
+        return 'invalid';
+    }
+    
+    const QUERY = 'INSERT IGNORE INTO ma_student_diets (student_id, student_restriction) VALUES (?, ?);';
+    const [result, _] = await getDbPool().execute(QUERY, [studentId, restriction]);
+
+    return (result.affectedRows > 0);
+}
+
+/**
+ * 
+ * @param {number} studentId 
+ * @param {string} restriction 
+ * @return {Promise<boolean | 'invalid'>}
+ */
+export async function removeStudentDietRestriction(studentId, restriction) {
+    const studentRoleCheck = await getUserRole(studentId);
+    if(studentRoleCheck != UserRole.STUDENT) {
+        return 'invalid';
+    }
+    
+    const QUERY = 'DELETE FROM ma_student_diets WHERE student_id = ? AND student_restriction = ?;';
+    const [result, _] = await getDbPool().execute(QUERY, [studentId, restriction]);
+
+    return (result.affectedRows > 0);
+}

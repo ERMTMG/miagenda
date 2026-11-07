@@ -1,4 +1,5 @@
-import { createNewUser, getUserCount, getUserList, deleteUser, addManagedStudentToTutor, removeManagedStudentFromTutor } from "../../impl/user_management.js";
+import { error } from "node:console";
+import { createNewUser, getUserCount, getUserList, deleteUser, addManagedStudentToTutor, removeManagedStudentFromTutor, setUserData, addStudentDietRestriction, removeStudentDietRestriction } from "../../impl/user_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -56,6 +57,8 @@ export default async function adminUserManagerRoutes(fastify) {
                 properties: {
                     username: {
                         type: 'string', 
+                        minLength: 4,
+                        maxLength: 64,
                     },
                     userImgBlob: {
                         type: 'string',
@@ -88,6 +91,58 @@ export default async function adminUserManagerRoutes(fastify) {
         return {
             userId: createdUserId
         };
+    })
+
+    fastify.put('/users/:userId', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['userId'],
+                properties: {
+                    userId: { 
+                        type: 'integer',
+                        minimum: 1
+                    }
+                },
+                additionalProperties: false
+            },
+            body: {
+                type: 'object',
+                required: [],
+                additionalProperties: false,
+                properties: {
+                    username: {
+                        type: 'string',
+                        minLength: 4,
+                        maxLength: 64,
+                    },
+                    userImgBlob: {
+                        type: 'string',
+                        contentEncoding: 'base64',
+                        nullable: true
+                    },
+                    autonomyPermission: {
+                        type: 'boolean',
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const userId = request.params.userId;
+        /** 
+         * @type {{ 
+            * username: string | undefined, 
+            * userImgBlob: string | null | undefined, 
+            * autonomyPermission: boolean | undefined
+         * }} */ const { username, userImgBlob: userImgBlobStr, autonomyPermission } = request.body;
+        const userImgBlob = (typeof userImgBlobStr === 'string') ? Buffer.from(userImgBlobStr, 'base64') : userImgBlobStr
+        const result = await setUserData(userId, username, userImgBlob, autonomyPermission);
+        if(result === 'invalid') {
+            return reply.code(400).send({
+                error: 'Setting autonomy permission: User ID does not correspond to student'
+            });
+        } 
+        return { modified: result }
     })
 
     fastify.delete('/users/:userId', { // DELETE /users/{userId}, dar de baja usuario
@@ -194,6 +249,85 @@ export default async function adminUserManagerRoutes(fastify) {
         } else if(result === 'invalid-tutor') {
             return reply.code(400).send({
                 error: 'Tutor ID does not correspond to tutor (professional or family)'
+            });
+        }
+        return { removed: result };
+    });
+
+    fastify.post('/users/:userId/dietRestriction', { // POST /users/{userId}/dietRestriction, añadir nueva restricción dietética a alumno
+        schema: {
+            body: {
+                type: 'object',
+                required: ['restriction'],
+                additionalProperties: false,
+                properties: {
+                    restriction: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: 128,
+                    }
+                }
+            },
+            params: {
+                type: 'object',
+                required: ['userId'],
+                additionalProperties: false,
+                properties: {
+                    userId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const studentId = request.params.userId;
+        /** @type {{ restriction: string }} */ const { restriction } = request.body;
+        if(Number.isNaN(studentId)) {
+            return reply.code(400).send({
+                error: 'Invalid user ID'
+            });
+        }
+        const result = await addStudentDietRestriction(studentId, restriction);
+        if(result === 'invalid') {
+            return reply.code(400).send({
+                error: 'User ID does not correspond to student'
+            });
+        }
+
+        return { added: result };
+    });
+
+    fastify.delete('/users/:userId/dietRestrictions/:restriction', { // DELETE /users/:userId/dietRestrictions/:restriction, eliminar restricción dietética de alumno
+        schema: {
+            params: {
+                type: 'object',
+                required: ['userId', 'restriction'],
+                additionalProperties: false,
+                properties: {
+                    userId: {
+                        type: 'integer',
+                        minimum: 1
+                    },
+                    restriction: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: 128
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {{ userId: number, restriction: string }} */ const { userId: studentId, restriction } = request.params;
+        if(Number.isNaN(studentId)) {
+            return reply.code(400).send({
+                error: 'Invalid user ID'
+            });
+        }
+        const result = await removeStudentDietRestriction(studentId, restriction);
+        if(result === 'invalid') {
+            return reply.code(400).send({
+                error: 'User ID does not correspond to student'
             });
         }
         return { removed: result };
