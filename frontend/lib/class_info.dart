@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'user_view_for_pro.dart';
 
 // Colores Sikkens
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
@@ -147,7 +148,7 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                           ),
                           const SizedBox(width: 8),
 
-                          // Botón Perfil/Información del usuario
+                          // Botón Perfil/Información del usuario (conecta con UserViewForProPage)
                           Container(
                             decoration: BoxDecoration(
                               color: Colors.grey[400],
@@ -155,7 +156,20 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                             ),
                             child: IconButton(
                               icon: const Icon(Icons.account_circle_outlined, color: Colors.black87, size: 22),
-                              onPressed: () {},
+                              onPressed: () async {
+                                final updatedUser = await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => UserViewForProPage(studentData: Map<String, dynamic>.from(user)),
+                                  ),
+                                );
+
+                                if (updatedUser != null) {
+                                  setState(() {
+                                    _users[index] = updatedUser;
+                                  });
+                                }
+                              },
                             ),
                           ),
                           const SizedBox(width: 6),
