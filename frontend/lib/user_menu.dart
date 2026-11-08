@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'AltaUsuario.dart';
 import 'package:frontend/api/admin_service.dart';
+import 'dart:convert';
 
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
 const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)
@@ -70,22 +71,26 @@ class _UsersMenuState extends State<UsersMenu> {
               Align(
                   alignment: Alignment.centerLeft,
                   child: ElevatedButton.icon(
-                onPressed: () async {
-                  //NAVIGATOR A
-                  final newUser = await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AddUserPage(), // Usa el nombre de la clase de AltaUsuario
-                    ),
-                  );
+                    onPressed: () async {
+                      // Esperamos a que la pantalla de alta termine
+                      final resultado = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AddUserPage(),
+                        ),
+                      );
 
-                  //CUANDO HAYA UN USUARIO NUEVO SE AÑADE
-                  if (newUser != null) {
-                    setState(() {
-                      _users.add(newUser);
-                    });
-                  }
-                },
+                      // Si recibimos 'true', significa que se guardó bien en la API
+                      if (resultado == true) {
+                        // 1. Mostramos el spinner de carga
+                        setState(() {
+                          _isLoading = true;
+                        });
+
+                        // 2. Volvemos a pedirle a la API la lista actualizada
+                        await _cargarUsuarios();
+                      }
+                    },
                 icon: const Icon(Icons.person_add),
                 label: const Text('Dar alta usuario'),
                 style: ElevatedButton.styleFrom(
@@ -118,10 +123,17 @@ class _UsersMenuState extends State<UsersMenu> {
                         return ListTile(
                           leading: CircleAvatar(
                             backgroundColor: Colors.deepPurple.shade100,
-                            child: Icon(
+                            // Si la API devuelve un base64 válido, cargamos la imagen en memoria
+                            backgroundImage: (user['imageBinary'] != null && user['imageBinary'].toString().isNotEmpty)
+                                ? MemoryImage(base64Decode(user['imageBinary']))
+                                : null,
+                            // El child (el icono) solo se muestra si NO hay imagen
+                            child: (user['imageBinary'] == null || user['imageBinary'].toString().isEmpty)
+                                ? Icon(
                               Icons.person,
                               color: Colors.deepPurple.shade700,
-                            ),
+                            )
+                                : null,
                           ),
                           // Cambiamos 'name' y 'email' por los campos de tu API
                           title: Text(
@@ -129,7 +141,7 @@ class _UsersMenuState extends State<UsersMenu> {
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text(
-                            'Rol: ${_nombresRoles[user['role']] ?? user['userRole'] ?? 'Desconocido'}',
+                            'Rol: ${_nombresRoles[user['role']] ?? user['role'] ?? 'Desconocido'}',
                           ),
                           //MODIFICAR Y DAR DE BAJA
                           trailing: Row(

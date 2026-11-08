@@ -59,16 +59,39 @@ async function setStudentData(userId, autonomyPermission, dietaryRestrictions) {
  * @param {number[]} managedStudents 
  * @param {'professional' | 'family-tutor'} role 
  */
+/**
+ * Declara un usuario en la BD como tutor (profesional ó tutor familiar), rellenando los datos específicos de su rol (ambos tienen los mismos datos específicos)
+ * @param {number} userId 
+ * @param {number[]} managedStudents 
+ * @param {'professional' | 'family-tutor'} role 
+ */
 async function setProfessionalOrTutorData(userId, managedStudents, role) {
+    // 1. Insertamos el usuario en su tabla de rol correspondiente para que getUserRole no devuelva '--'
+    if (role === 'professional') {
+        await getDbPool().execute(`INSERT INTO ma_professionals (user_id) VALUES (?)`, [userId]);
+    } else {
+        await getDbPool().execute(`INSERT INTO ma_family_tutors (user_id) VALUES (?)`, [userId]);
+    }
+
+    // 2. Si no le han asignado alumnos, cortamos la ejecución aquí
+    if (!managedStudents || managedStudents.length === 0) {
+        return;
+    }
+
+    // 3. Si hay alumnos, creamos las relaciones en la base de datos
     const PROFESSIONAL_QUERY = `INSERT INTO ma_professional_management (prof_id, managed_student_id) VALUES ?`;
     const TUTOR_QUERY = `INSERT INTO ma_tutor_management (tutor_id, managed_student_id) VALUES ?`;
+    
     const insertedValues = managedStudents.map(
-        /** @returns {[number, number]} */ (studentId) => { return [userId, studentId]; }
+        (studentId) => [userId, studentId]
     );
+
+    // Nota: Para inserciones múltiples (Bulk Insert) con arrays anidados en MySQL2, 
+    // es mejor usar .query() en lugar de .execute()
     if(role === 'professional') {
-        await getDbPool().execute(PROFESSIONAL_QUERY, [insertedValues]);
+        await getDbPool().query(PROFESSIONAL_QUERY, [insertedValues]);
     } else {
-        await getDbPool().execute(TUTOR_QUERY, [insertedValues]);
+        await getDbPool().query(TUTOR_QUERY, [insertedValues]);
     }
 }
 
@@ -118,7 +141,7 @@ function convertUserRow(row) {
     return {
         id: row.user_id,
         name: row.user_name || '',
-        imageBinary: (Buffer.from(row.user_img || [])).toString('binary'),
+        imageBinary: row.user_img ? Buffer.from(row.user_img).toString('base64') : '',
         usable: row.usable || false,
         role: row.user_role || UserRole.STUDENT,
     }
