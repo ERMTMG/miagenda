@@ -257,18 +257,68 @@ export async function deleteUser(userId) {
 }
 
 /**
- * TODO: Terminar esto
+ * Obtiene todos los detalles de un usuario a partir de su ID.
  * @param {number} userId
- *  * @typedef {{
- *      name: string,
- *      imageBinary: string,
- *      usable: boolean,
- *      role: 'administrator' | 'professional' | 'family-tutor' | 'student',
- *      other: undefined
- * }} UserRow
- * @returns {UserRow}
+ * @returns {Promise<object | null>} Devuelve el objeto del usuario o null si no existe.
  */
 export async function getUserById(userId) {
+    // 1. Obtener los datos genéricos y el rol
+    const USER_QUERY = `
+    SELECT 
+        u.user_id,
+        u.user_name, 
+        u.user_img, 
+        u.usable, 
+        CASE
+            WHEN a.user_id IS NOT NULL THEN 'administrator'
+            WHEN p.user_id IS NOT NULL THEN 'professional'
+            WHEN f.user_id IS NOT NULL THEN 'family-tutor'
+            WHEN s.user_id IS NOT NULL THEN 'student'
+            ELSE '--'
+        END AS 'user_role'
+    FROM ma_users u
+    LEFT JOIN ma_admins a ON a.user_id = u.user_id
+    LEFT JOIN ma_professionals p ON p.user_id = u.user_id
+    LEFT JOIN ma_family_tutors f ON f.user_id = u.user_id
+    LEFT JOIN ma_students s on s.user_id = u.user_id
+    WHERE u.user_id = ?;`;
+
+    const [rows, _] = await getDbPool().execute(USER_QUERY, [userId]);
+    
+    if (rows.length === 0) {
+        return null;
+    }
+
+    const row = rows[0];
+    const role = row.user_role;
+
+    // 2. Construir el objeto base del usuario
+    let userData = {
+        id: row.user_id,
+        username: row.user_name || '',
+        imageBinary: row.user_img ? Buffer.from(row.user_img).toString('base64') : '',
+        usable: row.usable || false,
+        role: role
+    };
+
+    // 3. Añadir los detalles específicos dependiendo del rol
+    if (role === 'student') {
+        const [studentRows] = await getDbPool().execute(`SELECT autonomy_permission FROM ma_students WHERE user_id = ?;`, [userId]);
+        userData.autonomyPermission = studentRows.length > 0 ? studentRows[0].autonomy_permission : false;
+
+        const [dietRows] = await getDbPool().execute(`SELECT student_restriction FROM ma_student_diets WHERE student_id = ?;`, [userId]);
+        userData.dietaryRestrictions = dietRows.map(r => r.student_restriction);
+
+    } else if (role === 'professional') {
+        const [profRows] = await getDbPool().execute(`SELECT managed_student_id FROM ma_professional_management WHERE prof_id = ?;`, [userId]);
+        userData.monitoredStudentIds = profRows.map(r => r.managed_student_id);
+
+    } else if (role === 'family-tutor') {
+        const [tutorRows] = await getDbPool().execute(`SELECT managed_student_id FROM ma_tutor_management WHERE tutor_id = ?;`, [userId]);
+        userData.monitoredStudentIds = tutorRows.map(r => r.managed_student_id);
+    }
+
+    return userData;
 }
 
 /**

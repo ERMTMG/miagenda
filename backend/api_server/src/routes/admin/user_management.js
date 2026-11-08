@@ -1,5 +1,5 @@
 import { error } from "node:console";
-import { createNewUser, getUserCount, getUserList, deleteUser, addManagedStudentToTutor, removeManagedStudentFromTutor, setUserData, addStudentDietRestriction, removeStudentDietRestriction, getAllDietRestrictions } from "../../impl/user_management.js";
+import { createNewUser, getUserCount, getUserList, deleteUser, addManagedStudentToTutor, removeManagedStudentFromTutor, setUserData, addStudentDietRestriction, removeStudentDietRestriction, getAllDietRestrictions, getUserById} from "../../impl/user_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -350,4 +350,38 @@ export default async function adminUserManagerRoutes(fastify) {
         const restrictionsList = await getAllDietRestrictions();
         return { allRestrictions: restrictionsList };
     })
+
+    fastify.get('/users/:userId', { // GET /users/{userId}, obtener detalles de un usuario concreto
+        schema: {
+            params: {
+                type: 'object',
+                required: ['userId'],
+                properties: {
+                    userId: { 
+                        type: 'integer',
+                        minimum: 1
+                    }
+                },
+                additionalProperties: false
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const userId = Number(request.params.userId);
+        
+        if (isNaN(userId)) {
+            return reply.status(400).send({ 
+                error: 'Invalid user ID' 
+            });
+        }
+
+        const user = await getUserById(userId);
+        
+        if (!user) {
+            return reply.status(404).send({ 
+                error: 'User not found' 
+            });
+        }
+
+        return user;
+    });
 }
