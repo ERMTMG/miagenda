@@ -6,12 +6,23 @@ import 'package:image_picker/image_picker.dart';
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
 const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
 
-// Clase auxiliar para representar cada paso o plan alternativo
+// Auxiliar para representar cada paso dentro de un plan
 class TaskStepItem {
   TextEditingController textController;
   File? imageFile;
 
   TaskStepItem({required this.textController, this.imageFile});
+}
+
+// Auxiliar para representar un Plan Alternativo con su título y sus propios pasos
+class AlternativePlanItem {
+  TextEditingController titleController;
+  List<TaskStepItem> steps;
+
+  AlternativePlanItem({
+    required this.titleController,
+    required this.steps,
+  });
 }
 
 class AddTaskPage extends StatefulWidget {
@@ -36,12 +47,17 @@ class _AddTaskPageState extends State<AddTaskPage> {
   File? _mainPictogram;
   final ImagePicker _picker = ImagePicker();
 
-  // Listas dinámicas para "Pasos a seguir" y "Planes alternativos"
+  // Listas dinámicas: "Pasos a seguir" principales
   final List<TaskStepItem> _steps = [
     TaskStepItem(textController: TextEditingController())
   ];
-  final List<TaskStepItem> _alternativePlans = [
-    TaskStepItem(textController: TextEditingController())
+
+  // Lista de "Planes alternativos" (cada plan tiene sus propios pasos)
+  final List<AlternativePlanItem> _alternativePlans = [
+    AlternativePlanItem(
+      titleController: TextEditingController(),
+      steps: [TaskStepItem(textController: TextEditingController())],
+    )
   ];
 
   @override
@@ -52,7 +68,10 @@ class _AddTaskPageState extends State<AddTaskPage> {
       step.textController.dispose();
     }
     for (var plan in _alternativePlans) {
-      plan.textController.dispose();
+      plan.titleController.dispose();
+      for (var step in plan.steps) {
+        step.textController.dispose();
+      }
     }
     super.dispose();
   }
@@ -87,7 +106,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
     }
   }
 
-  // Muestra el panel deslizante (Slide Window) calcado al diseño
+  // Panel lateral desplegable para selección de pictogramas
   void _showPictogramSlideSheet({TaskStepItem? targetStep}) {
     showGeneralDialog(
       context: context,
@@ -107,7 +126,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
               child: SafeArea(
                 child: Row(
                   children: [
-                    // Barra lateral izquierda lila con pestañas
+                    // Barra lateral izquierda lila
                     Container(
                       width: 60,
                       margin: const EdgeInsets.symmetric(vertical: 20),
@@ -157,7 +176,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
                         child: Column(
                           children: [
-                            // Botón Cerrar X
                             Align(
                               alignment: Alignment.topRight,
                               child: IconButton(
@@ -165,7 +183,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                                 onPressed: () => Navigator.pop(context),
                               ),
                             ),
-
                             const Text(
                               'Seleccionar pictograma',
                               style: TextStyle(
@@ -175,8 +192,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                               ),
                             ),
                             const SizedBox(height: 16),
-
-                            // Campo Buscar pictograma...
                             TextFormField(
                               decoration: InputDecoration(
                                 hintText: 'Buscar pictograma...',
@@ -191,8 +206,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                               ),
                             ),
                             const SizedBox(height: 20),
-
-                            // Rejilla de pictogramas ficticios (Grid)
                             Expanded(
                               child: GridView.builder(
                                 itemCount: 9,
@@ -205,7 +218,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                                 itemBuilder: (context, index) {
                                   return GestureDetector(
                                     onTap: () {
-                                      // Acción al seleccionar un pictograma de la lista
                                       Navigator.pop(context);
                                     },
                                     child: Container(
@@ -219,8 +231,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                                 },
                               ),
                             ),
-
-                            // Botón Añadir pictograma de ARASAAC
                             Padding(
                               padding: const EdgeInsets.only(bottom: 12.0),
                               child: ElevatedButton(
@@ -263,6 +273,45 @@ class _AddTaskPageState extends State<AddTaskPage> {
     );
   }
 
+  // Métodos para gestionar Planes Alternativos y sus pasos internos
+  void _addAlternativePlan() {
+    setState(() {
+      _alternativePlans.add(
+        AlternativePlanItem(
+          titleController: TextEditingController(),
+          steps: [TaskStepItem(textController: TextEditingController())],
+        ),
+      );
+    });
+  }
+
+  void _removeAlternativePlan(int planIndex) {
+    if (_alternativePlans.length > 1) {
+      setState(() {
+        _alternativePlans[planIndex].titleController.dispose();
+        for (var s in _alternativePlans[planIndex].steps) {
+          s.textController.dispose();
+        }
+        _alternativePlans.removeAt(planIndex);
+      });
+    }
+  }
+
+  void _addStepToPlan(AlternativePlanItem plan) {
+    setState(() {
+      plan.steps.add(TaskStepItem(textController: TextEditingController()));
+    });
+  }
+
+  void _removeStepFromPlan(AlternativePlanItem plan, int stepIndex) {
+    if (plan.steps.length > 1) {
+      setState(() {
+        plan.steps[stepIndex].textController.dispose();
+        plan.steps.removeAt(stepIndex);
+      });
+    }
+  }
+
   void _saveTask() {
     if (_formKey.currentState!.validate()) {
       final newTask = {
@@ -276,8 +325,11 @@ class _AddTaskPageState extends State<AddTaskPage> {
           'image': s.imageFile?.path,
         }).toList(),
         'alternativePlans': _alternativePlans.map((p) => {
-          'text': p.textController.text.trim(),
-          'image': p.imageFile?.path,
+          'title': p.titleController.text.trim(),
+          'steps': p.steps.map((s) => {
+            'text': s.textController.text.trim(),
+            'image': s.imageFile?.path,
+          }).toList(),
         }).toList(),
       };
 
@@ -426,7 +478,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // Recuadro Seleccionar Pictograma Principal que abre el Slide Sheet
+                // Recuadro Seleccionar Pictograma Principal
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -465,7 +517,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
                 const SizedBox(height: 24),
 
-                // Bloque: Pasos a seguir
+                // BLOQUE 1: Pasos a seguir (Principales)
                 _buildStepSection(
                   title: 'Pasos a seguir',
                   items: _steps,
@@ -485,24 +537,8 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // Bloque: Planes alternativos
-                _buildStepSection(
-                  title: 'Planes alternativos',
-                  items: _alternativePlans,
-                  onAdd: () {
-                    setState(() {
-                      _alternativePlans.add(TaskStepItem(textController: TextEditingController()));
-                    });
-                  },
-                  onRemove: (index) {
-                    if (_alternativePlans.length > 1) {
-                      setState(() {
-                        _alternativePlans[index].textController.dispose();
-                        _alternativePlans.removeAt(index);
-                      });
-                    }
-                  },
-                ),
+                // BLOQUE 2: Planes alternativos con sus propios pasos integrados
+                _buildAlternativePlansSection(),
                 const SizedBox(height: 24),
 
                 // Botón Terminado
@@ -526,7 +562,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
         ),
       ),
 
-      // Botón flotante Volver a la izquierda
+      // Botón flotante Volver
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
@@ -551,6 +587,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
     );
   }
 
+  // Render de la sección general de Pasos Principales
   Widget _buildStepSection({
     required String title,
     required List<TaskStepItem> items,
@@ -569,7 +606,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 14, color: Colors.black),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black),
           ),
           const SizedBox(height: 12),
           ...List.generate(items.length, (index) {
@@ -615,6 +652,146 @@ class _AddTaskPageState extends State<AddTaskPage> {
             icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
             label: const Text(
               'Añadir más',
+              style: TextStyle(color: Colors.white, fontSize: 14),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ICON_COLORS.withOpacity(0.5),
+              minimumSize: const Size.fromHeight(42),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              elevation: 0,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Render unificado para "Planes Alternativos" con sus propios pasos
+  Widget _buildAlternativePlansSection() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey[300],
+        borderRadius: BorderRadius.circular(25),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Planes alternativos',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black),
+          ),
+          const SizedBox(height: 12),
+          ...List.generate(_alternativePlans.length, (planIndex) {
+            final plan = _alternativePlans[planIndex];
+            return Container(
+              margin: const EdgeInsets.only(bottom: 14.0),
+              padding: const EdgeInsets.all(12.0),
+              decoration: BoxDecoration(
+                color: Colors.grey[200],
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Nombre del Plan Alternativo
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: plan.titleController,
+                          decoration: InputDecoration(
+                            hintText: 'Plan alternativo ${planIndex + 1}',
+                            filled: true,
+                            fillColor: Colors.grey[350],
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(20),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22),
+                        onPressed: () => _removeAlternativePlan(planIndex),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Lista de Pasos dentro de este Plan Alternativo
+                  const Padding(
+                    padding: EdgeInsets.only(left: 4.0, bottom: 6.0),
+                    child: Text(
+                      'Pasos del plan:',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black),
+                    ),
+                  ),
+                  ...List.generate(plan.steps.length, (stepIndex) {
+                    final stepItem = plan.steps[stepIndex];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6.0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: stepItem.textController,
+                              decoration: InputDecoration(
+                                hintText: '${stepIndex + 1}. Escribir paso del plan...',
+                                filled: true,
+                                fillColor: Colors.white,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                  borderSide: BorderSide.none,
+                                ),
+                                prefixIcon: IconButton(
+                                  icon: Icon(
+                                    stepItem.imageFile != null ? Icons.image : Icons.add_photo_alternate_outlined,
+                                    color: Colors.black87,
+                                    size: 18,
+                                  ),
+                                  onPressed: () => _showPictogramSlideSheet(targetStep: stepItem),
+                                ),
+                                suffixIcon: IconButton(
+                                  icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 18),
+                                  onPressed: () => _removeStepFromPlan(plan, stepIndex),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 4),
+
+                  // Botón Añadir Paso a este Plan concreto
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => _addStepToPlan(plan),
+                      icon: const Icon(Icons.add_circle_outline, size: 18, color: ICON_COLORS),
+                      label: const Text(
+                        'Añadir paso al plan',
+                        style: TextStyle(color: ICON_COLORS, fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+          const SizedBox(height: 6),
+
+          // Botón Añadir Nuevo Plan Alternativo
+          ElevatedButton.icon(
+            onPressed: _addAlternativePlan,
+            icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
+            label: const Text(
+              'Añadir otro plan alternativo',
               style: TextStyle(color: Colors.white, fontSize: 14),
             ),
             style: ElevatedButton.styleFrom(
