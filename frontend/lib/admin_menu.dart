@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:frontend/AltaUsuario.dart';
 import 'package:frontend/alta_clase.dart';
 import 'package:frontend/alta_tarea.dart';
+import 'package:frontend/proffesional_menu.dart';
 import 'login.dart';
 import 'user_menu.dart';
 import 'class_menu.dart';
 import 'api/auth_service.dart';
 
-
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
-const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)
+const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); //lila (y7.27.43)
 const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
 
 class AdminMenu extends StatefulWidget {
@@ -20,7 +20,6 @@ class AdminMenu extends StatefulWidget {
 }
 
 class _AdminMenuState extends State<AdminMenu> {
-
   @override
   void initState() {
     super.initState();
@@ -54,163 +53,187 @@ class _AdminMenuState extends State<AdminMenu> {
         ),
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0), // Margen alrededor de la pantalla
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              //USUARIOS
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const UsersMenu(),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0), // Margen alrededor de la pantalla
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                //USUARIOS
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const UsersMenu(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.people),
+                  label: const Text('Gestionar Usuarios'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ICON_COLORS,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  );
-                },
-                icon: const Icon(Icons.people),
-                label: const Text('Gestionar Usuarios'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ICON_COLORS,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
 
-              //CLASES
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ClassesMenu(),
+                //CLASES
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ClassesMenu(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.class_),
+                  label: const Text('Gestionar Clases'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ICON_COLORS,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  );
-                },
-                icon: const Icon(Icons.class_),
-                label: const Text('Gestionar Clases'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ICON_COLORS,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 20), // Altura del botón
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: 12),
 
-              //DAR DE ALTA USUARIO
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AddUserPage(),
+                //MENÚ PROFESIONAL
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ProfessionalMenu(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.work_outline),
+                  label: const Text('Menú Profesional'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ICON_COLORS,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  );
-                },
-                icon: const Icon(Icons.upload),
-                label: const Text('Dar de alta usuarios'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ICON_COLORS,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 20), // Altura del botón
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: 12),
 
-              //DAR DE ALTA CLASES
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AddClassPage(),
+                //DAR DE ALTA USUARIO
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AddUserPage(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.person_add_alt_1),
+                  label: const Text('Dar de alta usuarios'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ICON_COLORS,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  );
-                },
-                icon: const Icon(Icons.upload),
-                label: const Text('Dar de alta clases'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ICON_COLORS,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 20), // Altura del botón
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: 12),
 
-              // Dar alta tarea
-              //DAR DE ALTA CLASES
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AddTaskPage(),
+                //DAR DE ALTA CLASES
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AddClassPage(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.add_business),
+                  label: const Text('Dar de alta clases'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ICON_COLORS,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  );
-                },
-                icon: const Icon(Icons.upload),
-                label: const Text('Dar de alta tarea'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ICON_COLORS,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 20), // Altura del botón
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: 12),
 
-              //CERRAR SESIÓN
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ICON_COLORS,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  side: const BorderSide(
-                    color: Colors.black, // Borde negro
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                //DAR DE ALTA TAREA
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AddTaskPage(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.add_task),
+                  label: const Text('Dar de alta tarea'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ICON_COLORS,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
-                onPressed: () {
-                  // 1. Borramos la cookie de la memoria
-                  AuthService().logout();
 
-                  // 2. NAVIGATOR LLEVAA DEL MENU DE ADMIN AL LOGIN[cite: 5]
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const LoginPage(),
+                const SizedBox(height: 20),
+
+                //CERRAR SESIÓN
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ICON_COLORS,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    side: const BorderSide(
+                      color: Colors.black, // Borde negro
                     ),
-                        (route) => false,
-                  );
-                },
-                icon: const Icon(Icons.logout),
-                label: const Text('Cerrar Sesión'),
-              ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () {
+                    // 1. Borramos la cookie de la memoria
+                    AuthService().logout();
 
-            ],
+                    // 2. NAVIGATOR LLEVA DEL MENU DE ADMIN AL LOGIN
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const LoginPage(),
+                      ),
+                          (route) => false,
+                    );
+                  },
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Cerrar Sesión'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
