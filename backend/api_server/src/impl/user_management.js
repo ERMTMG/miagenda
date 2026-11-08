@@ -233,10 +233,27 @@ export async function getUserCount() {
  * @param {number} userId
  * @returns {Promise<boolean>}
  */
+/**
+ * Alterna el estado de un usuario: si está dado de alta (1) lo da de baja (0), y viceversa.
+ * @param {number} userId
+ * @returns {Promise<number | null>} Devuelve 1 (alta), 0 (baja), o null si falla.
+ */
 export async function deleteUser(userId) {
-    const QUERY = `UPDATE ma_users SET usable = 0 WHERE user_id = ?;`;
-    const [result, _] = await getDbPool().execute(QUERY, [userId]);
-    return result.affectedRows > 0;
+    const CHECK_QUERY = `SELECT usable FROM ma_users WHERE user_id = ?;`;
+    const [rows, _] = await getDbPool().execute(CHECK_QUERY, [userId]);
+    
+    if (rows.length === 0) {
+        return null; // El usuario no existe
+    }
+    
+    const estadoActual = rows[0].usable;
+    const nuevoEstado = estadoActual ? 0 : 1;
+    
+    const UPDATE_QUERY = `UPDATE ma_users SET usable = ? WHERE user_id = ?;`;
+    const [result, __] = await getDbPool().execute(UPDATE_QUERY, [nuevoEstado, userId]);
+    
+    // Si se actualizó correctamente, devolvemos el nuevo estado
+    return result.affectedRows > 0 ? nuevoEstado : null;
 }
 
 /**

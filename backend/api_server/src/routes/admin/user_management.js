@@ -159,15 +159,28 @@ export default async function adminUserManagerRoutes(fastify) {
                 additionalProperties: false
             }
         }
-    }, async (request, reply) => { // DELETE /users/:userId, eliminar usuario
+    }, async (request, reply) => { // DELETE /users/:userId, alternar estado usuario
         /** @type {number} */ const userId = Number(request.params.userId);
         if(isNaN(userId)) {
             return reply.status(400).send({ 
                 error: 'Invalid user ID' 
             });
         }
-        const success = await deleteUser(userId);
-        return { result: success };
+        
+        // Llamamos a la función y recogemos el nuevo estado
+        const newState = await deleteUser(userId);
+        
+        if (newState === null) {
+            return reply.status(404).send({ 
+                error: 'User not found or update failed' 
+            });
+        }
+        
+        // Devolvemos success y el nuevo valor de 'usable' (1 o 0)
+        return { 
+            result: true, 
+            usable: newState 
+        };
     })
 
     fastify.post('/users/:userId/managedStudents', { // POST /users/{userId}/managedStudents, añadir nuevo alumno gestionado por tutor
