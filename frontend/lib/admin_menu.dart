@@ -3,6 +3,7 @@ import 'package:frontend/AltaUsuario.dart';
 import 'package:frontend/alta_clase.dart';
 import 'package:frontend/alta_tarea.dart';
 import 'package:frontend/proffesional_menu.dart';
+import 'package:frontend/student_menu.dart';
 import 'login.dart';
 import 'user_menu.dart';
 import 'class_menu.dart';
@@ -119,6 +120,30 @@ class _AdminMenuState extends State<AdminMenu> {
                   },
                   icon: const Icon(Icons.work_outline),
                   label: const Text('Menú Profesional'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ICON_COLORS,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                //MENÚ ESTUDIANTE
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const StudentMenu(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.face),
+                  label: const Text('Menú Estudiante'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ICON_COLORS,
                     foregroundColor: Colors.white,

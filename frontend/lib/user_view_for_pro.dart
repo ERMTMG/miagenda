@@ -24,14 +24,13 @@ class _UserViewForProPageState extends State<UserViewForProPage> {
   // Pestaña activa ('Clases', 'Alergenos', 'Tutor')
   String _activeTab = 'Clases';
 
-  // Datos de la agenda del alumno
-  final List _studentAgenda = [
-  {'time': '09:30', 'icon': Icons.draw, 'label': 'Dibujar'},
-  {'time': '09:30', 'icon': Icons.shopping_basket, 'label': 'Recoger'},
-  {'time': '09:30', 'icon': null, 'label': ''},
-  {'time': '09:30', 'icon': null, 'label': ''},
-  {'time': '09:30', 'icon': null, 'label': ''},
-  ];
+  // Datos de la agenda del alumno (mapeados por hora completa de 00:00 a 23:00)
+  final Map<int, Map<String, dynamic>> _agendaByHour = {
+    9: {'icon': Icons.draw, 'label': 'Dibujar'},
+    10: {'icon': Icons.shopping_basket, 'label': 'Recoger'},
+    11: {'icon': Icons.directions_run, 'label': 'Recreo / Patio'},
+    12: {'icon': Icons.restaurant, 'label': 'Comedor'},
+  };
 
   @override
   void initState() {
@@ -204,7 +203,7 @@ class _UserViewForProPageState extends State<UserViewForProPage> {
               _buildActiveTabSection(),
               const SizedBox(height: 24),
 
-              // Agenda de Alumno
+              // Agenda de Alumno (con scroll interno de 00:00 a 24:00)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16.0),
@@ -231,45 +230,54 @@ class _UserViewForProPageState extends State<UserViewForProPage> {
                     ),
                     const SizedBox(height: 12),
 
-                    // Lista de Tareas de la Agenda
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _studentAgenda.length,
-                      separatorBuilder: (context, index) => const Divider(height: 1, color: Colors.grey),
-                      itemBuilder: (context, index) {
-                        final agenda = _studentAgenda[index];
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6.0),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: 50,
-                                child: Text(
-                                  agenda['time'],
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.black87,
+                    // Lista scrollable con todas las horas del día (00:00 a 23:00)
+                    SizedBox(
+                      height: 280, // Altura del área scrollable de la agenda
+                      child: Scrollbar(
+                        thumbVisibility: true,
+                        child: ListView.separated(
+                          itemCount: 24, // 24 horas del día
+                          separatorBuilder: (context, index) => const Divider(height: 1, color: Colors.grey),
+                          itemBuilder: (context, hour) {
+                            final String timeString = '${hour.toString().padLeft(2, '0')}:00';
+                            final taskData = _agendaByHour[hour];
+
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 55,
+                                    child: Text(
+                                      timeString,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              if (agenda['icon'] != null)
-                                Icon(agenda['icon'], size: 22, color: Colors.black),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  agenda['label'],
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: Colors.black87,
+                                  const SizedBox(width: 12),
+                                  if (taskData != null && taskData['icon'] != null)
+                                    Icon(taskData['icon'], size: 22, color: Colors.black)
+                                  else
+                                    const SizedBox(width: 22),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      taskData != null ? (taskData['label'] ?? '') : '',
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
-                            ],
-                          ),
-                        );
-                      },
+                            );
+                          },
+                        ),
+                      ),
                     ),
                   ],
                 ),
