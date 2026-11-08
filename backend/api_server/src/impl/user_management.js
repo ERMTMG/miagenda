@@ -112,7 +112,7 @@ export async function createNewUser(userData) {
       } break;
       case 'professional':
       case 'family-tutor': {
-        const managedStudents = (userData.monitoredStudentId === undefined) ? [] : userData.monitoredStudentId;
+        const managedStudents = (userData.monitoredStudentIds === undefined) ? [] : userData.monitoredStudentIds;
         await setProfessionalOrTutorData(userId, managedStudents, userRole);
       } break;
     }

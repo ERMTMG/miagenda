@@ -162,6 +162,7 @@ class _AddUserPageState extends State<AddUserPage> {
             // 3. Comprobamos si el bucle encontró algo
             if (estudianteEncontrado != null) {
               // CAMBIO 1: Leemos 'id' en lugar de 'user_id'
+              print('El id del estudiante es: "${estudianteEncontrado['id']}"');
               studentIds.add(estudianteEncontrado['id']);
             } else {
               ScaffoldMessenger.of(context).showSnackBar(
@@ -193,7 +194,7 @@ class _AddUserPageState extends State<AddUserPage> {
       if (allergens.isNotEmpty) userData['dietaryRestrictions'] = allergens;
 
       // CAMBIO 2: Lo enviamos en singular (monitoredStudentId) tal y como espera tu backend
-      if (studentIds.isNotEmpty) userData['monitoredStudentId'] = studentIds;
+      if (studentIds.isNotEmpty) userData['monitoredStudentIds'] = studentIds;
 
 // ... (código posterior igual)
 
