@@ -99,3 +99,39 @@ export function requireRole(requiredRole) {
         } 
     }
 }
+
+/**
+ * 
+ * @param {UserRole[]} admittedRoles 
+ */
+export function requireRoleAnyOf(admittedRoles) {
+    /** @param {fastify.FastifyRequest} request @param {fastify.FastifyReply} reply */
+    return async function(request, reply) {
+        /** @type {number | undefined} */ const userId = request.userId;
+        if(userId === undefined) {
+            return reply.code(401).send({
+                error: 'Authentication required'
+            });
+        }
+
+        const db = getDbPool();
+        let anyRolesSucceded = false;
+
+        for(const role of admittedRoles) {
+            const [rows, _] = await db.query(
+                getRoleCheckerQuery(role), 
+                [userId]
+            );
+            if(rows.length !== 0) {
+                anyRolesSucceded = true;
+                break;
+            }
+        }
+
+        if(!anyRolesSucceded) {
+            return reply.code(403).send({
+                error: 'Wrong permissions'
+            });
+        } 
+    }
+}
