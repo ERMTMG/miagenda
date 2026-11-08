@@ -120,43 +120,81 @@ class _UsersMenuState extends State<UsersMenu> {
                       separatorBuilder: (context, index) => const Divider(),
                       itemBuilder: (context, index) {
                         final user = _users[index];
+
+                        // 1. Determinamos si está dado de alta (tu API puede devolver un bool o un 1/0)
+                        final bool isUsable = user['usable'] == true || user['usable'] == 1;
+
+                        // 2. Definimos colores y opacidades según su estado
+                        final Color textColor = isUsable ? Colors.black : Colors.grey;
+                        final double imageOpacity = isUsable ? 1.0 : 0.4; // 40% de opacidad si es baja
+
                         return ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: Colors.deepPurple.shade100,
-                            // Si la API devuelve un base64 válido, cargamos la imagen en memoria
-                            backgroundImage: (user['imageBinary'] != null && user['imageBinary'].toString().isNotEmpty)
-                                ? MemoryImage(base64Decode(user['imageBinary']))
-                                : null,
-                            // El child (el icono) solo se muestra si NO hay imagen
-                            child: (user['imageBinary'] == null || user['imageBinary'].toString().isEmpty)
-                                ? Icon(
-                              Icons.person,
-                              color: Colors.deepPurple.shade700,
-                            )
-                                : null,
+                          // Envolvemos el CircleAvatar en un Opacity
+                          leading: Opacity(
+                            opacity: imageOpacity,
+                            child: CircleAvatar(
+                              backgroundColor: Colors.deepPurple.shade100,
+                              // Si la API devuelve un base64 válido, cargamos la imagen en memoria[cite: 13]
+                              backgroundImage: (user['imageBinary'] != null && user['imageBinary'].toString().isNotEmpty)
+                                  ? MemoryImage(base64Decode(user['imageBinary']))
+                                  : null,
+                              // El child (el icono) solo se muestra si NO hay imagen[cite: 13]
+                              child: (user['imageBinary'] == null || user['imageBinary'].toString().isEmpty)
+                                  ? Icon(
+                                Icons.person,
+                                color: Colors.deepPurple.shade700,
+                              )
+                                  : null,
+                            ),
                           ),
-                          // Cambiamos 'name' y 'email' por los campos de tu API
                           title: Text(
                             user['name'] ?? 'Sin nombre',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            style: TextStyle(fontWeight: FontWeight.bold, color: textColor),
                           ),
                           subtitle: Text(
                             'Rol: ${_nombresRoles[user['role']] ?? user['role'] ?? 'Desconocido'}',
+                            style: TextStyle(color: textColor),
                           ),
-                          //MODIFICAR Y DAR DE BAJA
+                          // MODIFICAR Y DAR DE BAJA/ALTA[cite: 13]
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                icon: const Icon(Icons.edit, color: Colors.blue),
-                                onPressed: () {
-                                  // EDITAR
-                                },
+                                icon: Icon(Icons.edit, color: isUsable ? Colors.blue : Colors.grey),
+                                onPressed: isUsable ? () {
+                                  // EDITAR (puedes bloquearlo si está de baja)
+                                } : null, // Si está de baja, deshabilitamos el botón de editar
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete, color: Colors.red),
-                                onPressed: () {
-                                  // BORRAR
+                                icon: Icon(
+                                    isUsable ? Icons.delete : Icons.add_circle,
+                                    color: isUsable ? Colors.red : Colors.green
+                                ),
+                                onPressed: () async {
+                                  // Llamamos a la API que ahora devuelve un bool
+                                  final exito = await AdminService().alternarEstadoUsuario(user['id']);
+
+                                  if (exito && mounted) {
+                                    setState(() {
+                                      // Invertimos el estado manualmente en la lista: si era 1 pasa a 0, y viceversa
+                                      _users[index]['usable'] = isUsable ? 0 : 1;
+                                    });
+
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(isUsable ? 'Usuario dado de baja' : 'Usuario restaurado'),
+                                        backgroundColor: isUsable ? Colors.orange : Colors.green,
+                                        duration: const Duration(seconds: 1),
+                                      ),
+                                    );
+                                  } else if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Error al cambiar el estado del usuario'),
+                                        backgroundColor: Colors.red,
+                                      ),
+                                    );
+                                  }
                                 },
                               ),
                             ],

@@ -69,5 +69,24 @@ class AdminService {
       return false;
     }
   }
-// Future<bool> borrarUsuario(int id) async { ... }
+
+  Future<bool> alternarEstadoUsuario(int userId) async {
+    final String? cookie = _auth.cookie;
+    if (cookie == null) return false;
+
+    try {
+      final response = await http.delete(
+        Uri.parse('$baseUrl/api/admin/users/$userId'),
+        headers: {
+          'Cookie': cookie,
+        },
+      );
+
+      // Si el backend devuelve un 200 OK, la operación fue un éxito
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Excepción al alternar estado: $e');
+      return false;
+    }
+  }
 }
