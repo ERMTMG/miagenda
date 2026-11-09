@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'AltaUsuario.dart';
 import 'package:frontend/api/admin_service.dart';
 import 'dart:convert';
+import 'modificar_usuario.dart';
 
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
 const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)
@@ -161,9 +162,43 @@ class _UsersMenuState extends State<UsersMenu> {
                             children: [
                               IconButton(
                                 icon: Icon(Icons.edit, color: isUsable ? Colors.blue : Colors.grey),
-                                onPressed: isUsable ? () {
-                                  // EDITAR (puedes bloquearlo si está de baja)
-                                } : null, // Si está de baja, deshabilitamos el botón de editar
+                                onPressed: isUsable ? () async {
+                                  // 1. SALVAVIDAS: Guardamos las herramientas ANTES de destruir la lista
+                                  final navigator = Navigator.of(context);
+                                  final messenger = ScaffoldMessenger.of(context);
+
+                                  // 2. Ahora sí, cambiamos la pantalla al spinner
+                                  setState(() => _isLoading = true);
+
+                                  final servicio = AdminService();
+                                  final exito = await servicio.cargarUsuarioPorId(user['id']);
+
+                                  if (!mounted) return;
+
+                                  // 3. Quitamos el spinner y volvemos a pintar la lista
+                                  setState(() => _isLoading = false);
+
+                                  if (exito) {
+                                    final fullUserData = servicio.usuarioActual;
+
+                                    // 4. Usamos nuestro 'navigator' guardado en lugar del 'context' muerto
+                                    final resultado = await navigator.push(
+                                      MaterialPageRoute(
+                                        builder: (context) => EditUserPage(userData: fullUserData),
+                                      ),
+                                    );
+
+                                    if (resultado == true && mounted) {
+                                      setState(() => _isLoading = true);
+                                      await _cargarUsuarios();
+                                    }
+                                  } else {
+                                    // 5. Usamos el 'messenger' guardado
+                                    messenger.showSnackBar(
+                                      const SnackBar(content: Text('Error al obtener los datos'), backgroundColor: Colors.red),
+                                    );
+                                  }
+                                } : null,
                               ),
                               IconButton(
                                 icon: Icon(
