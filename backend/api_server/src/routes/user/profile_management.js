@@ -1,4 +1,5 @@
 import { setUserPassword } from "../../impl/profile_management.js";
+import { getUserById } from "../../impl/user_management.js";
 import { authenticate } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -10,9 +11,26 @@ export default async function userProfileManagementRoutes(fastify) {
     fastify.addHook('preHandler', authenticate); // No requiere rol, solo usuario autenticado
 
     fastify.get('/profile', async (request, reply) => { // TODO: completar esto
-        return reply.code(501).send({
-            error: 'Not implemented'
-        });
+        /** @type {number} */ const userId = request.userId;
+        /** 
+         * @type {{
+         *  id: number,
+         *  username: string,
+         *  imageBinary: string,
+         *  usable: 0 | 1,
+         *  role: 'student' | 'professional' | 'family-tutor' | 'administrator',
+         *  autonomyPermission: 0 | 1 | undefined,
+         *  dietaryRestrictions: string[] | undefined,
+         *  monitoredStudents: number[] | undefined
+         * } | null}
+         * */ const userData = await getUserById(userId);
+        if(userData === null) {
+            return reply.code(500).send({
+                error: 'Unexpected error when getting user data'
+            });
+        }
+        const { id, usable, ...filteredUserData } = userData;
+        return filteredUserData;
     });
 
     fastify.post('/password', {
