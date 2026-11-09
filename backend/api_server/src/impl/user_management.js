@@ -1,6 +1,6 @@
 import { getDbPool } from "../db_pool.js";
 import { UserRole } from "../middleware/authentication.js";
-import { UserCreationData } from "../routes/admin/user_management.js";
+import { UserCreationData, UserOrderMode, UserFilterMode } from "../routes/admin/user_management.js";
 import crypto from 'node:crypto';
 
 /**
@@ -184,34 +184,84 @@ export async function getUserRole(userId) {
 }
 
 /**
+ * 
+ * @param {UserOrderMode} order 
+ */
+function getUserOrderCriterion(order) {
+    switch(order) {
+        case "username":    return 'user_name, user_id'; 
+        case "role":        return 'user_role, user_id';
+        case "default":     return 'user_id';
+    }
+}
+
+/**
+ * 
+ * @param {UserFilterMode} filter 
+ */
+function getUserFilterCondition(filter) {
+    switch(filter) {
+        case "usable":          return 'usable = 1';
+        case "notusable":       return 'usable = 0';
+        case "student":         return 'user_role = \'student\''; 
+        case "professional":    return 'user_role = \'professional\''; 
+        case "family-tutor":    return 'user_role = \'family-tutor\''; 
+        case "administrator":   return 'user_role = \'student\''; 
+        default:                return '1';
+    }
+}
+
+/**
+ * 
+ * @param {UserFilterMode} filter 
+ */
+function getCountQueryByFilterCondition(filter) {
+    switch(filter) {
+        case "none":            return `SELECT COUNT(*) AS count FROM ma_users;`;
+        case "usable":          return `SELECT COUNT(*) AS count FROM ma_users WHERE usable = 1;`;
+        case "notusable":       return `SELECT COUNT(*) AS count FROM ma_users WHERE usable = 0;`;
+        case "student":         return `SELECT COUNT(*) AS count FROM ma_students;`;
+        case "professional":    return `SELECT COUNT(*) AS count FROM ma_professionals;`;
+        case "family-tutor":    return `SELECT COUNT(*) AS count FROM ma_family_tutors;`;
+        case "administrator":   return `SELECT COUNT(*) AS count FROM ma_administrators;`;
+    }
+}
+
+/**
  * Obtiene una página de la lista de todos los usuarios, ordenados por identificador.
- * TODO: a lo mejor añadir una opción para ordenar por otros criterios
  * @param {number} pageNumber
  * @param {number} pageSize
+ * @param {UserOrderMode} order
+ * @param {UserFilterMode} filter  
  * @pre `pageNumber` y `pageSize` son números enteros.
  */
-export async function getUserList(pageNumber, pageSize) {
+export async function getUserList(pageNumber, pageSize, order, filter) {
     const offset = pageSize * (pageNumber - 1);
+    const orderCriterion = getUserOrderCriterion(order);
+    const filterCondition = getUserFilterCondition(filter);
 
     const QUERY = 
-    `SELECT 
-        u.user_id,
-        u.user_name, 
-        u.user_img, 
-        u.usable, 
-        CASE
-            WHEN a.user_id IS NOT NULL THEN 'administrator'
-            WHEN p.user_id IS NOT NULL THEN 'professional'
-            WHEN f.user_id IS NOT NULL THEN 'family-tutor'
-            WHEN s.user_id IS NOT NULL THEN 'student'
-            ELSE '--'
-        END AS 'user_role'
-    FROM ma_users u
-    LEFT JOIN ma_admins a ON a.user_id = u.user_id
-    LEFT JOIN ma_professionals p ON p.user_id = u.user_id
-    LEFT JOIN ma_family_tutors f ON f.user_id = u.user_id
-    LEFT JOIN ma_students s on s.user_id = u.user_id
-    ORDER BY u.user_id
+    `WITH users AS (
+        SELECT 
+            u.user_id,
+            u.user_name, 
+            u.user_img, 
+            u.usable, 
+            CASE
+                WHEN a.user_id IS NOT NULL THEN 'administrator'
+                WHEN p.user_id IS NOT NULL THEN 'professional'
+                WHEN f.user_id IS NOT NULL THEN 'family-tutor'
+                WHEN s.user_id IS NOT NULL THEN 'student'
+                ELSE '--'
+            END AS 'user_role'
+        FROM ma_users u
+        LEFT JOIN ma_admins a ON a.user_id = u.user_id
+        LEFT JOIN ma_professionals p ON p.user_id = u.user_id
+        LEFT JOIN ma_family_tutors f ON f.user_id = u.user_id
+        LEFT JOIN ma_students s on s.user_id = u.user_id
+    ) SELECT * FROM users
+    WHERE ${filterCondition}
+    ORDER BY ${orderCriterion}
     LIMIT ? OFFSET ?;`;
 
     /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, [pageSize, offset]);
@@ -220,10 +270,11 @@ export async function getUserList(pageNumber, pageSize) {
 
 /**
  * Obtiene el número total de usuarios que existen en el sistema.
+ * @param {UserFilterMode} filter 
  * @returns {Promise<number>}
  */
-export async function getUserCount() {
-    const QUERY = `SELECT COUNT(*) AS count FROM ma_users;`
+export async function getUserCount(filter) {
+    const QUERY = getCountQueryByFilterCondition(filter);
     const [rows, _] = await getDbPool().query(QUERY);
     return rows[0].count;
 }

@@ -15,6 +15,17 @@ import * as fastify from 'fastify';
  * }} UserCreationData
  */
 export let UserCreationData = {};
+/**
+ * Tipo de dato que proporciona modos para ordenar la lista de usuarios
+ * @typedef { 'default' | 'username' | 'role' } UserOrderMode
+ */
+export let UserOrderMode = {};
+/**
+ * Tipo de dato que proporciona modos para filtrar la lista de usuarios
+ * @typedef { 'none' | 'usable' | 'notusable' | 'student' | 'professional' | 'family-tutor' | 'administrator' } UserFilterMode
+ */
+export let UserFilterMode = {};
+
 
 /**
  * Define las rutas de la API para la gestión de usuarios. PREFIJO: /api/admin
@@ -23,20 +34,50 @@ export let UserCreationData = {};
 export default async function adminUserManagerRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.ADMINISTRATOR));
-    fastify.get('/users', async (request, _) => { // GET /users, obtener lista paginada de usuarios
+    fastify.get('/users', {
+        schema: {
+            querystring: {
+                type: 'object',
+                required: [],
+                properties: {
+                    page: {
+                        type: 'integer',
+                        minimum: 1,
+                        default: 1,
+                    },
+                    pageSize: {
+                        type: 'integer',
+                        minimum: 16,
+                        maximum: 128,
+                        default: 32,
+                    },
+                    order: {
+                        type: 'string',
+                        enum: ['default', 'username', 'role'],
+                        default: 'default'
+                    },
+                    filter: {
+                        type: 'string',
+                        enum: ['none', 'usable', 'notusable', 'student', 'professional', 'family-tutor', 'administrator'],
+                        default: 'none'
+                    }
+                }
+            }
+        }
+    }, async (request, _) => { // GET /users, obtener lista paginada de usuarios
         const DEFAULT_PAGE_SIZE = 32;
         const MAX_PAGE_SIZE = 128;
 
-        /** @type {string | undefined} */ let pageNumberRaw = request.query.page;
-        let pageNumber = Math.round(Number(pageNumberRaw) || 1);
-        pageNumber = Math.max(1, pageNumber);
-
-        /** @type {string | undefined} */ let pageSizeRaw = request.query.pageSize;
-        let pageSize = Math.round(Number(pageSizeRaw) || DEFAULT_PAGE_SIZE);
-        pageSize = Math.min(pageSize, MAX_PAGE_SIZE);
-
-        const users = await getUserList(pageNumber, pageSize);
-        const userCount = await getUserCount();
+        /** 
+         * @type {{
+         *  page: number,
+         *  pageSize: number,
+         *  order: UserOrderMode
+         *  filter: UserFilterMode
+         * }} 
+         * */ const { page: pageNumber, pageSize, order, filter } = request.query;
+        const users = await getUserList(pageNumber, pageSize, order, filter);
+        const userCount = await getUserCount(filter);
         const totalPages = Math.ceil(userCount / pageSize);
 
         return {
