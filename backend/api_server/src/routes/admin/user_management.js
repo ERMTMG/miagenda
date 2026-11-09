@@ -1,5 +1,5 @@
 import { error } from "node:console";
-import { createNewUser, getUserCount, getUserList, deleteUser, addManagedStudentToTutor, removeManagedStudentFromTutor, setUserData, addStudentDietRestriction, removeStudentDietRestriction, getAllDietRestrictions, getUserById} from "../../impl/user_management.js";
+import { createNewUser, getUserCount, getUserList, deleteUser, addManagedStudentToTutor, removeManagedStudentFromTutor, setUserData, addStudentDietRestriction, removeStudentDietRestriction, getAllDietRestrictions, getUserById, getUserRole, resetUserPassword} from "../../impl/user_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -384,4 +384,41 @@ export default async function adminUserManagerRoutes(fastify) {
 
         return user;
     });
+
+    fastify.post('/users/:userId/password/reset', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['userId'],
+                additionalProperties: false,
+                properties: {
+                    userId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const userId = request.params.userId;
+        if(Number.isNaN(userId)) {
+            return reply.code(400).send({
+                error: 'Invalid user ID'
+            });
+        }
+        const userRole = await getUserRole(userId);
+        if(userRole === UserRole.ADMINISTRATOR || userRole === null) {
+            return reply.code(400).send({
+                error: 'Invalid user ID'
+            });
+        }
+        const result = await resetUserPassword(userId);
+        if(!result) {
+            return reply.code(500).send({
+                error: 'Unexpected error when resetting password: password not updated'
+            });
+        } else {
+            return { success: true };
+        }
+    })
 }

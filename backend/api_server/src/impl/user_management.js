@@ -479,3 +479,15 @@ export async function getAllDietRestrictions() {
     const [rows, _] = await getDbPool().query(QUERY);
     return rows.map((row) => row.restriction_name);
 }
+
+/**
+ * 
+ * @param {number} userId 
+ */
+export async function resetUserPassword(userId) {
+    const QUERY = `UPDATE ma_users SET pass_hash = ?, pass_salt = ? WHERE user_id = ?;`;
+    const [passHash, salt] = getDefaultPassHashAndSalt();
+    
+    const [result, _] = await getDbPool().execute(QUERY, [passHash, salt, userId]);
+    return (result.affectedRows > 0); 
+}
