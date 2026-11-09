@@ -193,7 +193,8 @@ class _AddUserPageState extends State<AddUserPage> {
       if (allergens.isNotEmpty) userData['dietaryRestrictions'] = allergens;
 
       // CAMBIO 2: Lo enviamos en singular (monitoredStudentId) tal y como espera tu backend
-      if (studentIds.isNotEmpty) userData['monitoredStudentId'] = studentIds;
+      if (studentIds.isNotEmpty) userData['monitoredStudentIds'] = studentIds;
+
 
 // ... (código posterior igual)
 
