@@ -479,3 +479,4 @@ export async function getAllDietRestrictions() {
     const [rows, _] = await getDbPool().query(QUERY);
     return rows.map((row) => row.restriction_name);
 }
+

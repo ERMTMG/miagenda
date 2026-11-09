@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'dart:convert';
+import 'package:frontend/api/admin_service.dart';
 
 // Colores Sikkens
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
@@ -31,34 +33,63 @@ class _EditUserPageState extends State<EditUserPage> {
   List<TextEditingController> _studentsControllers = [];
 
   @override
+  List<dynamic> _estudiantesDisponibles = [];
+  bool _isLoadingExtra = true;
+
+  @override
   void initState() {
     super.initState();
 
-    // Cargar datos previos del usuario
-    _nameController = TextEditingController(text: widget.userData['name'] ?? widget.userData['user_name'] ?? '');
-    _lastNameController = TextEditingController(text: widget.userData['lastName'] ?? widget.userData['user_lastname'] ?? '');
-    _selectedRole = widget.userData['role'] ?? widget.userData['user_type'] ?? 'Alumno';
-    _currentImagePath = widget.userData['imagePath'];
+    final String fullName = widget.userData['username'] ?? widget.userData['name'] ?? '';
+    List<String> nameParts = fullName.trim().split(' ');
 
-    // Cargar lista de alérgenos si existen
-    List dynamicAllergens = widget.userData['allergens'] ?? [];
+    _nameController = TextEditingController(text: nameParts.isNotEmpty ? nameParts.first : '');
+    _lastNameController = TextEditingController(text: nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '');
+
+    final String apiRole = widget.userData['role'] ?? 'student';
+    if (apiRole == 'professional') _selectedRole = 'Profesional';
+    else if (apiRole == 'family-tutor') _selectedRole = 'Tutor';
+    else _selectedRole = 'Alumno';
+
+    _currentImagePath = widget.userData['imageBinary'];
+
+    List dynamicAllergens = widget.userData['dietaryRestrictions'] ?? [];
     if (dynamicAllergens.isNotEmpty) {
-      _allergensControllers = dynamicAllergens
-          .map((a) => TextEditingController(text: a.toString()))
-          .toList();
+      _allergensControllers = dynamicAllergens.map((a) => TextEditingController(text: a.toString())).toList();
     } else {
       _allergensControllers = [TextEditingController()];
     }
 
-    // Cargar lista de alumnos a cargo si existen
-    List dynamicStudents = widget.userData['assignedStudents'] ?? [];
-    if (dynamicStudents.isNotEmpty) {
-      _studentsControllers = dynamicStudents
-          .map((s) => TextEditingController(text: s.toString()))
-          .toList();
-    } else {
-      _studentsControllers = [TextEditingController()];
+    // Iniciamos vacío y llamamos a la carga de datos
+    _studentsControllers = [];
+    _cargarDatosExtra();
+  }
+
+  Future<void> _cargarDatosExtra() async {
+    final todosLosUsuarios = await AdminService().obtenerUsuarios();
+    _estudiantesDisponibles = todosLosUsuarios.where((u) => u['role'] == 'student').toList();
+
+    List dynamicStudents = widget.userData['monitoredStudentIds'] ?? [];
+    List<TextEditingController> controllers = [];
+
+    // Traducimos los IDs a nombres para mostrarlos
+    for (var id in dynamicStudents) {
+      final int studentId = id is int ? id : int.tryParse(id.toString()) ?? 0;
+      final match = _estudiantesDisponibles.firstWhere(
+              (e) => e['id'] == studentId,
+          orElse: () => null
+      );
+      if (match != null) {
+        controllers.add(TextEditingController(text: match['name'].toString()));
+      }
     }
+
+    if (controllers.isEmpty) controllers.add(TextEditingController());
+
+    setState(() {
+      _studentsControllers = controllers;
+      _isLoadingExtra = false;
+    });
   }
 
   @override
@@ -113,30 +144,75 @@ class _EditUserPageState extends State<EditUserPage> {
     }
   }
 
-  void _updateUser() {
+  void _updateUser() async {
     if (_formKey.currentState!.validate()) {
-      final updatedUser = {
-        'id': widget.userData['id'],
-        'name': _nameController.text.trim(),
-        'lastName': _lastNameController.text.trim(),
-        'role': _selectedRole,
-        'imagePath': _selectedImage?.path ?? _currentImagePath,
-        'allergens': _selectedRole == 'Alumno'
-            ? _allergensControllers.map((c) => c.text.trim()).where((t) => t.isNotEmpty).toList()
-            : [],
-        'assignedStudents': _selectedRole == 'Tutor'
-            ? _studentsControllers.map((c) => c.text.trim()).where((t) => t.isNotEmpty).toList()
-            : [],
+
+      String apiRole = 'student';
+      if (_selectedRole == 'Profesional') apiRole = 'professional';
+      if (_selectedRole == 'Tutor') apiRole = 'family-tutor';
+
+      final String username = '${_nameController.text.trim()} ${_lastNameController.text.trim()}'.trim();
+
+      // Montamos el mapa con los datos nuevos
+      final Map<String, dynamic> nuevosDatos = {
+        'username': username,
+        'userRole': apiRole,
       };
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Usuario "${updatedUser['name']}" modificado correctamente'),
-          backgroundColor: Colors.green,
-        ),
+      if (apiRole == 'student') {
+        nuevosDatos['dietaryRestrictions'] = _allergensControllers
+            .map((c) => c.text.trim())
+            .where((t) => t.isNotEmpty)
+            .toList();
+      }
+
+      if (apiRole == 'family-tutor' || apiRole == 'professional') {
+        List<int> studentIds = [];
+        for (var controller in _studentsControllers) {
+          final nombreIntroducido = controller.text.trim().toLowerCase();
+          if (nombreIntroducido.isNotEmpty) {
+            final match = _estudiantesDisponibles.firstWhere(
+                    (e) => (e['name'] ?? '').toString().toLowerCase() == nombreIntroducido,
+                orElse: () => null
+            );
+            if (match != null) {
+              studentIds.add(match['id']);
+            }
+          }
+        }
+        nuevosDatos['monitoredStudentIds'] = studentIds;
+      }
+
+      if (_selectedImage != null) {
+        final bytes = await _selectedImage!.readAsBytes();
+        nuevosDatos['userImgBlob'] = base64Encode(bytes);
+      }
+
+      // Guardamos la referencia para la navegación segura
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Guardando cambios...')),
       );
 
-      Navigator.pop(context, updatedUser);
+      final int userId = widget.userData['id'];
+
+      // Llamamos al servicio pasándole LOS DOS MAPAS (nuevos y antiguos)
+      final bool exito = await AdminService().modificarUsuario(userId, nuevosDatos, widget.userData);
+
+      if (!mounted) return;
+
+      if (exito) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Usuario modificado correctamente'), backgroundColor: Colors.green),
+        );
+        navigator.pop(true);
+      } else {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Error al modificar el usuario (Revisa la consola)'), backgroundColor: Colors.red),
+        );
+      }
     }
   }
 
@@ -221,6 +297,7 @@ class _EditUserPageState extends State<EditUserPage> {
                 const SizedBox(height: 20),
 
                 // Vista previa de la imagen
+                // Vista previa de la imagen
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -233,15 +310,18 @@ class _EditUserPageState extends State<EditUserPage> {
                         border: Border.all(color: Colors.grey[400]!),
                       ),
                       child: _selectedImage != null
+                      // 1. Si acaba de seleccionar una imagen nueva de la galería, usamos File
                           ? ClipRRect(
                         borderRadius: BorderRadius.circular(4),
                         child: Image.file(_selectedImage!, fit: BoxFit.cover),
                       )
                           : (_currentImagePath != null && _currentImagePath!.isNotEmpty)
+                      // 2. SOLUCIÓN: Si es la imagen que viene de la API, usamos base64Decode y MemoryImage
                           ? ClipRRect(
                         borderRadius: BorderRadius.circular(4),
-                        child: Image.file(File(_currentImagePath!), fit: BoxFit.cover),
+                        child: Image.memory(base64Decode(_currentImagePath!), fit: BoxFit.cover),
                       )
+                      // 3. Si no tiene foto, mostramos el icono por defecto
                           : const Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -273,50 +353,28 @@ class _EditUserPageState extends State<EditUserPage> {
                 ),
                 const SizedBox(height: 24),
 
-                // Selector de Rol
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '¿De quién se trata?',
+                    'Rol (No modificable)',
                     style: TextStyle(fontSize: 14, color: Colors.black),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.all(4),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                   decoration: BoxDecoration(
                     color: Colors.grey[300],
                     borderRadius: BorderRadius.circular(30),
                   ),
-                  child: Row(
-                    children: ['Alumno', 'Profesional', 'Tutor'].map((role) {
-                      final isSelected = _selectedRole == role;
-                      return Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _selectedRole = role;
-                            });
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                              color: isSelected ? Colors.grey[400] : Colors.transparent,
-                              borderRadius: BorderRadius.circular(25),
-                            ),
-                            child: Text(
-                              role,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                color: Colors.black,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
+                  child: Text(
+                    _selectedRole,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black54, // Gris más oscuro para dar aspecto de bloqueado
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -378,7 +436,7 @@ class _EditUserPageState extends State<EditUserPage> {
                   ),
 
                 // Bloque Condicional Tutor (Alumnos a cargo)
-                if (_selectedRole == 'Tutor')
+                if (_selectedRole == 'Tutor' || _selectedRole == 'Professional')
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
@@ -396,22 +454,47 @@ class _EditUserPageState extends State<EditUserPage> {
                         ...List.generate(_studentsControllers.length, (index) {
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 8.0),
-                            child: TextFormField(
-                              controller: _studentsControllers[index],
-                              decoration: InputDecoration(
-                                filled: true,
-                                fillColor: Colors.grey[400],
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                  borderSide: BorderSide.none,
-                                ),
-                                suffixIcon: IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
-                                  onPressed: () => _removeStudentField(index),
-                                ),
-                              ),
-                            ),
+                            child: // Sustituye el TextFormField de los alumnos a cargo por esto:
+                            Autocomplete<String>(
+                              optionsBuilder: (TextEditingValue textEditingValue) {
+                                if (textEditingValue.text.isEmpty) return const Iterable<String>.empty();
+                                final busqueda = textEditingValue.text.toLowerCase();
+                                return _estudiantesDisponibles
+                                    .map((e) => (e['name'] ?? '').toString())
+                                    .where((nombre) => nombre.toLowerCase().contains(busqueda));
+                              },
+                              fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
+                                // Si el controlador ya tiene texto (al cargar), lo sincronizamos
+                                if (autoController.text != _studentsControllers[index].text) {
+                                  autoController.text = _studentsControllers[index].text;
+                                }
+                                autoController.addListener(() {
+                                  _studentsControllers[index].text = autoController.text;
+                                });
+
+                                return TextFormField(
+                                  controller: autoController,
+                                  focusNode: focusNode,
+                                  decoration: InputDecoration(
+                                    hintText: 'Escribe el nombre del alumno...',
+                                    filled: true,
+                                    fillColor: Colors.grey[400],
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(20),
+                                      borderSide: BorderSide.none,
+                                    ),
+                                    suffixIcon: IconButton(
+                                      icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
+                                      onPressed: () => _removeStudentField(index),
+                                    ),
+                                  ),
+                                );
+                              },
+                              onSelected: (String selection) {
+                                _studentsControllers[index].text = selection;
+                              },
+                            )
                           );
                         }),
                         const SizedBox(height: 8),
