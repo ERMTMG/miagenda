@@ -1,6 +1,18 @@
-import { getStudentTasks } from "../../impl/tasks.js";
+import { createNewStudentTask, getStudentTasks } from "../../impl/tasks.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
+
+/** 
+ * @typedef {{
+ *  title: string,
+ *  thumbnail: Buffer | null,
+ *  descriptionMode: 'txt' | 'pictogram' | 'audio',
+ *  description: Buffer | null,
+ *  beginTime: Date,
+ *  duration: string
+ * }} TaskCreationData
+*/
+export let TaskCreationData = {};
 
 /**
  * 
@@ -35,4 +47,65 @@ export default async function studentTaskRoutes(fastify) {
             tasks
         };
     });
+
+    fastify.post('/tasks', {
+        schema: {
+            body: {
+                type: 'object',
+                required: ['name', 'thumbnail', 'descriptionMode', 'description', 'beginTime', 'duration'],
+                additionalProperties: false,
+                properties: {
+                    name: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: 255,
+                    },
+                    thumbnail: {
+                        type: 'string',
+                        nullable: true,
+                        contentEncoding: 'base64',
+                    },
+                    descriptionMode: {
+                        type: 'string',
+                        enum: ['txt', 'pictogram', 'audio']
+                    },
+                    description: {
+                        type: 'string',
+                        nullable: true,
+                        contentEncoding: 'base64',
+                    },
+                    beginTime: {
+                        type: 'string',
+                        format: 'date-time',
+                    },
+                    duration: {
+                        type: 'string',
+                        pattern: "^([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$"
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const studentId = request.userId;
+        /** 
+         * @type {{
+         *  name: string,
+         *  thumbnail: string | null,
+         *  descriptionMode: 'txt' | 'pictogram' | 'audio',
+         *  description: string | null,
+         *  beginTime: string,
+         *  duration: string
+         * }}  */ 
+        const body = request.body
+        /** @type {TaskCreationData} */ const taskCreationData = {
+            title: body.name,
+            thumbnail: (body.thumbnail === null) ? null : Buffer.from(body.thumbnail, 'base64'),
+            descriptionMode: body.descriptionMode,
+            description: (body.description === null) ? null : Buffer.from(body.description, 'base64'),
+            beginTime: new Date(body.beginTime),
+            duration: body.duration
+        }
+        const taskId = await createNewStudentTask(studentId, studentId, taskCreationData, 'offschool');
+        return { taskId };
+    })
 }
