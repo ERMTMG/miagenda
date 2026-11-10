@@ -2,49 +2,54 @@ import { getDbPool } from "../db_pool.js";
 import { argon2, argon2Sync } from "node:crypto";
 
 /**
- * Obtiene los datos de _login_ de todos los usuarios cuyo nombre coincida con el dado: su identificador, el _hash_ y la sal de su contraseña. La lista estará vacía si ningún usuario tiene dicho nombre.
+ * Obtiene los datos de _login_ del usuario cuyo nombre coincida con el dado: su identificador, el _hash_ y la sal de su contraseña. Devuelve `null` si ningún usuario tiene dicho nombre
  * @typedef {{
  *  id: number,
  *  passHash: string,
  *  passSalt: string
  * }} UserLoginData
  * @param {string} username 
- * @returns {Promise<UserLoginData[]>}
+ * @returns {Promise<UserLoginData | null>}
  */
 async function getUserLoginData(username) {
     const QUERY = `SELECT u.user_id, u.pass_hash, u.pass_salt
     FROM ma_users u
     WHERE u.user_name = ? AND u.usable = 1;`
     /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, [username]);
-    return rows.map((row) => { 
-        return { id: row.user_id, passHash: row.pass_hash, passSalt: row.pass_salt };
-    });
+    if(rows.length === 0) {
+        return null;
+    } else {
+        const { user_id: id, pass_hash: passHash, pass_salt: passSalt } = rows[0];
+        return { id, passHash, passSalt };
+    }
 }
 
 /**
  * Realiza la comprobación de _login_, buscando el ID del usuario para el que dicho nombre y contraseña coinciden.
  * @param {string} username 
  * @param {string} password
- * @returns {Promise<number | null>} Devuelve `null` si el intento de _login_ falla (si no hay ningún usuario con ese nombre y contraseña).
+ * @returns {Promise<number | null>} Devuelve `null` si el intento de _login_ falla (si no hay ningún usuario con ese nombre ó las contraseñas no coinciden).
  */
 async function getValidLogin(username, password) {
-    const potentialMatches = await getUserLoginData(username);
-    for(const potentialMatch of potentialMatches) {
+    const match = await getUserLoginData(username);
+    if(match === null) {
+        return null;
+    } else {
         const hashArr = argon2Sync('argon2id', {
             message: password,
-            nonce: potentialMatch.passSalt,
+            nonce: match.passSalt,
             parallelism: 1,
             memory: 2 ** 16,
             passes: 2,
             tagLength: 32, 
         });
         const hash = hashArr.toString('hex');
-        if(hash === potentialMatch.passHash) { 
-            return potentialMatch.id;
+        if(hash === match.passHash) { 
+            return match.id;
+        } else {
+            return null;
         }
-        console.log(`${hash} != ${potentialMatch.passHash}`)
     }
-    return null; // Se han visto todos los posibles usuarios que podría ser, no es ninguno
 }
 
 /**
