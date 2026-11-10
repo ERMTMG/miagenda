@@ -1,3 +1,4 @@
+import { error } from "node:console";
 import { createNewStudentTask, getStudentTasks } from "../../impl/tasks.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
@@ -106,6 +107,11 @@ export default async function studentTaskRoutes(fastify) {
             duration: body.duration
         }
         const taskId = await createNewStudentTask(studentId, studentId, taskCreationData, 'offschool');
+        if(taskId === null) {
+            return reply.code(400).send({
+                error: 'Task must be outside school time'
+            });
+        } 
         return { taskId };
     })
 }

@@ -4,6 +4,7 @@ import { checkTutorManagement } from "../../impl/tutor_management.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 import { TaskCreationData } from "../student/tasks.js";
+import { error } from "node:console";
 
 /**
  * 
@@ -138,6 +139,11 @@ export default function tutorTaskRoutes(fastify) {
             taskCreationData, 
             (tutorRole === UserRole.ADMINISTRATOR) ? 'onschool' : 'offschool'
         );
+        if(taskId === null) {
+            return reply.code(400).send({
+                error: (tutorRole === UserRole.ADMINISTRATOR) ? 'Task must be within school time' : 'Task must be outside school time'
+            });
+        }
         return { taskId };
     });
 }

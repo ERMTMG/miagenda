@@ -1,5 +1,6 @@
 import { getDbPool } from "../db_pool.js";
 import { TaskCreationData } from "../routes/student/tasks.js";
+import Holidays from 'date-holidays';
 
 /**
  * 
@@ -114,6 +115,72 @@ async function makeTaskOneshot(taskId, beginDate) {
     await getDbPool().execute(QUERY, [taskId, beginDate]);
 }
 
+const holidays = new Holidays('ES', 'AN');
+const SCHOOL_TIME_BEGIN = 8; // TODO: cambiar esto a los valores reales
+const SCHOOL_TIME_END = 14;
+
+/**
+ * 
+ * @param {Date} date 
+ */
+function isWorkDay(date) {
+    const weekday = date.getDay();
+    if(weekday === 6 || weekday === 0) { // 6 es sábado, 0 es domingo
+        return false;
+    } else {
+        return (holidays.isHoliday(date) === false);
+    }
+}
+
+/**
+ * 
+ * @param {Date} beginDateTime 
+ * @param {number} durationMinutes 
+ */
+function isIntervalInSchoolTime(beginDateTime, durationMinutes) {
+    const endDateTime = new Date(beginDateTime);
+    endDateTime.setMinutes(endDateTime.getMinutes() + durationMinutes);
+    if(durationMinutes > (SCHOOL_TIME_END - SCHOOL_TIME_BEGIN) * 60) { // No puede estar dentro del horario escolar si dura más que éste
+        return false;
+    }
+    if(endDateTime.getDate() !== beginDateTime.getDate()) { // Lo mismo podemos decir si atraviesa la media noche
+        return false;
+    }
+    if(!isWorkDay(beginDateTime)) {
+        return false;
+    }
+    return (beginDateTime.getHours() >= SCHOOL_TIME_BEGIN && endDateTime.getHours() <= SCHOOL_TIME_END);
+}
+
+/**
+ * 
+ * @param {Date} beginDateTime 
+ * @param {number} durationMinutes 
+ */
+function isIntervalOutsideSchoolTime(beginDateTime, durationMinutes) {
+    const endDateTime = new Date(beginDateTime);
+    endDateTime.setMinutes(endDateTime.getMinutes() + durationMinutes);
+    if(endDateTime.getDate() === beginDateTime.getDate()) {
+        if(!isWorkDay(beginDateTime)) {
+            return true;
+        }
+        return (beginDateTime.getHours() > SCHOOL_TIME_END || endDateTime.getHours() < SCHOOL_TIME_BEGIN);
+    } else {
+        const beginDayIsWork = isWorkDay(beginDateTime);
+        const endDayIsWork = isWorkDay(endDateTime);
+        if(!beginDayIsWork && !endDayIsWork) {
+            return true;
+        } else if(beginDayIsWork && endDayIsWork) {
+            return beginDateTime.getHours() > SCHOOL_TIME_END && endDateTime.getHours() < SCHOOL_TIME_BEGIN;
+        } else if(endDayIsWork) {
+            return endDateTime.getHours() < SCHOOL_TIME_BEGIN;
+        } else {
+            return beginDateTime.getHours() > SCHOOL_TIME_END;
+        }
+    }
+}
+
+
 /**
  * 
  * @param {number} studentId 
@@ -124,7 +191,16 @@ async function makeTaskOneshot(taskId, beginDate) {
 export async function createNewStudentTask(studentId, authorId, taskCreationData, timeRestriction) {
     const {beginTime: beginDateTime, ...filteredCreationData} = taskCreationData;
     const [beginDate, beginTime] = separateDateTime(beginDateTime);
-    // TODO: Comprobar aquí la restricción de si está fuera o dentro del horario escolar (hay que comprobar festivos y etc.)
+    
+    const [hoursStr, minutesStr, ..._] = filteredCreationData.duration.split(':');
+    const durationMinutes = Number(hoursStr) * 60 + Number(minutesStr);
+    if(
+        (timeRestriction === 'onschool' && !isIntervalInSchoolTime(beginDateTime, durationMinutes))
+        || (timeRestriction === 'offschool' && !isIntervalOutsideSchoolTime(beginDateTime, durationMinutes))
+    ) {
+        return null;
+    }
+
     const genericTaskCreationData = { ...filteredCreationData, beginTime };
 
     const taskId = await createNewGenericTask(studentId, authorId, genericTaskCreationData);
