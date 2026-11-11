@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'api/class_storage_service.dart';
 
 // Colores Sikkens
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
@@ -34,6 +35,8 @@ class _EditClassPageState extends State<EditClassPage> {
   File? _selectedImage;
   String? _currentImagePath;
   final ImagePicker _picker = ImagePicker();
+  final ClassStorageService _storage = ClassStorageService();
+  bool _isSaving = false;
 
   final List<String> _daysOfWeek = [
     'Lunes',
@@ -63,33 +66,75 @@ class _EditClassPageState extends State<EditClassPage> {
     );
     _currentImagePath = widget.classData['imagePath'];
 
-    // Cargar horarios recibidos o inicializar uno vacío
-    List dynamicSchedules = widget.classData['schedules'] ?? [];
+    // Cargar horarios. También admitimos el formato de texto de versiones anteriores.
+    final List<dynamic> dynamicSchedules =
+        (widget.classData['schedules'] as List?) ?? <dynamic>[];
+
     if (dynamicSchedules.isNotEmpty) {
-      _schedules = dynamicSchedules.map((s) {
-        if (s is Map<String, dynamic>) {
+      _schedules = dynamicSchedules.map<ScheduleItem>((dynamic schedule) {
+        if (schedule is Map) {
           return ScheduleItem(
-            day: s['day'] ?? 'Lunes',
-            startTime: s['startTime'] != null ? _parseTimeOfDay(s['startTime'].toString()) : null,
-            endTime: s['endTime'] != null ? _parseTimeOfDay(s['endTime'].toString()) : null,
+            day: schedule['day']?.toString() ?? 'Lunes',
+            startTime: schedule['startTime'] == null
+                ? null
+                : _parseTimeOfDay(schedule['startTime'].toString()),
+            endTime: schedule['endTime'] == null
+                ? null
+                : _parseTimeOfDay(schedule['endTime'].toString()),
           );
         }
+
+        if (schedule is String) {
+          final RegExpMatch? match = RegExp(
+            r'^([^:]+):\s*(.*?)\s*-\s*(.*?)\s*$',
+          ).firstMatch(schedule);
+          if (match != null) {
+            return ScheduleItem(
+              day: match.group(1)?.trim() ?? 'Lunes',
+              startTime: _parseTimeOfDay(match.group(2) ?? ''),
+              endTime: _parseTimeOfDay(match.group(3) ?? ''),
+            );
+          }
+        }
+
         return ScheduleItem();
       }).toList();
     } else {
-      _schedules = [ScheduleItem()];
+      _schedules = <ScheduleItem>[ScheduleItem()];
     }
   }
 
-  // Auxiliar para convertir string "HH:mm" a TimeOfDay
+  // Convierte "HH:mm" y también horas antiguas como "9:00 AM" a TimeOfDay.
   TimeOfDay? _parseTimeOfDay(String timeStr) {
-    try {
-      final parts = timeStr.split(':');
-      if (parts.length == 2) {
-        return TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
-      }
-    } catch (_) {}
-    return null;
+    final RegExpMatch? match = RegExp(
+      r'^(\d{1,2}):(\d{2})(?:\s*([ap])\.?m\.?)?$',
+      caseSensitive: false,
+    ).firstMatch(timeStr.trim());
+
+    if (match == null) return null;
+
+    int hour = int.tryParse(match.group(1) ?? '') ?? -1;
+    final int minute = int.tryParse(match.group(2) ?? '') ?? -1;
+    final String? period = match.group(3)?.toLowerCase();
+
+    if (minute < 0 || minute > 59) return null;
+
+    if (period != null) {
+      if (hour < 1 || hour > 12) return null;
+      hour = hour % 12;
+      if (period == 'p') hour += 12;
+    }
+
+    if (hour < 0 || hour > 23) return null;
+    return TimeOfDay(hour: hour, minute: minute);
+  }
+
+  String? _timeToStorage(TimeOfDay? time) {
+    if (time == null) return null;
+
+    final String hour = time.hour.toString().padLeft(2, '0');
+    final String minute = time.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
   }
 
   @override
@@ -150,31 +195,50 @@ class _EditClassPageState extends State<EditClassPage> {
     }
   }
 
-  void _updateClass() {
-    if (_formKey.currentState!.validate()) {
-      final formattedSchedules = _schedules.map((s) {
-        final start = s.startTime != null ? s.startTime!.format(context) : 'Sin inicio';
-        final end = s.endTime != null ? s.endTime!.format(context) : 'Sin fin';
-        return '${s.day}: $start - $end';
+  Future<void> _updateClass() async {
+    if (_isSaving || !_formKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    try {
+      final String? imagePath = _selectedImage == null
+          ? _currentImagePath
+          : await _storage.saveImage(_selectedImage!);
+
+      final List<Map<String, dynamic>> savedSchedules = _schedules.map((item) {
+        return <String, dynamic>{
+          'day': item.day,
+          'startTime': _timeToStorage(item.startTime),
+          'endTime': _timeToStorage(item.endTime),
+        };
       }).toList();
 
-      final updatedClass = {
-        'id': widget.classData['id'],
+      final Map<String, dynamic> updatedClass = <String, dynamic>{
+        'id': widget.classData['id']?.toString() ??
+            DateTime.now().microsecondsSinceEpoch.toString(),
         'name': _classNameController.text.trim(),
         'classroom': _classroomController.text.trim(),
         'teacher': _teacherController.text.trim(),
-        'imagePath': _selectedImage?.path ?? _currentImagePath,
-        'schedules': formattedSchedules,
+        'imagePath': imagePath,
+        'schedules': savedSchedules,
       };
 
+      if (!mounted) return;
+      Navigator.pop(context, updatedClass);
+    } catch (error) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Clase "${updatedClass['name']}" modificada correctamente'),
-          backgroundColor: Colors.green,
+          content: Text('No se pudieron guardar los cambios: $error'),
+          backgroundColor: Colors.red,
         ),
       );
-
-      Navigator.pop(context, updatedClass);
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
     }
   }
 
@@ -421,14 +485,14 @@ class _EditClassPageState extends State<EditClassPage> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: ElevatedButton(
-                    onPressed: _updateClass,
+                    onPressed: _isSaving ? null : _updateClass,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.grey[300],
                       foregroundColor: Colors.black,
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       elevation: 0,
                     ),
-                    child: const Text('Guardar cambios'),
+                    child: Text(_isSaving ? 'Guardando...' : 'Guardar cambios'),
                   ),
                 ),
               ],

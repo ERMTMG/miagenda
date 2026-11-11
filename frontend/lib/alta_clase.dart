@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'api/class_storage_service.dart';
 
 // Colores Sikkens
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
@@ -33,6 +34,8 @@ class _AddClassPageState extends State<AddClassPage> {
   // Gestión de Imagen / Icono representativo
   File? _selectedImage;
   final ImagePicker _picker = ImagePicker();
+  final ClassStorageService _storage = ClassStorageService();
+  bool _isSaving = false;
 
   // Días de la semana para el desplegable
   final List<String> _daysOfWeek = [
@@ -109,31 +112,60 @@ class _AddClassPageState extends State<AddClassPage> {
     }
   }
 
-  void _saveClass() {
-    if (_formKey.currentState!.validate()) {
-      // Formateamos los horarios a texto para guardarlos
-      final formattedSchedules = _schedules.map((s) {
-        final start = s.startTime != null ? s.startTime!.format(context) : 'Sin inicio';
-        final end = s.endTime != null ? s.endTime!.format(context) : 'Sin fin';
-        return '${s.day}: $start - $end';
+  String? _timeToStorage(TimeOfDay? time) {
+    if (time == null) return null;
+
+    final String hour = time.hour.toString().padLeft(2, '0');
+    final String minute = time.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+
+  Future<void> _saveClass() async {
+    if (_isSaving || !_formKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    try {
+      // Guardamos la imagen en documentos de la app, no en la caché temporal.
+      final String? imagePath = _selectedImage == null
+          ? null
+          : await _storage.saveImage(_selectedImage!);
+
+      // Los horarios se guardan como mapas y horas HH:mm.
+      // Así la pantalla de edición puede volver a cargarlos correctamente.
+      final List<Map<String, dynamic>> savedSchedules = _schedules.map((item) {
+        return <String, dynamic>{
+          'day': item.day,
+          'startTime': _timeToStorage(item.startTime),
+          'endTime': _timeToStorage(item.endTime),
+        };
       }).toList();
 
-      final newClass = {
+      final Map<String, dynamic> newClass = <String, dynamic>{
+        'id': DateTime.now().microsecondsSinceEpoch.toString(),
         'name': _classNameController.text.trim(),
         'classroom': _classroomController.text.trim(),
         'teacher': _teacherController.text.trim(),
-        'imagePath': _selectedImage?.path,
-        'schedules': formattedSchedules,
+        'imagePath': imagePath,
+        'schedules': savedSchedules,
       };
 
+      if (!mounted) return;
+      Navigator.pop(context, newClass);
+    } catch (error) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Clase "${newClass['name']}" guardada correctamente'),
-          backgroundColor: Colors.green,
+          content: Text('No se pudo guardar la clase: $error'),
+          backgroundColor: Colors.red,
         ),
       );
-
-      Navigator.pop(context, newClass);
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
     }
   }
 
@@ -371,14 +403,14 @@ class _AddClassPageState extends State<AddClassPage> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: ElevatedButton(
-                    onPressed: _saveClass,
+                    onPressed: _isSaving ? null : _saveClass,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.grey[300],
                       foregroundColor: Colors.black,
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       elevation: 0,
                     ),
-                    child: const Text('Terminado'),
+                    child: Text(_isSaving ? 'Guardando...' : 'Terminado'),
                   ),
                 ),
               ],
