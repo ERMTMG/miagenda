@@ -17,7 +17,7 @@ class AddUserPage extends StatefulWidget {
 
 class _AddUserPageState extends State<AddUserPage> {
 
-  // Añade esto dentro de tu clase _AddUserPageState
+
   List<dynamic> _estudiantesDisponibles = [];
 
   @override
@@ -25,13 +25,13 @@ class _AddUserPageState extends State<AddUserPage> {
     super.initState();
     _cargarEstudiantes();
   }
-
+//FUNCION DE LA API
   Future<void> _cargarEstudiantes() async {
-    // Usamos el servicio que ya tienes creado
+    
     final todosLosUsuarios = await AdminService().obtenerUsuarios();
 
     setState(() {
-      // Nos quedamos solo con los que son alumnos según tu API
+      
       _estudiantesDisponibles = todosLosUsuarios
           .where((u) => u['role'] == 'student')
           .toList();
@@ -112,7 +112,7 @@ class _AddUserPageState extends State<AddUserPage> {
   void _saveUser() async {
     if (_formKey.currentState!.validate()) {
 
-      // 1. Validar que haya imagen (el backend la exige)
+      
       if (_selectedImage == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Debes subir una foto para el usuario'), backgroundColor: Colors.red),
@@ -120,12 +120,12 @@ class _AddUserPageState extends State<AddUserPage> {
         return;
       }
 
-      // 2. Mapear el rol visual al formato de la API
+      //gestiona roles
       String apiRole = 'student';
       if (_selectedRole == 'Profesional') apiRole = 'professional';
       if (_selectedRole == 'Tutor') apiRole = 'family-tutor';
 
-      // 3. Extraer alérgenos si es alumno
+      //alergenos para alumnos
       List<String> allergens = [];
       if (apiRole == 'student') {
         allergens = _allergensControllers
@@ -134,8 +134,7 @@ class _AddUserPageState extends State<AddUserPage> {
             .toList();
       }
 
-      // 4. Extraer y convertir IDs de alumnos si es tutor
-      // Busca esta parte dentro de _saveUser() y sustitúyela:
+      
 
       List<int> studentIds = [];
       if (apiRole == 'family-tutor' || apiRole== 'professional') {
@@ -143,25 +142,23 @@ class _AddUserPageState extends State<AddUserPage> {
           final nombreIntroducido = controller.text.trim().toLowerCase();
 
           if (nombreIntroducido.isNotEmpty) {
-            // 1. Declaramos la variable explicitly como nula por defecto
+            
             Map<String, dynamic>? estudianteEncontrado;
 
-            // 2. Recorremos la lista a mano sin pelear con el compilador
+           
             for (var estudiante in _estudiantesDisponibles) {
-              // Forzamos la conversión a String de forma segura
+              
               final String nombreApi = (estudiante['name'] ?? '').toString().toLowerCase();
 
               if (nombreApi == nombreIntroducido) {
                 estudianteEncontrado = estudiante as Map<String, dynamic>;
-                break; // ¡Lo encontramos! Detenemos la búsqueda
+                break;
               }
             }
 
-            // ... (código anterior igual)
-
-            // 3. Comprobamos si el bucle encontró algo
+          
             if (estudianteEncontrado != null) {
-              // CAMBIO 1: Leemos 'id' en lugar de 'user_id'
+              // CAMBIO API: Leemos 'id' en lugar de 'user_id'
               studentIds.add(estudianteEncontrado['id']);
             } else {
               ScaffoldMessenger.of(context).showSnackBar(
@@ -192,13 +189,13 @@ class _AddUserPageState extends State<AddUserPage> {
 
       if (allergens.isNotEmpty) userData['dietaryRestrictions'] = allergens;
 
-      // CAMBIO 2: Lo enviamos en singular (monitoredStudentId) tal y como espera tu backend
+      
       if (studentIds.isNotEmpty) userData['monitoredStudentIds'] = studentIds;
 
 
-// ... (código posterior igual)
 
-      // 9. Llamar a la API
+
+      // Llamada a la API
       final bool exito = await AdminService().crearUsuario(userData);
 
       if (exito && mounted) {
@@ -208,7 +205,7 @@ class _AddUserPageState extends State<AddUserPage> {
             backgroundColor: Colors.green,
           ),
         );
-        // Mandamos 'true' hacia atrás para que el menú de usuarios sepa que debe recargar la lista
+        
         Navigator.pop(context, true);
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -473,7 +470,7 @@ class _AddUserPageState extends State<AddUserPage> {
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 8.0),
                             child: Autocomplete<String>(
-                              // 1. Lógica de búsqueda: filtra los alumnos conforme escribes
+                              
                               optionsBuilder: (TextEditingValue textEditingValue) {
                                 if (textEditingValue.text.isEmpty) {
                                   return const Iterable<String>.empty();
@@ -488,8 +485,7 @@ class _AddUserPageState extends State<AddUserPage> {
                               // 2. Construcción visual del campo (mantenemos tu diseño original)
                               fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
 
-                                // Truco: sincronizamos el controlador del Autocomplete con tu lista de controladores
-                                // para no tener que tocar ni una sola línea de tu función _saveUser()
+                                /
                                 autoController.addListener(() {
                                   _studentsControllers[index].text = autoController.text;
                                 });
@@ -500,21 +496,21 @@ class _AddUserPageState extends State<AddUserPage> {
                                   decoration: InputDecoration(
                                     hintText: 'Escribe el nombre del alumno...',
                                     filled: true,
-                                    fillColor: Colors.grey[400], // Mismo gris que usaste[cite: 9]
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), // Mismo padding[cite: 9]
+                                    fillColor: Colors.grey[400], 
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), 
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(20), // Mismos bordes redondeados[cite: 9]
+                                      borderRadius: BorderRadius.circular(20), 
                                       borderSide: BorderSide.none,
                                     ),
                                     suffixIcon: IconButton(
                                       icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
-                                      onPressed: () => _removeStudentField(index), // Tu botón de borrar original[cite: 9]
+                                      onPressed: () => _removeStudentField(index), 
                                     ),
                                   ),
                                 );
                               },
 
-                              // 3. Acción al hacer clic en un nombre sugerido
+                              
                               onSelected: (String selection) {
                                 _studentsControllers[index].text = selection;
                               },
