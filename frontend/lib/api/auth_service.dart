@@ -8,7 +8,7 @@ class AuthService {
   AuthService._interno();
 
   // Cambia la URL por la IP de tu servidor (usa 'http://10.0.2.2:PUERTO' si pruebas desde el emulador de Android local)
-  final String baseUrl = 'http://10.0.2.2:3000';
+  final String baseUrl = 'http://127.0.0.1:3000';
   String? _sessionCookie;
 
   bool get estaLogueado => _sessionCookie != null;

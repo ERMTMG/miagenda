@@ -1,105 +1,167 @@
-import { error } from "node:console";
-import { addClassMember, createClass, getClassCount, getClassesList, getClassMemberList, removeClass, removeClassMember, setClassPictogram } from "../../impl/class_management.js";
+import {
+    addClassMember,
+    createClass,
+    getClassCount,
+    getClassesList,
+    getClassByName,
+    getClassMemberList,
+    removeClass,
+    removeClassMember,
+    updateClass,
+} from "../../impl/class_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
-import * as fastify from 'fastify';
 
-/** 
- * Define las rutas de la API para gestión de clases. PREFIJO: /api/admin
- * @param {fastify.FastifyInstance} fastify  
- * */
+const MAX_CLASS_IMAGE_BASE64_LENGTH = 11_200_000; // Aproximadamente 8 MiB de imagen.
+const CLASS_BODY_LIMIT = 12 * 1024 * 1024;
+const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+const scheduleSchema = {
+    type: 'object',
+    required: ['day', 'startTime', 'endTime'],
+    additionalProperties: false,
+    properties: {
+        day: { type: 'string', enum: DAYS },
+        startTime: {
+            anyOf: [
+                { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' },
+                { type: 'null' },
+            ],
+        },
+        endTime: {
+            anyOf: [
+                { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' },
+                { type: 'null' },
+            ],
+        },
+    },
+};
+
+const imageBlobSchema = {
+    anyOf: [
+        { type: 'string', maxLength: MAX_CLASS_IMAGE_BASE64_LENGTH },
+        { type: 'null' },
+    ],
+};
+
+const classDataProperties = {
+    className: { type: 'string', minLength: 1, maxLength: 64 },
+    classroom: { type: 'string', maxLength: 128 },
+    teacher: { type: 'string', maxLength: 128 },
+    pictogramId: { type: 'string', maxLength: 255 },
+    imageBlob: imageBlobSchema,
+    schedules: { type: 'array', maxItems: 32, items: scheduleSchema },
+};
+
+/**
+ * Rutas administrativas de las clases. Todas requieren sesión y rol administrador.
+ * Prefijo: /api/admin
+ */
 export default async function adminClassManagerRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.ADMINISTRATOR));
-    
-    fastify.post('/classes', { // POST /api/admin/classes, añadir clase
+
+    fastify.post('/classes', {
+        bodyLimit: CLASS_BODY_LIMIT,
         schema: {
             body: {
                 type: 'object',
-                required: ['className', 'pictogramId'],
+                required: ['className', 'classroom', 'teacher', 'schedules'],
                 additionalProperties: false,
-                properties: {
-                    className: {
-                        type: 'string',
-                        minLength: 4,
-                        maxLength: 64,
-                    },
-                    pictogramId: {
-                        type: 'string',
-                        maxLength: 255,
-                    }
-                }
-            }
-        }
+                properties: classDataProperties,
+            },
+        },
     }, async (request, reply) => {
-        /** @type {{ className: string, pictogramId: string }} */
-        const { className, pictogramId } = request.body;
-        const classCreated = await createClass(className, pictogramId);
-        if(classCreated) {
-            return { className };
-        } else {
-            return reply.code(400).send({ 
-                error: 'Class name already exists' 
-            });
+        const { className, classroom, teacher, schedules, pictogramId, imageBlob } = request.body;
+        const created = await createClass({
+            className: className.trim(),
+            classroom: classroom.trim(),
+            teacher: teacher.trim(),
+            schedules,
+            pictogramId: pictogramId ?? 'class',
+            imageBlob: typeof imageBlob === 'string' ? Buffer.from(imageBlob, 'base64') : null,
+        });
+
+        if (!created) {
+            return reply.code(409).send({ error: 'Ya existe una clase con ese nombre.' });
         }
+        return reply.code(201).send({ created: true, className: className.trim() });
     });
 
-    fastify.get('/classes', async (request, _) => { // GET /api/admin/clases, obtener lista de clases
+    fastify.get('/classes', async (request) => {
         const DEFAULT_PAGE_SIZE = 16;
         const MAX_PAGE_SIZE = 128;
-        
-        /** @type {string | undefined} */ const pageNumberRaw = request.query.page;
-        let pageNumber = Math.round(Number(pageNumberRaw) || 1);
-        pageNumber = Math.max(1, pageNumber);
-
-        /** @type {string | undefined} */ const pageSizeRaw = request.query.pageSize;
-        let pageSize = Math.round(Number(pageSizeRaw) || DEFAULT_PAGE_SIZE);
-        pageSize = Math.min(pageSize, MAX_PAGE_SIZE);
-
-        const classes = await getClassesList(pageNumber, pageSize);
-        const classCount = await getClassCount();
-        const totalPages = Math.ceil(classCount / pageSize);
-        
+        let page = Math.max(1, Math.round(Number(request.query.page) || 1));
+        let pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.round(Number(request.query.pageSize) || DEFAULT_PAGE_SIZE)));
+        const classes = await getClassesList(page, pageSize);
+        const totalClasses = await getClassCount();
         return {
             classes,
-            page: pageNumber,
-            pageSize: pageSize,
-            totalClasses: classCount,
-            totalPages
-        }
+            page,
+            pageSize,
+            totalClasses,
+            totalPages: Math.ceil(totalClasses / pageSize),
+        };
     });
 
-    fastify.put('/classes/:className', { // PUT /api/admin/classes/{className}, modificar pictograma de clases
+    fastify.get('/classes/:className', {
         schema: {
             params: {
                 type: 'object',
                 required: ['className'],
                 additionalProperties: false,
-                properties: {
-                    className: {
-                        type: 'string',
-                        minLength: 4,
-                        maxLength: 64,
-                    }
-                }
+                properties: { className: { type: 'string', minLength: 1, maxLength: 64 } },
+            },
+        },
+    }, async (request, reply) => {
+        const classData = await getClassByName(request.params.className);
+        if (classData === null) {
+            return reply.code(404).send({ error: 'La clase no existe.' });
+        }
+        return classData;
+    });
+
+    fastify.put('/classes/:className', {
+        bodyLimit: CLASS_BODY_LIMIT,
+        schema: {
+            params: {
+                type: 'object',
+                required: ['className'],
+                additionalProperties: false,
+                properties: { className: { type: 'string', minLength: 1, maxLength: 64 } },
             },
             body: {
                 type: 'object',
-                required: ['pictogramId'],
+                required: ['className', 'classroom', 'teacher', 'schedules'],
                 additionalProperties: false,
-                properties: {
-                    pictogramId: {
-                        type: 'string',
-                        maxLength: 255,
-                    }
-                }
-            }
+                properties: classDataProperties,
+            },
+        },
+    }, async (request, reply) => {
+        const oldClassName = request.params.className;
+        const { className, classroom, teacher, schedules, pictogramId } = request.body;
+        const hasImageBlob = Object.prototype.hasOwnProperty.call(request.body, 'imageBlob');
+        const imageBlob = hasImageBlob
+            ? (typeof request.body.imageBlob === 'string'
+                ? Buffer.from(request.body.imageBlob, 'base64')
+                : null)
+            : undefined;
+
+        const result = await updateClass(oldClassName, {
+            className: className.trim(),
+            classroom: classroom.trim(),
+            teacher: teacher.trim(),
+            schedules,
+            pictogramId,
+            imageBlob,
+        });
+
+        if (result === 'not-found') {
+            return reply.code(404).send({ error: 'No se encontró la clase que se quería modificar.' });
         }
-    }, async (request, _) => {
-        /** @type {string} */ const className = request.params.className;
-        /** @type {{pictogramId: string}} */
-        const { pictogramId } = request.body;
-        const modified = await setClassPictogram(className, pictogramId);
-        return { modified };
+        if (result === 'duplicate') {
+            return reply.code(409).send({ error: 'Ya existe otra clase con ese nombre.' });
+        }
+        return { modified: true, className: className.trim() };
     });
 
     fastify.delete('/classes/:className', {
@@ -108,116 +170,53 @@ export default async function adminClassManagerRoutes(fastify) {
                 type: 'object',
                 required: ['className'],
                 additionalProperties: false,
-                properties: {
-                    className: {
-                        type: 'string',
-                        minLength: 4,
-                        maxLength: 64,
-                    }
-                }
-            }
-        }
-    }, async (request, _) => {
-        /** @type {string} */ const className = request.params.className;
-        const result = await removeClass(className);
-        return { removed: result };
-    })
-
-    fastify.get('/classes/:className/members', { // GET /api/admin/classes/{className}/members, obtener la lista de miembros de una clase
-        schema: {
-            params: {
-                type: 'object',
-                required: ['className'],
-                additionalProperties: false,
-                properties: {
-                    className: {
-                        type: 'string',
-                        minLength: 4,
-                        maxLength: 64,
-                    }
-                }
-            }
-        }
-    }, async (request, _) => {
-        /** @type {string} */ const className = request.params.className;
-        const classMemberIds = await getClassMemberList(className);
-        return {
-            userIds: classMemberIds
-        };
-    })
-
-    fastify.post('/classes/:className/members', { // POST /api/admin/classes/{className}/members, añade un miembro nuevo a una clase
-        schema: {
-            params: {
-                type: 'object',
-                required: ['className'],
-                additionalProperties: false,
-                properties: {
-                    className: {
-                        type: 'string',
-                        minLength: 4,
-                        maxLength: 64,
-                    }
-                }
+                properties: { className: { type: 'string', minLength: 1, maxLength: 64 } },
             },
+        },
+    }, async (request, reply) => {
+        const removed = await removeClass(request.params.className);
+        if (!removed) return reply.code(404).send({ error: 'La clase no existe.' });
+        return { removed: true };
+    });
+
+    fastify.get('/classes/:className/members', async (request) => ({
+        userIds: await getClassMemberList(request.params.className),
+    }));
+
+    fastify.post('/classes/:className/members', {
+        schema: {
             body: {
                 type: 'object',
                 required: ['userId'],
                 additionalProperties: false,
-                properties: {
-                    userId: {
-                        type: 'integer',
-                        minimum: 1
-                    }
-                }
-            }
-        }
+                properties: { userId: { type: 'integer', minimum: 1 } },
+            },
+        },
     }, async (request, reply) => {
-        /** @type {string} */ const className = request.params.className;
-        /** @type {{ userId: number }} */ const { userId } = request.body;
-        if(Number.isNaN(userId)) {
-            return reply.code(400).send({
-                error: 'Invalid user ID'
-            });
+        const result = await addClassMember(request.params.className, request.body.userId);
+        if (result === 'invalid') {
+            return reply.code(400).send({ error: 'Usuario inexistente o con un rol no permitido.' });
         }
-        const result = await addClassMember(className, userId);
-        if(result === 'invalid') {
-            reply.code(400).send({
-                error: 'Invalid user (no such user or wrong role)'
-            });
-        } else {
-            return { added: result };
-        }
-    })
+        return { added: result };
+    });
 
-    fastify.delete('/classes/:className/members/:memberId', { // DELETE /api/admin/classes/{className}/members, elimina un miembro de una clase
+    fastify.delete('/classes/:className/members/:memberId', {
         schema: {
             params: {
                 type: 'object',
                 required: ['className', 'memberId'],
                 additionalProperties: false,
                 properties: {
-                    className: {
-                        type: 'string',
-                        minLength: 4,
-                        maxLength: 64,
-                    },
-                    memberId: {
-                        type: 'integer',
-                        minimum: 1,
-                    }
-                }
-            }
-        }
-    }, async (request, reply) => {
-        /** @type {string} */ const className = request.params.className;
-        const memberId = Number(request.params.memberId);
-        if(Number.isNaN(memberId)) {
-            return reply.code(400).send({
-                error: 'Invalid user ID'
-            });
-        }
-        const removed = await removeClassMember(className, memberId);
-        return { result: removed };
-    })
+                    className: { type: 'string', minLength: 1, maxLength: 64 },
+                    memberId: { type: 'integer', minimum: 1 },
+                },
+            },
+        },
+    }, async (request) => {
+        const removed = await removeClassMember(
+            request.params.className,
+            Number(request.params.memberId),
+        );
+        return { removed };
+    });
 }
