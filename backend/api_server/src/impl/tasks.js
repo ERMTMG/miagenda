@@ -68,7 +68,7 @@ export async function getStudentTasks(studentId, until) {
  * @returns {[string, string]} El primer elemento es la cadena de fecha `YYYY-MM-DD` y el segundo es la cadena de hora `HH:MM:SS`
  */
 function separateDateTime(dateTime) {
-    const dateString = `${dateTime.getFullYear()}-${dateTime.getMonth()}-${dateTime.getDate()}`;
+    const dateString = `${dateTime.getFullYear()}-${dateTime.getMonth() + 1}-${dateTime.getDate()}`;
     const timeString = `${dateTime.getHours()}:${dateTime.getMinutes()}:${dateTime.getSeconds()}`;
     return [dateString, timeString];
 }

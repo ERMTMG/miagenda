@@ -137,11 +137,11 @@ export default function tutorTaskRoutes(fastify) {
             studentId, 
             tutorId, 
             taskCreationData, 
-            (tutorRole === UserRole.ADMINISTRATOR) ? 'onschool' : 'offschool'
+            (tutorRole === UserRole.PROFESSIONAL) ? 'onschool' : 'offschool'
         );
         if(taskId === null) {
             return reply.code(400).send({
-                error: (tutorRole === UserRole.ADMINISTRATOR) ? 'Task must be within school time' : 'Task must be outside school time'
+                error: (tutorRole === UserRole.PROFESSIONAL) ? 'Task must be within school time' : 'Task must be outside school time'
             });
         }
         return { taskId };
