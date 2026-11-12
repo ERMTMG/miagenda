@@ -206,7 +206,7 @@ function getUserFilterCondition(filter) {
         case "student":         return 'user_role = \'student\''; 
         case "professional":    return 'user_role = \'professional\''; 
         case "family-tutor":    return 'user_role = \'family-tutor\''; 
-        case "administrator":   return 'user_role = \'student\''; 
+        case "administrator":   return 'user_role = \'administrator\''; 
         default:                return '1';
     }
 }

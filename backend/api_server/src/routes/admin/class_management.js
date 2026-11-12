@@ -43,17 +43,28 @@ export default async function adminClassManagerRoutes(fastify) {
         }
     });
 
-    fastify.get('/classes', async (request, _) => { // GET /api/admin/clases, obtener lista de clases
-        const DEFAULT_PAGE_SIZE = 16;
-        const MAX_PAGE_SIZE = 128;
-        
-        /** @type {string | undefined} */ const pageNumberRaw = request.query.page;
-        let pageNumber = Math.round(Number(pageNumberRaw) || 1);
-        pageNumber = Math.max(1, pageNumber);
-
-        /** @type {string | undefined} */ const pageSizeRaw = request.query.pageSize;
-        let pageSize = Math.round(Number(pageSizeRaw) || DEFAULT_PAGE_SIZE);
-        pageSize = Math.min(pageSize, MAX_PAGE_SIZE);
+    fastify.get('/classes', {
+        schema: {
+            querystring: {
+                type: 'object',
+                required: [],
+                additionalProperties: false,
+                properties: {
+                    page: {
+                        type: 'integer',
+                        minimum: 1
+                    },
+                    pageSize: {
+                        type: 'integer',
+                        minimum: 16,
+                        maximum: 128
+                    }
+                }
+            }
+        }
+    }, async (request, _) => { // GET /api/admin/clases, obtener lista de clases
+        /** @type {{ page: number, pageSize: number }} */ 
+        const { page: pageNumber, pageSize } = request.query;
 
         const classes = await getClassesList(pageNumber, pageSize);
         const classCount = await getClassCount();
