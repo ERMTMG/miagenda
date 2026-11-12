@@ -7,8 +7,7 @@ class AuthService {
   factory AuthService() => _instancia;
   AuthService._interno();
 
-  // Cambia la URL por la IP de tu servidor (usa 'http://10.0.2.2:PUERTO' si pruebas desde el emulador de Android local)
-  final String baseUrl = 'http://127.0.0.1:3000';
+  final String baseUrl = 'http://10.0.2.2:3000';
   String? _sessionCookie;
 
   bool get estaLogueado => _sessionCookie != null;
@@ -37,7 +36,6 @@ class AuthService {
         }
 
         final data = jsonDecode(response.body);
-        // Validamos la respuesta { success: true } de tu API
         return data['success'] ?? false;
       }
       return false;
