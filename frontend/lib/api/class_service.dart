@@ -7,63 +7,48 @@ import 'auth_service.dart';
 /// Cliente HTTP de gestión de clases.
 /// La fuente de verdad es la API y MariaDB; esta clase no guarda datos localmente.
 class ClassService {
-  ClassService({http.Client? client}) : _client = client ?? http.Client();
-
-  final http.Client _client;
+  final String baseUrl = 'http://10.0.2.2:3000';
   final AuthService _auth = AuthService();
 
-  String get _baseUrl => _auth.baseUrl;
-
-  Map<String, String> _headers({bool json = false}) {
+  Future<List<dynamic>> getClasses() async {
     final String? cookie = _auth.cookie;
-    if (cookie == null || cookie.isEmpty) {
-      throw Exception('No hay una sesión iniciada. Vuelve a iniciar sesión.');
+
+    if (cookie == null) {
+      print('Error: No hay sesión activa en AuthService');
+      return [];
     }
 
-    return <String, String>{
-      if (json) 'Content-Type': 'application/json; charset=utf-8',
-      'Cookie': cookie,
-    };
-  }
-
-  String _responseError(http.Response response) {
-    try {
-      final dynamic decoded = jsonDecode(response.body);
-      if (decoded is Map && decoded['error'] != null) {
-        return decoded['error'].toString();
+    try{
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/admin/classes?page=1&pageSize=128'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+      );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['classes'] ?? [];
+      } else {
+        print('Error al obtener clases: ${response.statusCode}');
+        return [];
       }
-    } catch (_) {
-      // La API puede responder con texto o HTML en caso de error interno.
+
+    }catch (e){
+      print('Excepción al conectar con la API: $e');
+      return [];
     }
-    return 'Error HTTP ${response.statusCode}: ${response.body}';
   }
 
-  Future<List<Map<String, dynamic>>> getClasses() async {
-    final response = await _client
-        .get(
-          Uri.parse('$_baseUrl/api/admin/classes?page=1&pageSize=128'),
-          headers: _headers(),
-        )
-        .timeout(const Duration(seconds: 30));
+  /*Future<Map<String, dynamic>> getClassByName(String className) async {
+    final String? cookie = _auth.cookie;
 
-    if (response.statusCode != 200) {
-      throw Exception(_responseError(response));
+    if (cookie == null) {
+      print('Error: No hay sesión activa en AuthService');
+      return [];
     }
-
-    final dynamic decoded = jsonDecode(response.body);
-    if (decoded is! Map || decoded['classes'] is! List) {
-      throw const FormatException('La API devolvió una lista de clases no válida.');
-    }
-
-    return (decoded['classes'] as List)
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
-  }
-
-  Future<Map<String, dynamic>> getClassByName(String className) async {
     final uri = Uri.parse(
-      '$_baseUrl/api/admin/classes/${Uri.encodeComponent(className)}',
+      '$baseUrl/api/admin/classes/${Uri.encodeComponent(className)}',
     );
     final response = await _client
         .get(uri, headers: _headers())
@@ -77,54 +62,126 @@ class ClassService {
       throw const FormatException('La API devolvió los datos de clase en un formato no válido.');
     }
     return Map<String, dynamic>.from(decoded);
-  }
+  }*/
 
-  Future<void> createClass(Map<String, dynamic> data) async {
-    final response = await _client
-        .post(
-          Uri.parse('$_baseUrl/api/admin/classes'),
-          headers: _headers(json: true),
-          body: jsonEncode(data),
-        )
-        .timeout(const Duration(seconds: 60));
-
-    if (response.statusCode != 201 && response.statusCode != 200) {
-      throw Exception(_responseError(response));
+  Future<bool> createClass(Map<String, dynamic> data) async {
+    final String? cookie = _auth.cookie;
+    if (cookie == null) {
+      print('Error: No hay sesión activa');
+      return false;
+    }
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/admin/classes'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+        body: jsonEncode(data),
+      );
+      if (response.statusCode == 200) {
+        return true;
+      } else {
+        print('Error al crear usuario: ${response.body}');
+        return false;
+      }
+    }catch (e) {
+        print('Excepción en createClass: $e');
+        return false;
     }
   }
 
-  Future<void> updateClass(
-    String oldClassName,
-    Map<String, dynamic> data,
-  ) async {
-    final uri = Uri.parse(
-      '$_baseUrl/api/admin/classes/${Uri.encodeComponent(oldClassName)}',
-    );
-    final response = await _client
-        .put(
-          uri,
-          headers: _headers(json: true),
-          body: jsonEncode(data),
-        )
-        .timeout(const Duration(seconds: 60));
+  Future<bool> anadirMiembroClase(String className, int userId) async {
+    final String? cookie = _auth.cookie;
+    if (cookie == null) return false;
 
-    if (response.statusCode != 200) {
-      throw Exception(_responseError(response));
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/admin/classes/$className/members'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+        body: jsonEncode({'userId': userId}), // Mandamos userId en el body como exige el esquema
+      );
+
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (e) {
+      print('Error al añadir miembro a la clase: $e');
+      return false;
     }
   }
 
-  Future<void> deleteClass(String className) async {
-    final uri = Uri.parse(
-      '$_baseUrl/api/admin/classes/${Uri.encodeComponent(className)}',
-    );
-    final response = await _client
-        .delete(uri, headers: _headers())
-        .timeout(const Duration(seconds: 30));
+// 1. Actualizar datos básicos (pictograma y curso)
+  Future<bool> updateClass(String className, Map<String, dynamic> data) async {
+    final String? cookie = _auth.cookie;
+    if (cookie == null) return false;
 
-    if (response.statusCode != 200) {
-      throw Exception(_responseError(response));
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/api/admin/classes/$className'),
+        headers: {'Content-Type': 'application/json', 'Cookie': cookie},
+        body: jsonEncode(data),
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error al actualizar clase: $e');
+      return false;
     }
   }
 
-  void close() => _client.close();
+  // 2. Obtener los IDs de los miembros actuales
+  Future<List<int>> getMiembrosClase(String className) async {
+    final String? cookie = _auth.cookie;
+    if (cookie == null) return [];
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/admin/classes/$className/members'),
+        headers: {'Cookie': cookie},
+      );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return List<int>.from(data['userIds'] ?? []);
+      }
+      return [];
+    } catch (e) {
+      print('Error al obtener miembros: $e');
+      return [];
+    }
+  }
+
+  // 3. Eliminar a un miembro
+  Future<bool> eliminarMiembroClase(String className, int memberId) async {
+    final String? cookie = _auth.cookie;
+    if (cookie == null) return false;
+
+    try {
+      final response = await http.delete(
+        Uri.parse('$baseUrl/api/admin/classes/$className/members/$memberId'),
+        headers: {'Cookie': cookie},
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error al eliminar miembro: $e');
+      return false;
+    }
+  }
+
+  Future<bool> deleteClass(String className) async {
+    final String? cookie = _auth.cookie;
+    if (cookie == null) return false;
+    try{
+      final response = await http.delete(
+        Uri.parse('$baseUrl/api/admin/classes/$className'),
+        headers: {
+          'Cookie': cookie,
+        },
+      );
+      return response.statusCode == 200;
+    }catch(e){
+      print('Excepción al alternar estado: $e');
+      return false;
+    }
+  }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'api/arasaac_service.dart';
+import 'api/class_service.dart'; // Asegúrate de importar tu servicio
+import 'api/admin_service.dart';
 
 // Colores Sikkens
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
@@ -15,24 +17,36 @@ class AddClassPage extends StatefulWidget {
 class _AddClassPageState extends State<AddClassPage> {
   final _formKey = GlobalKey<FormState>();
 
-  // Controlador para el Nombre de la clase
+  // Controladores que coinciden con la API
   final TextEditingController _nameController = TextEditingController();
-
-  // Controlador para el ID del pictograma
   final TextEditingController _pictogramIdController = TextEditingController();
+  final TextEditingController _classGradeController = TextEditingController(); // Nuevo campo
 
   // Estado para visualizar la vista previa de la imagen de ARASAAC
   String? _pictogramPreviewUrl;
 
-  // Listas dinámicas para Profesores y Alumnos
+  // Controladores de los campos
   final List<TextEditingController> _teachersControllers = [TextEditingController()];
   final List<TextEditingController> _studentsControllers = [TextEditingController()];
+
+  // Listas de usuarios disponibles para el Autocomplete
+  List<dynamic> _profesoresDisponibles = [];
+  List<dynamic> _alumnosDisponibles = [];
 
   @override
   void initState() {
     super.initState();
-    // Escuchar los cambios en el ID del pictograma para actualizar la imagen en tiempo real
     _pictogramIdController.addListener(_onPictogramIdChanged);
+    _cargarUsuarios();
+  }
+
+  Future<void> _cargarUsuarios() async {
+    // Importa y usa tu AdminService para sacar todos los usuarios
+    final todosLosUsuarios = await AdminService().obtenerUsuarios();
+    setState(() {
+      _profesoresDisponibles = todosLosUsuarios.where((u) => u['role'] == 'professional').toList();
+      _alumnosDisponibles = todosLosUsuarios.where((u) => u['role'] == 'student').toList();
+    });
   }
 
   void _onPictogramIdChanged() {
@@ -54,12 +68,7 @@ class _AddClassPageState extends State<AddClassPage> {
     _pictogramIdController.removeListener(_onPictogramIdChanged);
     _nameController.dispose();
     _pictogramIdController.dispose();
-    for (var c in _teachersControllers) {
-      c.dispose();
-    }
-    for (var c in _studentsControllers) {
-      c.dispose();
-    }
+    _classGradeController.dispose();
     super.dispose();
   }
 
@@ -78,12 +87,8 @@ class _AddClassPageState extends State<AddClassPage> {
               final query = searchController.text.trim();
               if (query.isEmpty) return;
 
-              setModalState(() {
-                isLoading = true;
-              });
-
+              setModalState(() => isLoading = true);
               final results = await ArasaacService().searchPictograms(query);
-
               setModalState(() {
                 searchResults = results;
                 isLoading = false;
@@ -125,15 +130,9 @@ class _AddClassPageState extends State<AddClassPage> {
                     ),
                     const SizedBox(height: 16),
                     if (isLoading)
-                      const Expanded(
-                        child: Center(child: CircularProgressIndicator(color: ICON_COLORS)),
-                      )
+                      const Expanded(child: Center(child: CircularProgressIndicator(color: ICON_COLORS)))
                     else if (searchResults.isEmpty)
-                      const Expanded(
-                        child: Center(
-                          child: Text('Escribe una palabra y pulsa buscar', style: TextStyle(color: Colors.grey)),
-                        ),
-                      )
+                      const Expanded(child: Center(child: Text('Escribe una palabra y pulsa buscar', style: TextStyle(color: Colors.grey))))
                     else
                       Expanded(
                         child: GridView.builder(
@@ -199,6 +198,63 @@ class _AddClassPageState extends State<AddClassPage> {
     );
   }
 
+  void _saveClass() async {
+    if (_formKey.currentState!.validate()) {
+      final String className = _nameController.text.trim();
+      final String pictoId = _pictogramIdController.text.trim();
+      final String grade = _classGradeController.text.trim();
+
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+
+      messenger.showSnackBar(const SnackBar(content: Text('Guardando clase...')));
+
+      // 1. Crear la clase base (el backend solo espera className, pictogramId, classGrade)
+      final Map<String, dynamic> classData = {
+        'className': className,
+        'pictogramId': pictoId,
+        'classGrade': grade.isEmpty ? null : grade,
+      };
+
+      final bool claseCreada = await ClassService().createClass(classData);
+
+      if (!mounted) return;
+
+      if (claseCreada) {
+        // 2. Si se ha creado, recopilamos los IDs de profesores y alumnos
+        List<int> miembrosAAnadir = [];
+
+        // Extraer IDs de Profesores
+        for (var controller in _teachersControllers) {
+          final nombreInput = controller.text.trim().toLowerCase();
+          if (nombreInput.isNotEmpty) {
+            final match = _profesoresDisponibles.firstWhere((e) => (e['name'] ?? '').toString().toLowerCase() == nombreInput, orElse: () => null);
+            if (match != null) miembrosAAnadir.add(match['id']);
+          }
+        }
+
+        // Extraer IDs de Alumnos
+        for (var controller in _studentsControllers) {
+          final nombreInput = controller.text.trim().toLowerCase();
+          if (nombreInput.isNotEmpty) {
+            final match = _alumnosDisponibles.firstWhere((e) => (e['name'] ?? '').toString().toLowerCase() == nombreInput, orElse: () => null);
+            if (match != null) miembrosAAnadir.add(match['id']);
+          }
+        }
+
+        // 3. Llamamos al nuevo endpoint de la API para cada miembro
+        for (int userId in miembrosAAnadir) {
+          await ClassService().anadirMiembroClase(className, userId);
+        }
+
+        messenger.showSnackBar(SnackBar(content: Text('Clase "$className" creada con miembros'), backgroundColor: Colors.green));
+        navigator.pop(true);
+      } else {
+        messenger.showSnackBar(const SnackBar(content: Text('Error al crear la clase'), backgroundColor: Colors.red));
+      }
+    }
+  }
+
   // Métodos para profesores
   void _addTeacherField() {
     setState(() {
@@ -231,30 +287,6 @@ class _AddClassPageState extends State<AddClassPage> {
     }
   }
 
-  void _saveClass() async {
-    if (_formKey.currentState!.validate()) {
-      final String className = _nameController.text.trim();
-      final List<String> teachers = _teachersControllers.map((c) => c.text.trim()).where((t) => t.isNotEmpty).toList();
-      final List<String> students = _studentsControllers.map((c) => c.text.trim()).where((t) => t.isNotEmpty).toList();
-
-      final Map<String, dynamic> classData = {
-        'name': className,
-        'pictogramId': _pictogramIdController.text.trim(),
-        'teachers': teachers,
-        'students': students,
-      };
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Clase "$className" guardada correctamente'),
-          backgroundColor: Colors.green,
-        ),
-      );
-
-      Navigator.pop(context, classData);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -272,12 +304,6 @@ class _AddClassPageState extends State<AddClassPage> {
             ),
           ),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.account_circle_outlined, color: Colors.black, size: 36),
-            onPressed: () {},
-          ),
-        ],
         backgroundColor: ICON_COLORS,
         elevation: 0,
       ),
@@ -291,7 +317,6 @@ class _AddClassPageState extends State<AddClassPage> {
               children: [
                 const SizedBox(height: 10),
 
-                // Título
                 const Text(
                   'Dar de alta clase',
                   style: TextStyle(
@@ -302,11 +327,11 @@ class _AddClassPageState extends State<AddClassPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // Campo Nombre
+                // Campo: Nombre de la Clase
                 TextFormField(
                   controller: _nameController,
                   decoration: InputDecoration(
-                    hintText: 'Nombre',
+                    hintText: 'Nombre de la clase',
                     filled: true,
                     fillColor: Colors.grey[300],
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -320,11 +345,26 @@ class _AddClassPageState extends State<AddClassPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // Recuadro visual para la imagen + Campo de texto Pictograma ID a la derecha
+                // Campo: Curso / Grado (classGrade)
+                TextFormField(
+                  controller: _classGradeController,
+                  decoration: InputDecoration(
+                    hintText: 'Curso / Grado (Opcional)',
+                    filled: true,
+                    fillColor: Colors.grey[300],
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(30),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Selector de Pictograma
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Recuadro dinámico para previsualizar el pictograma de ARASAAC
                     GestureDetector(
                       onTap: _showPictogramSearchDialog,
                       child: Container(
@@ -347,17 +387,11 @@ class _AddClassPageState extends State<AddClassPage> {
                           ),
                         )
                             : const Center(
-                          child: Icon(
-                            Icons.image_outlined,
-                            size: 48,
-                            color: Colors.grey,
-                          ),
+                          child: Icon(Icons.image_outlined, size: 48, color: Colors.grey),
                         ),
                       ),
                     ),
                     const SizedBox(width: 16),
-
-                    // Campo de texto para el Pictograma ID con botón de búsqueda por catálogo
                     Expanded(
                       child: TextFormField(
                         controller: _pictogramIdController,
@@ -378,31 +412,170 @@ class _AddClassPageState extends State<AddClassPage> {
                             tooltip: 'Buscar en ARASAAC',
                           ),
                         ),
+                        validator: (value) =>
+                        (value == null || value.trim().isEmpty) ? 'Selecciona un pictograma' : null,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
-                // Bloque: Profesores
-                _buildDynamicListSection(
-                  title: 'Profesores',
-                  controllers: _teachersControllers,
-                  onAdd: _addTeacherField,
-                  onRemove: _removeTeacherField,
+                // Bloque Profesores (Igual que AltaUsuario)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(25),
+                  ),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'Profesores de la clase',
+                        style: TextStyle(fontSize: 14, color: Colors.black),
+                      ),
+                      const SizedBox(height: 12),
+                      ...List.generate(_teachersControllers.length, (index) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8.0),
+                          child: Autocomplete<String>(
+                            optionsBuilder: (TextEditingValue textEditingValue) {
+                              if (textEditingValue.text.isEmpty) {
+                                return const Iterable<String>.empty();
+                              }
+                              final busqueda = textEditingValue.text.toLowerCase();
+                              return _profesoresDisponibles
+                                  .map((e) => (e['name'] ?? '').toString())
+                                  .where((nombre) => nombre.toLowerCase().contains(busqueda));
+                            },
+                            fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
+                              autoController.addListener(() {
+                                _teachersControllers[index].text = autoController.text;
+                              });
+                              return TextFormField(
+                                controller: autoController,
+                                focusNode: focusNode,
+                                decoration: InputDecoration(
+                                  hintText: 'Escribe el nombre del profesor...',
+                                  filled: true,
+                                  fillColor: Colors.grey[400],
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  suffixIcon: IconButton(
+                                    icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
+                                    onPressed: () => _removeTeacherField(index), // Asegúrate de tener este método arriba
+                                  ),
+                                ),
+                              );
+                            },
+                            onSelected: (String selection) {
+                              _teachersControllers[index].text = selection;
+                            },
+                          ),
+                        );
+                      }),
+                      const SizedBox(height: 8),
+                      ElevatedButton.icon(
+                        onPressed: _addTeacherField, // Asegúrate de tener este método arriba
+                        icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
+                        label: const Text(
+                          'Añadir más',
+                          style: TextStyle(color: Colors.white, fontSize: 14),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: ICON_COLORS.withOpacity(0.5),
+                          minimumSize: const Size.fromHeight(42),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          elevation: 0,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 20),
 
-                // Bloque: Alumnos
-                _buildDynamicListSection(
-                  title: 'Alumnos',
-                  controllers: _studentsControllers,
-                  onAdd: _addStudentField,
-                  onRemove: _removeStudentField,
+                // Bloque Alumnos (Igual que AltaUsuario)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(25),
+                  ),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'Alumnos de la clase',
+                        style: TextStyle(fontSize: 14, color: Colors.black),
+                      ),
+                      const SizedBox(height: 12),
+                      ...List.generate(_studentsControllers.length, (index) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8.0),
+                          child: Autocomplete<String>(
+                            optionsBuilder: (TextEditingValue textEditingValue) {
+                              if (textEditingValue.text.isEmpty) {
+                                return const Iterable<String>.empty();
+                              }
+                              final busqueda = textEditingValue.text.toLowerCase();
+                              return _alumnosDisponibles
+                                  .map((e) => (e['name'] ?? '').toString())
+                                  .where((nombre) => nombre.toLowerCase().contains(busqueda));
+                            },
+                            fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
+                              autoController.addListener(() {
+                                _studentsControllers[index].text = autoController.text;
+                              });
+                              return TextFormField(
+                                controller: autoController,
+                                focusNode: focusNode,
+                                decoration: InputDecoration(
+                                  hintText: 'Escribe el nombre del alumno...',
+                                  filled: true,
+                                  fillColor: Colors.grey[400],
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  suffixIcon: IconButton(
+                                    icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
+                                    onPressed: () => _removeStudentField(index), // Asegúrate de tener este método arriba
+                                  ),
+                                ),
+                              );
+                            },
+                            onSelected: (String selection) {
+                              _studentsControllers[index].text = selection;
+                            },
+                          ),
+                        );
+                      }),
+                      const SizedBox(height: 8),
+                      ElevatedButton.icon(
+                        onPressed: _addStudentField, // Asegúrate de tener este método arriba
+                        icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
+                        label: const Text(
+                          'Añadir más',
+                          style: TextStyle(color: Colors.white, fontSize: 14),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: ICON_COLORS.withOpacity(0.5),
+                          minimumSize: const Size.fromHeight(42),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          elevation: 0,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+
                 const SizedBox(height: 24),
 
-                // Botón Terminado
+                // Botón Guardar
                 Align(
                   alignment: Alignment.centerRight,
                   child: ElevatedButton(
@@ -410,11 +583,11 @@ class _AddClassPageState extends State<AddClassPage> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.grey[300],
                       foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                       elevation: 0,
                     ),
-                    child: const Text('Terminado', style: TextStyle(fontSize: 12)),
+                    child: const Text('Terminado', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],
@@ -422,94 +595,14 @@ class _AddClassPageState extends State<AddClassPage> {
           ),
         ),
       ),
-
-      // Botón flotante Volver
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.pop(context);
-        },
+        onPressed: () => Navigator.pop(context),
         backgroundColor: ICON_COLORS,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.arrow_back),
         label: const Text('Volver'),
       ),
-
-      // Pie de página Copyright
-      bottomNavigationBar: Container(
-        color: Colors.grey[300],
-        padding: const EdgeInsets.all(10.0),
-        child: const Text(
-          '© Copyright Seluvis, 2026',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.black87, fontSize: 11),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDynamicListSection({
-    required String title,
-    required List<TextEditingController> controllers,
-    required VoidCallback onAdd,
-    required Function(int) onRemove,
-  }) {
-    return Column(
-      children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: Colors.black),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.grey[300],
-            borderRadius: BorderRadius.circular(25),
-          ),
-          child: Column(
-            children: [
-              ...List.generate(controllers.length, (index) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8.0),
-                  child: TextFormField(
-                    controller: controllers[index],
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: Colors.grey[400],
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: BorderSide.none,
-                      ),
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
-                        onPressed: () => onRemove(index),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-              const SizedBox(height: 8),
-              ElevatedButton.icon(
-                onPressed: onAdd,
-                icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
-                label: const Text(
-                  'Añadir más',
-                  style: TextStyle(color: Colors.white, fontSize: 14),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ICON_COLORS.withOpacity(0.5),
-                  minimumSize: const Size.fromHeight(42),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  elevation: 0,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
