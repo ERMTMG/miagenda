@@ -99,7 +99,6 @@ class _EditClassPageState extends State<EditClassPage> {
     _classNameController.dispose();
     _classroomController.dispose();
     _teacherController.dispose();
-    _classService.close();
     super.dispose();
   }
 
@@ -189,7 +188,7 @@ class _EditClassPageState extends State<EditClassPage> {
         payload['imageBlob'] = base64Encode(bytes);
       }
 
-      await _classService.updateClass(_originalClassName, payload);
+      //await _classService.updateClass(_originalClassName, payload);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

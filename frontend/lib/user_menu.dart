@@ -43,6 +43,7 @@ class _UsersMenuState extends State<UsersMenu> {
       _isLoading = false;
     });
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
