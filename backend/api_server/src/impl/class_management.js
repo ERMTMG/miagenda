@@ -7,36 +7,35 @@ import { getUserRole } from "./user_management.js";
  * @param {string} className 
  * @param {string} pictogramId Identificador del pictograma correspondiente a la clase en la API de ARASAAC
  * @param {string?} classGrade 
- * @returns {Promise<boolean>} Devuelve `false` si ya existe una clase con el nombre `className`.
+ * @returns {Promise<number>} Devuelve el identificador de la clase creada.
  */
 export async function createClass(className, pictogramId, classGrade) {
     const QUERY = `INSERT INTO ma_classes (class_name, pictogram_id, class_grade) VALUES (?, ?, ?)`;
-    try {
-        const [result, _] = await getDbPool().execute(QUERY, [className, pictogramId, classGrade]);
-        return (result.affectedRows > 0); // No sé en qué mundo no sería true, pero por si acaso
-    } catch(err) { // Si hay error, podemos asumir que es porque la clave primaria (el nombre de clase) está repetida
-        return false;
-    }
+    const [result, _] = await getDbPool().execute(QUERY, [className, pictogramId, classGrade]);
+    return result.insertId;
 }
 
 /**
  * Transforma una fila de salida de la base de datos correspondiente a una clase a formato JSON estándar.
  * @typedef {{
+ *  id: number,
  *  className: string,
  *  pictogramId: string,
  *  classGrade?: string,
  *  memberCount: number
  * }} ClassRow
  * @param {{
+ *  class_id: number,
  *  class_name: string,
  *  pictogram_id: string,
- *  class_grade: string?
- *  member_count: number
+ *  class_grade: string?,
+ *  member_count: number,
  * }} row 
  * @returns {ClassRow}
  */
 function convertClassRow(row) {
     return { 
+        id: row.class_id,
         className: row.class_name, 
         pictogramId: row.pictogram_id, 
         classGrade: (row.class_grade !== null ? row.class_grade : undefined), 
@@ -59,10 +58,11 @@ export async function getClassesList(pageNumber, pageSize) {
     const offset = pageSize * (pageNumber - 1);
 
     const QUERY = `SELECT 
+        c.class_id,
         c.class_name, 
         c.pictogram_id, 
         c.class_grade,
-        (SELECT COUNT(member_id) FROM ma_class_members m WHERE m.class_name = c.class_name) member_count
+        (SELECT COUNT(member_id) FROM ma_class_members m WHERE m.class_id = c.class_id) member_count
     FROM ma_classes c
     ORDER BY member_count
     LIMIT ? OFFSET ?;
@@ -84,13 +84,15 @@ export async function getClassCount() {
 
 /**
  * Modifica los datos de la clase cuyo nombre sea `className`, cambiando su identificador de pictograma por el especificado.
- * @param {string} className 
+ * @param {number} classId
+ * @param {string | undefined} className 
  * @param {string | undefined} pictogramId 
  * @param {string | null | undefined} classGrade
  * @returns {Promise<boolean>} Devuelve `true` solo si la clase con dicho nombre ya existía
  */
-export async function setClassData(className, pictogramId, classGrade) {
+export async function setClassData(classId, className, pictogramId, classGrade) {
     const updateData = { 
+        class_name: className,
         pictogram_id: pictogramId, 
         class_grade: classGrade 
     }
@@ -99,9 +101,9 @@ export async function setClassData(className, pictogramId, classGrade) {
     const updateValues = updatedFields.map((k) => updateData[k]);
     if(updatedFields.length > 0) {
         const queryUpdatePart = updatedFields.map((k) => `\`${k}\` = ?`).join(', ');
-        const QUERY = `UPDATE ma_classes SET ${queryUpdatePart} WHERE class_name = ?;`;
+        const QUERY = `UPDATE ma_classes SET ${queryUpdatePart} WHERE class_id = ?;`;
 
-        const [result, _] = await getDbPool().execute(QUERY, [...updateValues, className]);
+        const [result, _] = await getDbPool().execute(QUERY, [...updateValues, classId]);
         return (result.affectedRows > 0);
     }
     return false;
@@ -109,63 +111,63 @@ export async function setClassData(className, pictogramId, classGrade) {
 
 /**
  * Obtiene la lista de los identificadores de todos los miembros de una clase. Devuelve la lista vacía si la clase no existe.
- * @param {string} className 
+ * @param {number} classId 
  * @returns {Promise<number[]>}
  */
-export async function getClassMemberList(className) {
-    const QUERY = `SELECT m.member_id FROM ma_class_members m WHERE m.class_name = ?;`;
-    const [rows, _] = await getDbPool().query(QUERY, [className]);
+export async function getClassMemberList(classId) {
+    const QUERY = `SELECT m.member_id FROM ma_class_members m WHERE m.class_id = ?;`;
+    const [rows, _] = await getDbPool().query(QUERY, [classId]);
     return rows.map((row) => { return row.member_id; });
 }
 
 /**
  * Añade un miembro nuevo a una clase.
- * @param {string} className 
+ * @param {number} classId 
  * @param {number} userId 
  * @returns {Promise<boolean | 'invalid'>} Devuelve `'invalid'` si el ID del usuario no es válido (tiene que ser estudiante o profesional). Si es válido, devuelve `true` solo cuando la clase en cuestión ya existía y no tenía al usuario dado como miembro.
  */
-export async function addClassMember(className, userId) {
+export async function addClassMember(classId, userId) {
     const userRole = await getUserRole(userId);
     if(userRole !== UserRole.STUDENT & userRole !== UserRole.PROFESSIONAL) {
         return 'invalid';
     }
-    const QUERY = `INSERT IGNORE INTO ma_class_members (class_name, member_id) VALUES (?, ?);`;
-    const [result, _] = await getDbPool().query(QUERY, [className, userId]);
+    const QUERY = `INSERT IGNORE INTO ma_class_members (class_id, member_id) VALUES (?, ?);`;
+    const [result, _] = await getDbPool().query(QUERY, [classId, userId]);
     return (result.affectedRows > 0);
 }
 
 /**
  * Elimina un miembro de una clase.
- * @param {string} className 
+ * @param {classId} classId 
  * @param {number} userId 
  * @returns Devuelve `true` solo si el miembro y la clase existían y el miembro ya estaba en la clase.
  */
-export async function removeClassMember(className, userId) {
-    const QUERY = `DELETE FROM ma_class_members WHERE class_name = ? AND member_id = ?;`
-    const [result, _] = await getDbPool().query(QUERY, [className, userId]);
+export async function removeClassMember(classId, userId) {
+    const QUERY = `DELETE FROM ma_class_members WHERE class_id = ? AND member_id = ?;`
+    const [result, _] = await getDbPool().query(QUERY, [classId, userId]);
     return (result.affectedRows > 0);
 }
 
 /**
  * Hace la función auxiliar de eliminar todos los miembros apuntados a una clase antes de borrarla.
- * @param {string} className 
+ * @param {number} classId 
  */
-async function clearClass(className) {
-    const QUERY = `DELETE FROM ma_class_members WHERE class_name = ?;`;
+async function clearClass(classId) {
+    const QUERY = `DELETE FROM ma_class_members WHERE class_id = ?;`;
 
-    const _ = await getDbPool().execute(QUERY, [className]);
+    const _ = await getDbPool().execute(QUERY, [classId]);
 }
 
 /**
  * Elimina una clase del sistema junto con todos sus miembros apuntados.
- * @param {string} className 
+ * @param {number} classId 
  * @returns {Promise<boolean>} Devuelve `false` si la clase no existía
  */
-export async function removeClass(className) {
-    const QUERY = `DELETE FROM ma_classes WHERE class_name = ?;`;
+export async function removeClass(classId) {
+    const QUERY = `DELETE FROM ma_classes WHERE class_id = ?;`;
 
-    await clearClass(className);
+    await clearClass(classId);
 
-    const [result, _] = await getDbPool().execute(QUERY, [className]);
+    const [result, _] = await getDbPool().execute(QUERY, [classId]);
     return (result.affectedRows > 0);
 }

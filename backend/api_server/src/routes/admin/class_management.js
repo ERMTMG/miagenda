@@ -38,14 +38,8 @@ export default async function adminClassManagerRoutes(fastify) {
     }, async (request, reply) => {
         /** @type {{ className: string, pictogramId: string, classGrade: string? }} */
         const { className, pictogramId, classGrade } = request.body;
-        const classCreated = await createClass(className, pictogramId, classGrade);
-        if(classCreated) {
-            return { className };
-        } else {
-            return reply.code(400).send({ 
-                error: 'Class name already exists' 
-            });
-        }
+        const classId = await createClass(className, pictogramId, classGrade);
+        return { classId };
     });
 
     fastify.get('/classes', {
@@ -86,17 +80,16 @@ export default async function adminClassManagerRoutes(fastify) {
         }
     });
 
-    fastify.put('/classes/:className', { // PUT /api/admin/classes/{className}, modificar pictograma de clases
+    fastify.put('/classes/:classId', { // PUT /api/admin/classes/{classId}, modificar datos de clases
         schema: {
             params: {
                 type: 'object',
-                required: ['className'],
+                required: ['classId'],
                 additionalProperties: false,
                 properties: {
-                    className: {
-                        type: 'string',
-                        minLength: 4,
-                        maxLength: 64,
+                    classId: {
+                        type: 'integer',
+                        minimum: 1,
                     }
                 }
             },
@@ -105,10 +98,13 @@ export default async function adminClassManagerRoutes(fastify) {
                 required: [],
                 additionalProperties: false,
                 properties: {
+                    className: {
+                        type: 'string',
+                        maxLength: 64,
+                    },
                     pictogramId: {
                         type: 'string',
                         maxLength: 255,
-
                     },
                     classGrade: {
                         type: 'string',
@@ -118,69 +114,81 @@ export default async function adminClassManagerRoutes(fastify) {
                 }
             }
         }
-    }, async (request, _) => {
-        /** @type {string} */ const className = request.params.className;
-        /** @type {{ pictogramId?: string, classGrade?: string? }} */
-        const { pictogramId, classGrade } = request.body;
-        const modified = await setClassData(className, pictogramId, classGrade);
+    }, async (request, reply) => {
+        /** @type {number} */ const classId = request.params.classId;
+        if(Number.isNaN(classId)) {
+            return reply.code(400).send({
+                error: 'Invalid class ID'
+            });
+        }
+        /** @type {{ className?: string, pictogramId?: string, classGrade?: string? }} */
+        const { className, pictogramId, classGrade } = request.body;
+        const modified = await setClassData(classId, className, pictogramId, classGrade);
         return { modified };
     });
 
-    fastify.delete('/classes/:className', {
+    fastify.delete('/classes/:classId', {
         schema: {
             params: {
                 type: 'object',
-                required: ['className'],
+                required: ['classId'],
                 additionalProperties: false,
                 properties: {
-                    className: {
-                        type: 'string',
-                        minLength: 4,
-                        maxLength: 64,
+                    classId: {
+                        type: 'integer',
+                        minimum: 1,
                     }
                 }
             }
         }
-    }, async (request, _) => {
-        /** @type {string} */ const className = request.params.className;
-        const result = await removeClass(className);
+    }, async (request, reply) => {
+        /** @type {string} */ const classId = request.params.classId;
+        if(Number.isNaN(classId)) {
+            return reply.code(400).send({
+                error: 'Invalid class ID'
+            });
+        }
+        const result = await removeClass(classId);
         return { removed: result };
     })
 
-    fastify.get('/classes/:className/members', { // GET /api/admin/classes/{className}/members, obtener la lista de miembros de una clase
+    fastify.get('/classes/:classId/members', { // GET /api/admin/classes/{classId}/members, obtener la lista de miembros de una clase
         schema: {
             params: {
                 type: 'object',
-                required: ['className'],
+                required: ['classId'],
                 additionalProperties: false,
                 properties: {
-                    className: {
-                        type: 'string',
-                        minLength: 4,
-                        maxLength: 64,
+                    classId: {
+                        type: 'integer',
+                        minimum: 1,
                     }
                 }
             }
         }
-    }, async (request, _) => {
-        /** @type {string} */ const className = request.params.className;
-        const classMemberIds = await getClassMemberList(className);
+    }, async (request, reply) => {
+        /** @type {string} */ const classId = request.params.classId;
+        if(Number.isNaN(classId)) {
+            return reply.code(400).send({
+                error: 'Invalid class ID'
+            });
+        }
+        const classMemberIds = await getClassMemberList(classId);
         return {
             userIds: classMemberIds
         };
     })
 
-    fastify.post('/classes/:className/members', { // POST /api/admin/classes/{className}/members, añade un miembro nuevo a una clase
+    fastify.post('/classes/:classId/members', { // POST /api/admin/classes/{classId}/members, añade un miembro nuevo a una clase
         schema: {
             params: {
                 type: 'object',
-                required: ['className'],
+                required: ['classId'],
                 additionalProperties: false,
                 properties: {
-                    className: {
-                        type: 'string',
-                        minLength: 4,
-                        maxLength: 64,
+                    classId: {
+                        type: 'integer',
+                        minimum: 1,
                     }
                 }
             },
@@ -197,14 +205,19 @@ export default async function adminClassManagerRoutes(fastify) {
             }
         }
     }, async (request, reply) => {
-        /** @type {string} */ const className = request.params.className;
+        /** @type {number} */ const classId = request.params.classId;
         /** @type {{ userId: number }} */ const { userId } = request.body;
+        if(Number.isNaN(classId)) {
+            return reply.code(400).send({
+                error: 'Invalid class ID'
+            });
+        }
         if(Number.isNaN(userId)) {
             return reply.code(400).send({
                 error: 'Invalid user ID'
             });
         }
-        const result = await addClassMember(className, userId);
+        const result = await addClassMember(classId, userId);
         if(result === 'invalid') {
             reply.code(400).send({
                 error: 'Invalid user (no such user or wrong role)'
@@ -214,17 +227,16 @@ export default async function adminClassManagerRoutes(fastify) {
         }
     })
 
-    fastify.delete('/classes/:className/members/:memberId', { // DELETE /api/admin/classes/{className}/members, elimina un miembro de una clase
+    fastify.delete('/classes/:classId/members/:memberId', { // DELETE /api/admin/classes/{classId}/members/{memberId}, elimina un miembro de una clase
         schema: {
             params: {
                 type: 'object',
-                required: ['className', 'memberId'],
+                required: ['classId', 'memberId'],
                 additionalProperties: false,
                 properties: {
-                    className: {
-                        type: 'string',
-                        minLength: 4,
-                        maxLength: 64,
+                    classId: {
+                        type: 'integer',
+                        minimum: 1,
                     },
                     memberId: {
                         type: 'integer',
@@ -234,14 +246,19 @@ export default async function adminClassManagerRoutes(fastify) {
             }
         }
     }, async (request, reply) => {
-        /** @type {string} */ const className = request.params.className;
+        /** @type {number} */ const classId = request.params.classId;
         const memberId = Number(request.params.memberId);
+        if(Number.isNaN(classId)) {
+            return reply.code(400).send({
+                error: 'Invalid class ID'
+            });
+        }
         if(Number.isNaN(memberId)) {
             return reply.code(400).send({
                 error: 'Invalid user ID'
             });
         }
-        const removed = await removeClassMember(className, memberId);
+        const removed = await removeClassMember(classId, memberId);
         return { result: removed };
     })
 }
