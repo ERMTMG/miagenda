@@ -36,7 +36,12 @@ export async function createClass(className, pictogramId, classGrade) {
  * @returns {ClassRow}
  */
 function convertClassRow(row) {
-    return { className: row.class_name, pictogramId: row.pictogram_id, classGrade: (row.classGrade !== null ? row.classGrade : undefined), memberCount: row.member_count };
+    return { 
+        className: row.class_name, 
+        pictogramId: row.pictogram_id, 
+        classGrade: (row.class_grade !== null ? row.class_grade : undefined), 
+        memberCount: row.member_count 
+    };
 }
 
 /**

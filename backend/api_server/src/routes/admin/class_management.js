@@ -1,5 +1,5 @@
 import { error } from "node:console";
-import { addClassMember, createClass, getClassCount, getClassesList, getClassMemberList, removeClass, removeClassMember, setClassData, setClassPictogram } from "../../impl/class_management.js";
+import { addClassMember, createClass, getClassCount, getClassesList, getClassMemberList, removeClass, removeClassMember, setClassData } from "../../impl/class_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -57,12 +57,14 @@ export default async function adminClassManagerRoutes(fastify) {
                 properties: {
                     page: {
                         type: 'integer',
-                        minimum: 1
+                        minimum: 1,
+                        default: 1
                     },
                     pageSize: {
                         type: 'integer',
                         minimum: 16,
-                        maximum: 128
+                        maximum: 128,
+                        default: 32,
                     }
                 }
             }
