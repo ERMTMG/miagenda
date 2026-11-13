@@ -247,6 +247,7 @@ class _UsersMenuState extends State<UsersMenu> {
       ),
 
       // 3. Botón de Volver abajo a la derecha
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           Navigator.pop(context); // Vuelve al admin_menu.dart

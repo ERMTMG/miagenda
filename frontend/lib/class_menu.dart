@@ -36,7 +36,48 @@ class _ClassesMenuState extends State<ClassesMenu> {
       _classes = classesList;
       _isLoading = false;
     });
+  }
 
+  Future<void> _confirmarEliminacion(String className) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Eliminar clase'),
+          content: Text('¿Estás seguro de que deseas eliminar la clase "$className"? Esta acción no se puede deshacer.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar', style: TextStyle(color: Colors.black)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Eliminar', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmar == true) {
+      setState(() => _isLoading = true);
+
+      final exito = await _classService.deleteClass(className);
+
+      if (!mounted) return;
+
+      if (exito) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Clase "$className" eliminada'), backgroundColor: Colors.green),
+        );
+        await _loadClasses(); // Recargamos la lista
+      } else {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Error al eliminar la clase'), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   @override
@@ -129,7 +170,7 @@ class _ClassesMenuState extends State<ClassesMenu> {
 // 1. Extraemos de forma segura los nuevos campos del JSON
                                         final String className = singleClass['className']?.toString() ?? 'Sin nombre';
                                         final String? pictogramId = singleClass['pictogramId']?.toString();
-                                        final String members = singleClass['membercount']?.toString() ?? '0';
+                                        final String members = singleClass['memberCount']?.toString() ?? '0';
                                         final String grade = singleClass['classGrade']?.toString() ?? 'No asignado';
 
                                         return ListTile(
@@ -163,16 +204,26 @@ class _ClassesMenuState extends State<ClassesMenu> {
                                               IconButton(
                                                 tooltip: 'Modificar clase',
                                                 icon: const Icon(Icons.edit, color: Colors.blue),
-                                                onPressed: () {
-                                                  // Acción de editar (e.g., Navigator.push a modificar_clase)
+                                                onPressed: () async {
+                                                  // 1. Abrimos la pantalla pasándole los datos de esta clase
+                                                  final resultado = await Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute(
+                                                      builder: (context) => EditClassPage(classData: singleClass),
+                                                    ),
+                                                  );
+
+                                                  // 2. Si devolvió 'true' (se guardó con éxito), recargamos la lista
+                                                  if (resultado == true) {
+                                                    setState(() => _isLoading = true);
+                                                    await _loadClasses();
+                                                  }
                                                 },
                                               ),
                                               IconButton(
                                                 tooltip: 'Eliminar clase',
                                                 icon: const Icon(Icons.delete, color: Colors.red),
-                                                onPressed: () {
-                                                  // Acción de eliminar
-                                                },
+                                                  onPressed: () => _confirmarEliminacion(className),
                                               ),
                                             ],
                                           ),
@@ -187,6 +238,7 @@ class _ClassesMenuState extends State<ClassesMenu> {
           ),
         ),
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.pop(context),
         backgroundColor: ICON_COLORS,

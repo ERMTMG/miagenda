@@ -91,36 +91,97 @@ class ClassService {
     }
   }
 
- /* Future<void> updateClass(
-    String oldClassName,
-    Map<String, dynamic> data,
-  ) async {
-    final uri = Uri.parse(
-      '$baseUrl/api/admin/classes/${Uri.encodeComponent(oldClassName)}',
-    );
-    final response = await _client
-        .put(
-          uri,
-          headers: _headers(json: true),
-          body: jsonEncode(data),
-        )
-        .timeout(const Duration(seconds: 60));
+  Future<bool> anadirMiembroClase(String className, int userId) async {
+    final String? cookie = _auth.cookie;
+    if (cookie == null) return false;
 
-    if (response.statusCode != 200) {
-      throw Exception(_responseError(response));
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/admin/classes/$className/members'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+        body: jsonEncode({'userId': userId}), // Mandamos userId en el body como exige el esquema
+      );
+
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (e) {
+      print('Error al añadir miembro a la clase: $e');
+      return false;
     }
-  }*/
+  }
 
-  /*Future<void> deleteClass(String className) async {
-    final uri = Uri.parse(
-      '$_baseUrl/api/admin/classes/${Uri.encodeComponent(className)}',
-    );
-    final response = await _client
-        .delete(uri, headers: _headers())
-        .timeout(const Duration(seconds: 30));
+// 1. Actualizar datos básicos (pictograma y curso)
+  Future<bool> updateClass(String className, Map<String, dynamic> data) async {
+    final String? cookie = _auth.cookie;
+    if (cookie == null) return false;
 
-    if (response.statusCode != 200) {
-      throw Exception(_responseError(response));
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/api/admin/classes/$className'),
+        headers: {'Content-Type': 'application/json', 'Cookie': cookie},
+        body: jsonEncode(data),
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error al actualizar clase: $e');
+      return false;
     }
-  }*/
+  }
+
+  // 2. Obtener los IDs de los miembros actuales
+  Future<List<int>> getMiembrosClase(String className) async {
+    final String? cookie = _auth.cookie;
+    if (cookie == null) return [];
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/admin/classes/$className/members'),
+        headers: {'Cookie': cookie},
+      );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return List<int>.from(data['userIds'] ?? []);
+      }
+      return [];
+    } catch (e) {
+      print('Error al obtener miembros: $e');
+      return [];
+    }
+  }
+
+  // 3. Eliminar a un miembro
+  Future<bool> eliminarMiembroClase(String className, int memberId) async {
+    final String? cookie = _auth.cookie;
+    if (cookie == null) return false;
+
+    try {
+      final response = await http.delete(
+        Uri.parse('$baseUrl/api/admin/classes/$className/members/$memberId'),
+        headers: {'Cookie': cookie},
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error al eliminar miembro: $e');
+      return false;
+    }
+  }
+
+  Future<bool> deleteClass(String className) async {
+    final String? cookie = _auth.cookie;
+    if (cookie == null) return false;
+    try{
+      final response = await http.delete(
+        Uri.parse('$baseUrl/api/admin/classes/$className'),
+        headers: {
+          'Cookie': cookie,
+        },
+      );
+      return response.statusCode == 200;
+    }catch(e){
+      print('Excepción al alternar estado: $e');
+      return false;
+    }
+  }
 }
