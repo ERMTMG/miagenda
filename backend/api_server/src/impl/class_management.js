@@ -6,12 +6,13 @@ import { getUserRole } from "./user_management.js";
  * Crea una clase nueva en la base de datos.
  * @param {string} className 
  * @param {string} pictogramId Identificador del pictograma correspondiente a la clase en la API de ARASAAC
+ * @param {string?} classGrade 
  * @returns {Promise<boolean>} Devuelve `false` si ya existe una clase con el nombre `className`.
  */
-export async function createClass(className, pictogramId) {
-    const QUERY = `INSERT INTO ma_classes (class_name, pictogram_id) VALUES (?, ?)`;
+export async function createClass(className, pictogramId, classGrade) {
+    const QUERY = `INSERT INTO ma_classes (class_name, pictogram_id, class_grade) VALUES (?, ?, ?)`;
     try {
-        const [result, _] = await getDbPool().execute(QUERY, [className, pictogramId]);
+        const [result, _] = await getDbPool().execute(QUERY, [className, pictogramId, classGrade]);
         return (result.affectedRows > 0); // No sé en qué mundo no sería true, pero por si acaso
     } catch(err) { // Si hay error, podemos asumir que es porque la clave primaria (el nombre de clase) está repetida
         return false;
@@ -20,20 +21,22 @@ export async function createClass(className, pictogramId) {
 
 /**
  * Transforma una fila de salida de la base de datos correspondiente a una clase a formato JSON estándar.
- * @param {{
- *  class_name: string,
- *  pictogram_id: string,
- *  member_count: number
- * }} row 
  * @typedef {{
  *  className: string,
  *  pictogramId: string,
+ *  classGrade?: string,
  *  memberCount: number
  * }} ClassRow
+ * @param {{
+ *  class_name: string,
+ *  pictogram_id: string,
+ *  class_grade: string?
+ *  member_count: number
+ * }} row 
  * @returns {ClassRow}
  */
 function convertClassRow(row) {
-    return { className: row.class_name, pictogramId: row.pictogram_id, memberCount: row.member_count };
+    return { className: row.class_name, pictogramId: row.pictogram_id, classGrade: (row.classGrade !== null ? row.classGrade : undefined), memberCount: row.member_count };
 }
 
 /**
@@ -53,6 +56,7 @@ export async function getClassesList(pageNumber, pageSize) {
     const QUERY = `SELECT 
         c.class_name, 
         c.pictogram_id, 
+        c.class_grade,
         (SELECT COUNT(member_id) FROM ma_class_members m WHERE m.class_name = c.class_name) member_count
     FROM ma_classes c
     ORDER BY member_count
@@ -76,13 +80,26 @@ export async function getClassCount() {
 /**
  * Modifica los datos de la clase cuyo nombre sea `className`, cambiando su identificador de pictograma por el especificado.
  * @param {string} className 
- * @param {string} pictogramId 
+ * @param {string | undefined} pictogramId 
+ * @param {string | null | undefined} classGrade
  * @returns {Promise<boolean>} Devuelve `true` solo si la clase con dicho nombre ya existía
  */
-export async function setClassPictogram(className, pictogramId) {
-    const QUERY = `UPDATE ma_classes SET pictogram_id = ? WHERE class_name = ?;`;
-    const [result, _] = await getDbPool().execute(QUERY, [pictogramId, className]);
-    return (result.affectedRows > 0);
+export async function setClassData(className, pictogramId, classGrade) {
+    const updateData = { 
+        pictogram_id: pictogramId, 
+        class_grade: classGrade 
+    }
+    const updatedFields = Object.keys(updateData).filter((k) => updateData[k] !== undefined);
+    console.log(updatedFields);
+    const updateValues = updatedFields.map((k) => updateData[k]);
+    if(updatedFields.length > 0) {
+        const queryUpdatePart = updatedFields.map((k) => `\`${k}\` = ?`).join(', ');
+        const QUERY = `UPDATE ma_classes SET ${queryUpdatePart} WHERE class_name = ?;`;
+
+        const [result, _] = await getDbPool().execute(QUERY, [...updateValues, className]);
+        return (result.affectedRows > 0);
+    }
+    return false;
 }
 
 /**

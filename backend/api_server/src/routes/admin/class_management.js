@@ -1,5 +1,5 @@
 import { error } from "node:console";
-import { addClassMember, createClass, getClassCount, getClassesList, getClassMemberList, removeClass, removeClassMember, setClassPictogram } from "../../impl/class_management.js";
+import { addClassMember, createClass, getClassCount, getClassesList, getClassMemberList, removeClass, removeClassMember, setClassData, setClassPictogram } from "../../impl/class_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -26,14 +26,19 @@ export default async function adminClassManagerRoutes(fastify) {
                     pictogramId: {
                         type: 'string',
                         maxLength: 255,
+                    },
+                    classGrade: {
+                        type: 'string',
+                        maxLength: 32,
+                        nullable: true
                     }
                 }
             }
         }
     }, async (request, reply) => {
-        /** @type {{ className: string, pictogramId: string }} */
-        const { className, pictogramId } = request.body;
-        const classCreated = await createClass(className, pictogramId);
+        /** @type {{ className: string, pictogramId: string, classGrade: string? }} */
+        const { className, pictogramId, classGrade } = request.body;
+        const classCreated = await createClass(className, pictogramId, classGrade);
         if(classCreated) {
             return { className };
         } else {
@@ -95,21 +100,27 @@ export default async function adminClassManagerRoutes(fastify) {
             },
             body: {
                 type: 'object',
-                required: ['pictogramId'],
+                required: [],
                 additionalProperties: false,
                 properties: {
                     pictogramId: {
                         type: 'string',
                         maxLength: 255,
+
+                    },
+                    classGrade: {
+                        type: 'string',
+                        maxLength: 32,
+                        nullable: true
                     }
                 }
             }
         }
     }, async (request, _) => {
         /** @type {string} */ const className = request.params.className;
-        /** @type {{pictogramId: string}} */
-        const { pictogramId } = request.body;
-        const modified = await setClassPictogram(className, pictogramId);
+        /** @type {{ pictogramId?: string, classGrade?: string? }} */
+        const { pictogramId, classGrade } = request.body;
+        const modified = await setClassData(className, pictogramId, classGrade);
         return { modified };
     });
 
