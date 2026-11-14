@@ -22,7 +22,7 @@ export let UserCreationData = {};
 export let UserOrderMode = {};
 /**
  * Tipo de dato que proporciona modos para filtrar la lista de usuarios
- * @typedef { 'none' | 'usable' | 'notusable' | 'student' | 'professional' | 'family-tutor' | 'administrator' } UserFilterMode
+ * @typedef { 'none' | 'usable' | 'notusable' | 'student' | 'professional' | 'family-tutor' | 'administrator' | 'name' } UserFilterMode
  */
 export let UserFilterMode = {};
 
@@ -58,8 +58,11 @@ export default async function adminUserManagerRoutes(fastify) {
                     },
                     filter: {
                         type: 'string',
-                        enum: ['none', 'usable', 'notusable', 'student', 'professional', 'family-tutor', 'administrator'],
+                        enum: ['none', 'usable', 'notusable', 'student', 'professional', 'family-tutor', 'administrator', 'name'],
                         default: 'none'
+                    },
+                    filterTerm: {
+                        type: 'string',
                     }
                 }
             }
@@ -72,12 +75,13 @@ export default async function adminUserManagerRoutes(fastify) {
          * @type {{
          *  page: number,
          *  pageSize: number,
-         *  order: UserOrderMode
-         *  filter: UserFilterMode
+         *  order: UserOrderMode,
+         *  filter: UserFilterMode,
+         *  filterTerm?: string
          * }} 
-         * */ const { page: pageNumber, pageSize, order, filter } = request.query;
-        const users = await getUserList(pageNumber, pageSize, order, filter);
-        const userCount = await getUserCount(filter);
+         * */ const { page: pageNumber, pageSize, order, filter, filterTerm } = request.query;
+        const users = await getUserList(pageNumber, pageSize, order, filter, filterTerm);
+        const userCount = await getUserCount(filter, filterTerm);
         const totalPages = Math.ceil(userCount / pageSize);
 
         return {

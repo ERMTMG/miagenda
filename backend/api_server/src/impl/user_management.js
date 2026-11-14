@@ -1,7 +1,7 @@
 import { getDbPool } from "../db_pool.js";
 import { UserRole } from "../middleware/authentication.js";
 import { UserCreationData, UserOrderMode, UserFilterMode } from "../routes/admin/user_management.js";
-import crypto from 'node:crypto';
+import crypto, { getRandomValues } from 'node:crypto';
 
 /**
  * Crea una sal aleatoria, _hashea_ la contraseña por defecto junto a ella, y devuelve el _hash_ y la sal.
@@ -207,6 +207,7 @@ function getUserFilterCondition(filter) {
         case "professional":    return 'user_role = \'professional\''; 
         case "family-tutor":    return 'user_role = \'family-tutor\''; 
         case "administrator":   return 'user_role = \'administrator\''; 
+        case "name":            return 'LOWER(user_name) LIKE LOWER(CONCAT(\'%\', ?, \'%\'))';
         default:                return '1';
     }
 }
@@ -224,6 +225,7 @@ function getCountQueryByFilterCondition(filter) {
         case "professional":    return `SELECT COUNT(*) AS count FROM ma_professionals;`;
         case "family-tutor":    return `SELECT COUNT(*) AS count FROM ma_family_tutors;`;
         case "administrator":   return `SELECT COUNT(*) AS count FROM ma_administrators;`;
+        case "name":            return `SELECT COUNT(*) AS count FROM ma_users WHERE LOWER(user_name) LIKE LOWER(CONCAT(\'%\', ?, \'%\'));`;
     }
 }
 
@@ -233,9 +235,10 @@ function getCountQueryByFilterCondition(filter) {
  * @param {number} pageSize
  * @param {UserOrderMode} order
  * @param {UserFilterMode} filter  
+ * @param {string | undefined} filterTerm
  * @pre `pageNumber` y `pageSize` son números enteros.
  */
-export async function getUserList(pageNumber, pageSize, order, filter) {
+export async function getUserList(pageNumber, pageSize, order, filter, filterTerm) {
     const offset = pageSize * (pageNumber - 1);
     const orderCriterion = getUserOrderCriterion(order);
     const filterCondition = getUserFilterCondition(filter);
@@ -263,19 +266,28 @@ export async function getUserList(pageNumber, pageSize, order, filter) {
     WHERE ${filterCondition}
     ORDER BY ${orderCriterion}
     LIMIT ? OFFSET ?;`;
-
-    /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, [pageSize, offset]);
+    /** @type {any[]} */ const preparedValues = [pageSize, offset];
+    if(filter === 'name') {
+        preparedValues.splice(0, 0, filterTerm !== undefined ? filterTerm : '');
+    }
+    /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, preparedValues);
     return rows.map(convertUserRow);
 }
 
 /**
  * Obtiene el número total de usuarios que existen en el sistema.
  * @param {UserFilterMode} filter 
+ * @param {string | undefined} filterTerm 
  * @returns {Promise<number>}
  */
-export async function getUserCount(filter) {
+export async function getUserCount(filter, filterTerm) {
     const QUERY = getCountQueryByFilterCondition(filter);
-    const [rows, _] = await getDbPool().query(QUERY);
+    /** @type {Array<{count: number}>} */ let rows;
+    if(filter === 'name') {
+        [rows] = await getDbPool().query(QUERY, [(filterTerm !== undefined ? filterTerm : '')]);
+    } else {
+        [rows] = await getDbPool().query(QUERY);
+    }
     return rows[0].count;
 }
 
