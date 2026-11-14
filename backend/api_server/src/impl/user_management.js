@@ -449,7 +449,6 @@ async function setGenericUserData(userId, username, userImgBlob) {
         user_img: userImgBlob 
     }
     const updatedFields = Object.keys(updateData).filter((k) => updateData[k] !== undefined);
-    console.log(updatedFields);
     const updateValues = updatedFields.map((k) => updateData[k]);
     if(updatedFields.length > 0) {
         const queryUpdatePart = updatedFields.map((k) => `\`${k}\` = ?`).join(', ');
