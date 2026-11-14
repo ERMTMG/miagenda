@@ -4,7 +4,6 @@ import 'api/class_service.dart';
 import 'api/admin_service.dart';
 
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0);
-const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
 
 class EditClassPage extends StatefulWidget {
   final Map<String, dynamic> classData;
@@ -18,8 +17,11 @@ class EditClassPage extends StatefulWidget {
 class _EditClassPageState extends State<EditClassPage> {
   final _formKey = GlobalKey<FormState>();
 
+  // Identificador de la clase
+  late final int _classId;
+
   // Controladores básicos
-  late final String _className; // El nombre no se cambia porque es el ID en la URL
+  final TextEditingController _classNameController = TextEditingController();
   final TextEditingController _pictogramIdController = TextEditingController();
   final TextEditingController _classGradeController = TextEditingController();
 
@@ -27,38 +29,39 @@ class _EditClassPageState extends State<EditClassPage> {
   bool _isLoading = true;
   bool _isSaving = false;
 
-  // Controladores de listas dinámicas
   final List<TextEditingController> _teachersControllers = [];
   final List<TextEditingController> _studentsControllers = [];
 
   List<dynamic> _profesoresDisponibles = [];
   List<dynamic> _alumnosDisponibles = [];
-  List<int> _oldMemberIds = []; // Para saber a quién borrar luego
+  List<int> _oldMemberIds = [];
 
   @override
   void initState() {
     super.initState();
-    _className = (widget.classData['className'] ?? widget.classData['name'] ?? '').toString();
+    // 1. Extraemos el ID numérico
+    _classId = widget.classData['id'];
+
+    // 2. Ahora el nombre SÍ se puede meter en un controlador para editarlo
+    _classNameController.text = (widget.classData['className'] ?? widget.classData['name'] ?? '').toString();
     _pictogramIdController.text = (widget.classData['pictogramId'] ?? '').toString();
     _classGradeController.text = (widget.classData['classGrade'] ?? '').toString();
 
     _pictogramIdController.addListener(_onPictogramIdChanged);
-    _onPictogramIdChanged(); // Cargar la imagen inicial
+    _onPictogramIdChanged();
     _cargarDatos();
   }
 
   Future<void> _cargarDatos() async {
-    // 1. Obtener todos los usuarios de la base de datos
     final todosLosUsuarios = await AdminService().obtenerUsuarios();
 
-    // 2. Obtener quién está metido ahora mismo en la clase
-    final miembrosActuales = await ClassService().getMiembrosClase(_className);
+    // Usamos el _classId para buscar miembros
+    final miembrosActuales = await ClassService().getMiembrosClase(_classId);
     _oldMemberIds = miembrosActuales;
 
     _teachersControllers.clear();
     _studentsControllers.clear();
 
-    // 3. Traducir IDs a nombres y colocarlos en la lista correcta (Profesor o Alumno)
     for (int id in miembrosActuales) {
       final user = todosLosUsuarios.firstWhere((u) => u['id'] == id, orElse: () => null);
       if (user != null) {
@@ -70,7 +73,6 @@ class _EditClassPageState extends State<EditClassPage> {
       }
     }
 
-    // Si las listas están vacías, dejamos un campo en blanco para que puedan escribir
     if (_teachersControllers.isEmpty) _teachersControllers.add(TextEditingController());
     if (_studentsControllers.isEmpty) _studentsControllers.add(TextEditingController());
 
@@ -92,6 +94,7 @@ class _EditClassPageState extends State<EditClassPage> {
   @override
   void dispose() {
     _pictogramIdController.removeListener(_onPictogramIdChanged);
+    _classNameController.dispose();
     _pictogramIdController.dispose();
     _classGradeController.dispose();
     for (var c in _teachersControllers) { c.dispose(); }
@@ -99,7 +102,6 @@ class _EditClassPageState extends State<EditClassPage> {
     super.dispose();
   }
 
-  // --- MÉTODOS DE LISTAS DINÁMICAS ---
   void _addTeacherField() => setState(() => _teachersControllers.add(TextEditingController()));
   void _removeTeacherField(int index) {
     if (_teachersControllers.length > 1) {
@@ -114,7 +116,6 @@ class _EditClassPageState extends State<EditClassPage> {
     }
   }
 
-  // --- BUSCADOR ARASAAC ---
   void _showPictogramSearchDialog() {
     final searchController = TextEditingController();
     List<ArasaacPictogram> searchResults = [];
@@ -189,7 +190,6 @@ class _EditClassPageState extends State<EditClassPage> {
     );
   }
 
-  // --- GUARDADO Y DIFERENCIAS ---
   Future<void> _updateClass() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -197,9 +197,10 @@ class _EditClassPageState extends State<EditClassPage> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
 
-    // 1. Actualizamos datos genéricos (PUT)
+    // Mandamos también el className ahora que se puede editar
     final grade = _classGradeController.text.trim();
-    final successPut = await ClassService().updateClass(_className, {
+    final successPut = await ClassService().updateClass(_classId, {
+      'className': _classNameController.text.trim(),
       'pictogramId': _pictogramIdController.text.trim(),
       'classGrade': grade.isEmpty ? null : grade,
     });
@@ -210,7 +211,6 @@ class _EditClassPageState extends State<EditClassPage> {
       return;
     }
 
-    // 2. Extraer todos los IDs seleccionados en las cajas de texto
     List<int> currentMemberIds = [];
 
     for (var controller in _teachersControllers) {
@@ -229,15 +229,15 @@ class _EditClassPageState extends State<EditClassPage> {
       }
     }
 
-    // 3. Busca las diferencias (Diff) para llamar a la API
     List<int> toAdd = currentMemberIds.where((id) => !_oldMemberIds.contains(id)).toList();
     List<int> toRemove = _oldMemberIds.where((id) => !currentMemberIds.contains(id)).toList();
 
+    // Usamos el _classId para añadir o borrar miembros
     for (int id in toAdd) {
-      await ClassService().anadirMiembroClase(_className, id);
+      await ClassService().anadirMiembroClase(_classId, id);
     }
     for (int id in toRemove) {
-      await ClassService().eliminarMiembroClase(_className, id);
+      await ClassService().eliminarMiembroClase(_classId, id);
     }
 
     if (!mounted) return;
@@ -253,6 +253,15 @@ class _EditClassPageState extends State<EditClassPage> {
         title: const Text('Modificar clase'),
         backgroundColor: ICON_COLORS,
         foregroundColor: Colors.white,
+        automaticallyImplyLeading: false,
+        leading: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Image.asset(
+            'imgs/seluvis.png',
+            fit: BoxFit.fill,
+            errorBuilder: (_, __, ___) => const Icon(Icons.school, color: Colors.white),
+          ),
+        ),
       ),
       body: SafeArea(
         child: _isLoading
@@ -266,15 +275,16 @@ class _EditClassPageState extends State<EditClassPage> {
                 const Text('Modificar clase', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 20),
 
-                // Campo: Nombre (Solo Lectura, es el ID)
+                // Campo: Nombre (¡Ahora editable!)
                 TextFormField(
-                  initialValue: _className,
-                  readOnly: true,
+                  controller: _classNameController,
                   decoration: InputDecoration(
-                    labelText: 'Nombre de la clase (Fijo)',
+                    labelText: 'Nombre de la clase',
                     filled: true, fillColor: Colors.grey[300],
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
                   ),
+                  validator: (value) =>
+                  (value == null || value.trim().isEmpty) ? 'Introduce el nombre de la clase' : null,
                 ),
                 const SizedBox(height: 20),
 
@@ -332,19 +342,18 @@ class _EditClassPageState extends State<EditClassPage> {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 8.0),
                           child: Autocomplete<String>(
+                            initialValue: TextEditingValue(text: _teachersControllers[index].text),
                             optionsBuilder: (textEditingValue) {
                               if (textEditingValue.text.isEmpty) return const Iterable<String>.empty();
                               return _profesoresDisponibles
                                   .map((e) => (e['name'] ?? '').toString())
                                   .where((nombre) => nombre.toLowerCase().contains(textEditingValue.text.toLowerCase()));
                             },
+                            onSelected: (selection) => _teachersControllers[index].text = selection,
                             fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
-                              if (autoController.text != _teachersControllers[index].text) {
-                                autoController.text = _teachersControllers[index].text;
-                              }
-                              autoController.addListener(() => _teachersControllers[index].text = autoController.text);
                               return TextFormField(
                                 controller: autoController, focusNode: focusNode,
+                                onChanged: (texto) => _teachersControllers[index].text = texto,
                                 decoration: InputDecoration(
                                   hintText: 'Nombre del profesor...',
                                   filled: true, fillColor: Colors.grey[400],
@@ -356,7 +365,6 @@ class _EditClassPageState extends State<EditClassPage> {
                                 ),
                               );
                             },
-                            onSelected: (selection) => _teachersControllers[index].text = selection,
                           ),
                         );
                       }),
@@ -385,19 +393,18 @@ class _EditClassPageState extends State<EditClassPage> {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 8.0),
                           child: Autocomplete<String>(
+                            initialValue: TextEditingValue(text: _studentsControllers[index].text),
                             optionsBuilder: (textEditingValue) {
                               if (textEditingValue.text.isEmpty) return const Iterable<String>.empty();
                               return _alumnosDisponibles
                                   .map((e) => (e['name'] ?? '').toString())
                                   .where((nombre) => nombre.toLowerCase().contains(textEditingValue.text.toLowerCase()));
                             },
+                            onSelected: (selection) => _studentsControllers[index].text = selection,
                             fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
-                              if (autoController.text != _studentsControllers[index].text) {
-                                autoController.text = _studentsControllers[index].text;
-                              }
-                              autoController.addListener(() => _studentsControllers[index].text = autoController.text);
                               return TextFormField(
                                 controller: autoController, focusNode: focusNode,
+                                onChanged: (texto) => _studentsControllers[index].text = texto,
                                 decoration: InputDecoration(
                                   hintText: 'Nombre del alumno...',
                                   filled: true, fillColor: Colors.grey[400],
@@ -409,7 +416,6 @@ class _EditClassPageState extends State<EditClassPage> {
                                 ),
                               );
                             },
-                            onSelected: (selection) => _studentsControllers[index].text = selection,
                           ),
                         );
                       }),

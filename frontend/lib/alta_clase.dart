@@ -209,19 +209,19 @@ class _AddClassPageState extends State<AddClassPage> {
 
       messenger.showSnackBar(const SnackBar(content: Text('Guardando clase...')));
 
-      // 1. Crear la clase base (el backend solo espera className, pictogramId, classGrade)
       final Map<String, dynamic> classData = {
         'className': className,
         'pictogramId': pictoId,
         'classGrade': grade.isEmpty ? null : grade,
       };
 
-      final bool claseCreada = await ClassService().createClass(classData);
+      // Recogemos el ID numérico
+      final int? newClassId = await ClassService().createClass(classData);
 
       if (!mounted) return;
 
-      if (claseCreada) {
-        // 2. Si se ha creado, recopilamos los IDs de profesores y alumnos
+      // Si nos devuelve un ID, es que se creó con éxito
+      if (newClassId != null) {
         List<int> miembrosAAnadir = [];
 
         // Extraer IDs de Profesores
@@ -242,9 +242,9 @@ class _AddClassPageState extends State<AddClassPage> {
           }
         }
 
-        // 3. Llamamos al nuevo endpoint de la API para cada miembro
+        // Usamos el newClassId en lugar del nombre
         for (int userId in miembrosAAnadir) {
-          await ClassService().anadirMiembroClase(className, userId);
+          await ClassService().anadirMiembroClase(newClassId, userId);
         }
 
         messenger.showSnackBar(SnackBar(content: Text('Clase "$className" creada con miembros'), backgroundColor: Colors.green));

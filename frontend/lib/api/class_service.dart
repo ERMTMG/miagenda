@@ -40,35 +40,11 @@ class ClassService {
     }
   }
 
-  /*Future<Map<String, dynamic>> getClassByName(String className) async {
-    final String? cookie = _auth.cookie;
-
-    if (cookie == null) {
-      print('Error: No hay sesión activa en AuthService');
-      return [];
-    }
-    final uri = Uri.parse(
-      '$baseUrl/api/admin/classes/${Uri.encodeComponent(className)}',
-    );
-    final response = await _client
-        .get(uri, headers: _headers())
-        .timeout(const Duration(seconds: 30));
-
-    if (response.statusCode != 200) {
-      throw Exception(_responseError(response));
-    }
-    final dynamic decoded = jsonDecode(response.body);
-    if (decoded is! Map) {
-      throw const FormatException('La API devolvió los datos de clase en un formato no válido.');
-    }
-    return Map<String, dynamic>.from(decoded);
-  }*/
-
-  Future<bool> createClass(Map<String, dynamic> data) async {
+  Future<int?> createClass(Map<String, dynamic> data) async {
     final String? cookie = _auth.cookie;
     if (cookie == null) {
       print('Error: No hay sesión activa');
-      return false;
+      return null;
     }
     try {
       final response = await http.post(
@@ -79,25 +55,27 @@ class ClassService {
         },
         body: jsonEncode(data),
       );
-      if (response.statusCode == 200) {
-        return true;
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        // Asegúrate de que tu backend devuelve { "classId": ID } o { "id": ID }
+        final responseData = jsonDecode(response.body);
+        return responseData['classId'] ?? responseData['id'];
       } else {
-        print('Error al crear usuario: ${response.body}');
-        return false;
+        print('Error al crear clase: ${response.body}');
+        return null;
       }
-    }catch (e) {
-        print('Excepción en createClass: $e');
-        return false;
+    } catch (e) {
+      print('Excepción en createClass: $e');
+      return null;
     }
   }
 
-  Future<bool> anadirMiembroClase(String className, int userId) async {
+  Future<bool> anadirMiembroClase(int classId, int userId) async {
     final String? cookie = _auth.cookie;
     if (cookie == null) return false;
 
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/api/admin/classes/$className/members'),
+        Uri.parse('$baseUrl/api/admin/classes/$classId/members'),
         headers: {
           'Content-Type': 'application/json',
           'Cookie': cookie,
@@ -113,13 +91,13 @@ class ClassService {
   }
 
 // 1. Actualizar datos básicos (pictograma y curso)
-  Future<bool> updateClass(String className, Map<String, dynamic> data) async {
+  Future<bool> updateClass(int classId, Map<String, dynamic> data) async {
     final String? cookie = _auth.cookie;
     if (cookie == null) return false;
 
     try {
       final response = await http.put(
-        Uri.parse('$baseUrl/api/admin/classes/$className'),
+        Uri.parse('$baseUrl/api/admin/classes/$classId'),
         headers: {'Content-Type': 'application/json', 'Cookie': cookie},
         body: jsonEncode(data),
       );
@@ -131,13 +109,13 @@ class ClassService {
   }
 
   // 2. Obtener los IDs de los miembros actuales
-  Future<List<int>> getMiembrosClase(String className) async {
+  Future<List<int>> getMiembrosClase(int classId) async {
     final String? cookie = _auth.cookie;
     if (cookie == null) return [];
 
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/api/admin/classes/$className/members'),
+        Uri.parse('$baseUrl/api/admin/classes/$classId/members'),
         headers: {'Cookie': cookie},
       );
       if (response.statusCode == 200) {
@@ -152,13 +130,13 @@ class ClassService {
   }
 
   // 3. Eliminar a un miembro
-  Future<bool> eliminarMiembroClase(String className, int memberId) async {
+  Future<bool> eliminarMiembroClase(int classId, int memberId) async {
     final String? cookie = _auth.cookie;
     if (cookie == null) return false;
 
     try {
       final response = await http.delete(
-        Uri.parse('$baseUrl/api/admin/classes/$className/members/$memberId'),
+        Uri.parse('$baseUrl/api/admin/classes/$classId/members/$memberId'),
         headers: {'Cookie': cookie},
       );
       return response.statusCode == 200;
@@ -168,12 +146,12 @@ class ClassService {
     }
   }
 
-  Future<bool> deleteClass(String className) async {
+  Future<bool> deleteClass(int classId) async {
     final String? cookie = _auth.cookie;
     if (cookie == null) return false;
     try{
       final response = await http.delete(
-        Uri.parse('$baseUrl/api/admin/classes/$className'),
+        Uri.parse('$baseUrl/api/admin/classes/$classId'),
         headers: {
           'Cookie': cookie,
         },
