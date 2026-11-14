@@ -44,9 +44,11 @@ async function createGenericUser(username, imgBlob) {
  */
 async function setStudentData(userId, autonomyPermission, dietaryRestrictions) {
     const STUDENT_AUTONOMY_QUERY = `INSERT INTO ma_students (user_id, autonomy_permission) VALUES (?, ?)`;
+    const CONFIG_CREATION_QUERY = `INSERT INTO ma_student_config (student_id) VALUES (?);`;
     const DIETARY_RESTRICTION_ADD_QUERY = `INSERT IGNORE INTO ma_dietary_restrictions (restriction_name) VALUES (?)`;
     const DIETARY_RESTRICTION_ASSIGN_QUERY = `INSERT INTO ma_student_diets (student_id, student_restriction) VALUES (?, ?)`;
     await getDbPool().execute(STUDENT_AUTONOMY_QUERY, [userId, autonomyPermission]);
+    await getDbPool().execute(CONFIG_CREATION_QUERY, [userId]);
     for(const restriction of dietaryRestrictions) {
         await getDbPool().execute(DIETARY_RESTRICTION_ADD_QUERY, [restriction]);
         await getDbPool().execute(DIETARY_RESTRICTION_ASSIGN_QUERY, [userId, restriction]);
