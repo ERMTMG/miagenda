@@ -3,6 +3,17 @@ import { addClassMember, createClass, getClassCount, getClassesList, getClassMem
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
+/**
+ * Tipo de dato que proporciona modos para ordenar la lista de clases
+ * @typedef { 'default' | 'name' | 'grade' } ClassOrderMode
+ */
+export let ClassOrderMode = {};
+/**
+ * Tipo de dato que proporciona modos para filtrar la lista de clases
+ * @typedef { 'none' | 'name' | 'grade' } ClassFilterMode
+ */
+export let ClassFilterMode = {};
+
 /** 
  * Define las rutas de la API para gestión de clases. PREFIJO: /api/admin
  * @param {fastify.FastifyInstance} fastify  
@@ -59,16 +70,29 @@ export default async function adminClassManagerRoutes(fastify) {
                         minimum: 16,
                         maximum: 128,
                         default: 32,
+                    },
+                    order: {
+                        type: 'string',
+                        enum: ['default', 'name', 'grade'],
+                        default: 'default'
+                    },
+                    filter: {
+                        type: 'string',
+                        enum: ['name', 'grade', 'none'],
+                        default: 'none',
+                    },
+                    filterTerm: {
+                        type: 'string'
                     }
                 }
             }
         }
     }, async (request, _) => { // GET /api/admin/clases, obtener lista de clases
-        /** @type {{ page: number, pageSize: number }} */ 
-        const { page: pageNumber, pageSize } = request.query;
+        /** @type {{ page: number, pageSize: number, order: UserOrderMode, filter: UserFilterMode, filterTerm?: string }} */ 
+        const { page: pageNumber, pageSize, order, filter, filterTerm } = request.query;
 
-        const classes = await getClassesList(pageNumber, pageSize);
-        const classCount = await getClassCount();
+        const classes = await getClassesList(pageNumber, pageSize, order, filter, filterTerm);
+        const classCount = await getClassCount(filter, filterTerm);
         const totalPages = Math.ceil(classCount / pageSize);
         
         return {

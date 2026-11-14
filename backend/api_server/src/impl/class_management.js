@@ -1,5 +1,6 @@
 import { getDbPool } from "../db_pool.js";
 import { UserRole } from "../middleware/authentication.js";
+import { ClassFilterMode, ClassOrderMode } from "../routes/admin/class_management.js";
 import { getUserRole } from "./user_management.js";
 
 /**
@@ -43,19 +44,46 @@ function convertClassRow(row) {
     };
 }
 
+
+/**
+ * 
+ * @param {ClassOrderMode} order 
+ */
+function getClassOrderCriterion(order) {
+    switch(order) {
+        case "name":    return 'class_name, class_id';
+        case "grade":   return 'class_grade, class_id';
+        default:        return 'member_count, class_id';
+    }
+}
+
+/**
+ * 
+ * @param {ClassFilterMode} filter 
+ */
+function getClassFilterCondition(filter) {
+    switch(filter) {
+        case "name":    return 'LOWER(class_name) LIKE LOWER(CONCAT(\'%\', ?, \'%\'))';
+        case "grade":   return 'LOWER(class_grade) LIKE LOWER(CONCAT(\'%\', ?, \'%\'))';
+        default:        return '1';
+    }
+}
+
 /**
  * Obtiene una página de la lista de todas las clases, ordenadas por número de miembros.
  * TODO: a lo mejor añadir una opción para ordenar por otros criterios
  * @param {number} pageNumber 
  * @param {number} pageSize 
+ * @param {ClassOrderMode} order 
+ * @param {ClassFilterMode} filter 
+ * @param {string | undefined} filterTerm 
  * @returns Un _array_ de las clases correspondientes a dicha página.
  * @pre `pageNumber` y `pageSize` son números enteros.
  */
-export async function getClassesList(pageNumber, pageSize) {
-    pageNumber = Math.round(pageNumber);
-    pageSize = Math.round(pageSize);
-
+export async function getClassesList(pageNumber, pageSize, order, filter, filterTerm) {
     const offset = pageSize * (pageNumber - 1);
+    const orderCriterion = getClassOrderCriterion(order);
+    const filterCondition = getClassFilterCondition(filter);
 
     const QUERY = `SELECT 
         c.class_id,
@@ -64,21 +92,34 @@ export async function getClassesList(pageNumber, pageSize) {
         c.class_grade,
         (SELECT COUNT(member_id) FROM ma_class_members m WHERE m.class_id = c.class_id) member_count
     FROM ma_classes c
-    ORDER BY member_count
+    WHERE ${filterCondition}
+    ORDER BY ${orderCriterion}
     LIMIT ? OFFSET ?;
     `;
+    /** @type {any[]} */ const preparedValues = [pageSize, offset];
+    if(filter !== 'none') {
+        preparedValues.splice(0, 0, filterTerm !== undefined ? filterTerm : '');
+    }
     /** @type {[object[], _]} */
-    const [rows, _] = await getDbPool().query(QUERY, [pageSize, offset]);
+    const [rows, _] = await getDbPool().query(QUERY, preparedValues);
     return rows.map(convertClassRow);
 }
 
 /**
  * Devuelve el número total de clases que existen en el sistema.
+ * @param {ClassFilterMode} filter 
+ * @param {string | undefined} filterTerm 
  * @returns {Promise<number>}
  */
-export async function getClassCount() {
-    const QUERY = `SELECT COUNT(*) as count FROM ma_classes;`
-    const [rows, _] = await getDbPool().query(QUERY);
+export async function getClassCount(filter, filterTerm) {
+    const filterCondition = getClassFilterCondition(filter);
+    const QUERY = `SELECT COUNT(*) as count FROM ma_classes WHERE ${filterCondition};`
+    /** @type {Array<{count: number}>} */ let rows;
+    if(filter !== 'none') {
+        [rows] = await getDbPool().query(QUERY, [(filterTerm !== undefined ? filterTerm : '')]);
+    } else {
+        [rows] = await getDbPool().query(QUERY);
+    }
     return rows[0].count;
 }
 
