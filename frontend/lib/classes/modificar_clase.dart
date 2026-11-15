@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'api/arasaac_service.dart';
-import 'api/class_service.dart';
-import 'api/admin_service.dart';
+import '../api/arasaac_service.dart';
+import '../api/class_service.dart';
+import '../api/admin_service.dart';
 
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0);
 

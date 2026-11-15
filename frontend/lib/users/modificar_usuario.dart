@@ -1,0 +1,566 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:convert';
+import 'package:frontend/api/admin_service.dart';
+
+// Colores Sikkens
+const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
+const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
+
+class EditUserPage extends StatefulWidget {
+  final Map<String, dynamic> userData;
+
+  const EditUserPage({super.key, required this.userData});
+
+  @override
+  State<EditUserPage> createState() => _EditUserPageState();
+}
+
+class _EditUserPageState extends State<EditUserPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  late TextEditingController _nameController;
+  late TextEditingController _lastNameController;
+
+  File? _selectedImage;
+  String? _currentImagePath;
+  final ImagePicker _picker = ImagePicker();
+
+  String _selectedRole = 'Alumno';
+
+  List<TextEditingController> _allergensControllers = [];
+  List<TextEditingController> _studentsControllers = [];
+
+  @override
+  List<dynamic> _estudiantesDisponibles = [];
+  bool _isLoadingExtra = true;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final String fullName = widget.userData['username'] ?? widget.userData['name'] ?? '';
+    List<String> nameParts = fullName.trim().split(' ');
+
+    _nameController = TextEditingController(text: nameParts.isNotEmpty ? nameParts.first : '');
+    _lastNameController = TextEditingController(text: nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '');
+
+    final String apiRole = widget.userData['role'] ?? 'student';
+    if (apiRole == 'professional') _selectedRole = 'Profesional';
+    else if (apiRole == 'family-tutor') _selectedRole = 'Tutor';
+    else _selectedRole = 'Alumno';
+
+    _currentImagePath = widget.userData['imageBinary'];
+
+    List dynamicAllergens = widget.userData['dietaryRestrictions'] ?? [];
+    if (dynamicAllergens.isNotEmpty) {
+      _allergensControllers = dynamicAllergens.map((a) => TextEditingController(text: a.toString())).toList();
+    } else {
+      _allergensControllers = [TextEditingController()];
+    }
+
+    // Iniciamos vacío y llamamos a la carga de datos
+    _studentsControllers = [];
+    _cargarDatosExtra();
+  }
+
+  Future<void> _cargarDatosExtra() async {
+    final todosLosUsuarios = await AdminService().obtenerUsuarios();
+    _estudiantesDisponibles = todosLosUsuarios.where((u) => u['role'] == 'student').toList();
+
+    List dynamicStudents = widget.userData['monitoredStudentIds'] ?? [];
+    List<TextEditingController> controllers = [];
+
+    // Traducimos los IDs a nombres para mostrarlos
+    for (var id in dynamicStudents) {
+      final int studentId = id is int ? id : int.tryParse(id.toString()) ?? 0;
+      final match = _estudiantesDisponibles.firstWhere(
+              (e) => e['id'] == studentId,
+          orElse: () => null
+      );
+      if (match != null) {
+        controllers.add(TextEditingController(text: match['name'].toString()));
+      }
+    }
+
+    if (controllers.isEmpty) controllers.add(TextEditingController());
+
+    setState(() {
+      _studentsControllers = controllers;
+      _isLoadingExtra = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _lastNameController.dispose();
+    for (var controller in _allergensControllers) {
+      controller.dispose();
+    }
+    for (var controller in _studentsControllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _addAllergenField() {
+    setState(() {
+      _allergensControllers.add(TextEditingController());
+    });
+  }
+
+  void _removeAllergenField(int index) {
+    if (_allergensControllers.length > 1) {
+      setState(() {
+        _allergensControllers[index].dispose();
+        _allergensControllers.removeAt(index);
+      });
+    }
+  }
+
+  void _addStudentField() {
+    setState(() {
+      _studentsControllers.add(TextEditingController());
+    });
+  }
+
+  void _removeStudentField(int index) {
+    if (_studentsControllers.length > 1) {
+      setState(() {
+        _studentsControllers[index].dispose();
+        _studentsControllers.removeAt(index);
+      });
+    }
+  }
+
+  Future<void> _pickImage() async {
+    final XFile? pickedFile = await _picker.pickImage(source: ImageSource.gallery);
+    if (pickedFile != null) {
+      setState(() {
+        _selectedImage = File(pickedFile.path);
+      });
+    }
+  }
+
+  void _updateUser() async {
+    if (_formKey.currentState!.validate()) {
+
+      String apiRole = 'student';
+      if (_selectedRole == 'Profesional') apiRole = 'professional';
+      if (_selectedRole == 'Tutor') apiRole = 'family-tutor';
+
+      final String username = '${_nameController.text.trim()} ${_lastNameController.text.trim()}'.trim();
+
+      // Montamos el mapa con los datos nuevos
+      final Map<String, dynamic> nuevosDatos = {
+        'username': username,
+        'userRole': apiRole,
+      };
+
+      if (apiRole == 'student') {
+        nuevosDatos['dietaryRestrictions'] = _allergensControllers
+            .map((c) => c.text.trim())
+            .where((t) => t.isNotEmpty)
+            .toList();
+      }
+
+      if (apiRole == 'family-tutor' || apiRole == 'professional') {
+        List<int> studentIds = [];
+        for (var controller in _studentsControllers) {
+          final nombreIntroducido = controller.text.trim().toLowerCase();
+          if (nombreIntroducido.isNotEmpty) {
+            final match = _estudiantesDisponibles.firstWhere(
+                    (e) => (e['name'] ?? '').toString().toLowerCase() == nombreIntroducido,
+                orElse: () => null
+            );
+            if (match != null) {
+              studentIds.add(match['id']);
+            }
+          }
+        }
+        nuevosDatos['monitoredStudentIds'] = studentIds;
+      }
+
+      if (_selectedImage != null) {
+        final bytes = await _selectedImage!.readAsBytes();
+        nuevosDatos['userImgBlob'] = base64Encode(bytes);
+      }
+
+      // Guardamos la referencia para la navegación segura
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Guardando cambios...')),
+      );
+
+      final int userId = widget.userData['id'];
+
+      // Llamamos al servicio pasándole LOS DOS MAPAS (nuevos y antiguos)
+      final bool exito = await AdminService().modificarUsuario(userId, nuevosDatos, widget.userData);
+
+      if (!mounted) return;
+
+      if (exito) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Usuario modificado correctamente'), backgroundColor: Colors.green),
+        );
+        navigator.pop(true);
+      } else {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Error al modificar el usuario (Revisa la consola)'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        leading: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Image.asset(
+            'imgs/seluvis.png',
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) => const CircleAvatar(
+              backgroundColor: ICON_COLORS,
+              child: Text('Logo', style: TextStyle(color: Colors.white, fontSize: 10)),
+            ),
+          ),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.account_circle_outlined, color: Colors.black, size: 36),
+            onPressed: () {},
+          ),
+        ],
+        backgroundColor: ICON_COLORS,
+        elevation: 0,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const SizedBox(height: 10),
+                const Text(
+                  'Modificar usuario',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Campo Nombre
+                TextFormField(
+                  controller: _nameController,
+                  decoration: InputDecoration(
+                    hintText: 'Nombre',
+                    filled: true,
+                    fillColor: Colors.grey[300],
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(30),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  validator: (value) =>
+                  (value == null || value.trim().isEmpty) ? 'Por favor, mete el nombre' : null,
+                ),
+                const SizedBox(height: 12),
+
+                // Campo Apellidos
+                TextFormField(
+                  controller: _lastNameController,
+                  decoration: InputDecoration(
+                    hintText: 'Apellidos',
+                    filled: true,
+                    fillColor: Colors.grey[300],
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(30),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  validator: (value) =>
+                  (value == null || value.trim().isEmpty) ? 'Por favor, mete los apellidos' : null,
+                ),
+                const SizedBox(height: 20),
+
+                // Vista previa de la imagen
+                // Vista previa de la imagen
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 110,
+                      height: 95,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[300],
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: Colors.grey[400]!),
+                      ),
+                      child: _selectedImage != null
+                      // 1. Si acaba de seleccionar una imagen nueva de la galería, usamos File
+                          ? ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: Image.file(_selectedImage!, fit: BoxFit.cover),
+                      )
+                          : (_currentImagePath != null && _currentImagePath!.isNotEmpty)
+                      // 2. SOLUCIÓN: Si es la imagen que viene de la API, usamos base64Decode y MemoryImage
+                          ? ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: Image.memory(base64Decode(_currentImagePath!), fit: BoxFit.cover),
+                      )
+                      // 3. Si no tiene foto, mostramos el icono por defecto
+                          : const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.add_photo_alternate_outlined, size: 48, color: Colors.grey),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Column(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.drive_folder_upload_outlined, size: 34, color: Colors.black),
+                          onPressed: _pickImage,
+                        ),
+                        ElevatedButton(
+                          onPressed: _pickImage,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.grey[300],
+                            foregroundColor: Colors.black,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                          ),
+                          child: const Text('Cambiar', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Rol (No modificable)',
+                    style: TextStyle(fontSize: 14, color: Colors.black),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Text(
+                    _selectedRole,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black54, // Gris más oscuro para dar aspecto de bloqueado
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Bloque Condicional Alumno (Alérgenos)
+                if (_selectedRole == 'Alumno')
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'Alérgenos/Necesidades dietéticas',
+                          style: TextStyle(fontSize: 14, color: Colors.black),
+                        ),
+                        const SizedBox(height: 12),
+                        ...List.generate(_allergensControllers.length, (index) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8.0),
+                            child: TextFormField(
+                              controller: _allergensControllers[index],
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: Colors.grey[400],
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                  borderSide: BorderSide.none,
+                                ),
+                                suffixIcon: IconButton(
+                                  icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
+                                  onPressed: () => _removeAllergenField(index),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                        const SizedBox(height: 8),
+                        ElevatedButton.icon(
+                          onPressed: _addAllergenField,
+                          icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
+                          label: const Text(
+                            'Añadir más',
+                            style: TextStyle(color: Colors.white, fontSize: 14),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ICON_COLORS.withOpacity(0.5),
+                            minimumSize: const Size.fromHeight(42),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            elevation: 0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                // Bloque Condicional Tutor (Alumnos a cargo)
+                if (_selectedRole == 'Tutor' || _selectedRole == 'Professional')
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'Alumnos a cargo',
+                          style: TextStyle(fontSize: 14, color: Colors.black),
+                        ),
+                        const SizedBox(height: 12),
+                        ...List.generate(_studentsControllers.length, (index) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8.0),
+                            child: // Sustituye el TextFormField de los alumnos a cargo por esto:
+                            Autocomplete<String>(
+                              optionsBuilder: (TextEditingValue textEditingValue) {
+                                if (textEditingValue.text.isEmpty) return const Iterable<String>.empty();
+                                final busqueda = textEditingValue.text.toLowerCase();
+                                return _estudiantesDisponibles
+                                    .map((e) => (e['name'] ?? '').toString())
+                                    .where((nombre) => nombre.toLowerCase().contains(busqueda));
+                              },
+                              fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
+                                // Si el controlador ya tiene texto (al cargar), lo sincronizamos
+                                if (autoController.text != _studentsControllers[index].text) {
+                                  autoController.text = _studentsControllers[index].text;
+                                }
+                                autoController.addListener(() {
+                                  _studentsControllers[index].text = autoController.text;
+                                });
+
+                                return TextFormField(
+                                  controller: autoController,
+                                  focusNode: focusNode,
+                                  decoration: InputDecoration(
+                                    hintText: 'Escribe el nombre del alumno...',
+                                    filled: true,
+                                    fillColor: Colors.grey[400],
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(20),
+                                      borderSide: BorderSide.none,
+                                    ),
+                                    suffixIcon: IconButton(
+                                      icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
+                                      onPressed: () => _removeStudentField(index),
+                                    ),
+                                  ),
+                                );
+                              },
+                              onSelected: (String selection) {
+                                _studentsControllers[index].text = selection;
+                              },
+                            )
+                          );
+                        }),
+                        const SizedBox(height: 8),
+                        ElevatedButton.icon(
+                          onPressed: _addStudentField,
+                          icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
+                          label: const Text(
+                            'Añadir más',
+                            style: TextStyle(color: Colors.white, fontSize: 14),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ICON_COLORS.withOpacity(0.5),
+                            minimumSize: const Size.fromHeight(42),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            elevation: 0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                const SizedBox(height: 24),
+
+                // Botón Guardar Cambios
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ElevatedButton(
+                    onPressed: _updateUser,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.grey[300],
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                      elevation: 0,
+                    ),
+                    child: const Text('Guardar cambios', style: TextStyle(fontSize: 12)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+
+      // Botón flotante Volver a la izquierda
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.pop(context);
+        },
+        backgroundColor: ICON_COLORS,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.arrow_back),
+        label: const Text('Volver'),
+      ),
+
+      // Pie de página Copyright
+      bottomNavigationBar: Container(
+        color: Colors.grey[300],
+        padding: const EdgeInsets.all(10.0),
+        child: const Text(
+          '© Copyright Seluvis, 2026',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.black87, fontSize: 11),
+        ),
+      ),
+    );
+  }
+}

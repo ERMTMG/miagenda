@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'admin_menu.dart';
+import 'admin/admin_menu.dart';
 import 'api/auth_service.dart';
 
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
