@@ -373,17 +373,32 @@ export async function getUserById(userId) {
 
         const [dietRows] = await getDbPool().execute(`SELECT student_restriction FROM ma_student_diets WHERE student_id = ?;`, [userId]);
         userData.dietaryRestrictions = dietRows.map(r => r.student_restriction);
-
-    } else if (role === 'professional') {
-        const [profRows] = await getDbPool().execute(`SELECT managed_student_id FROM ma_professional_management WHERE prof_id = ?;`, [userId]);
-        userData.monitoredStudentIds = profRows.map(r => r.managed_student_id);
-
-    } else if (role === 'family-tutor') {
-        const [tutorRows] = await getDbPool().execute(`SELECT managed_student_id FROM ma_tutor_management WHERE tutor_id = ?;`, [userId]);
-        userData.monitoredStudentIds = tutorRows.map(r => r.managed_student_id);
+    } else if(role !== 'administrator') {
+        userData.monitoredStudentIds = getTutorManagedStudents(userId);
     }
 
     return userData;
+}
+
+/**
+ * 
+ * @param {number} tutorId 
+ * @param {'professional' | 'family-tutor' | undefined} role 
+ * @returns {Promise<number[]>}
+ */
+export async function getTutorManagedStudents(tutorId, role) {
+    if(role === undefined) {
+        role = getUserRole(tutorId);
+    }
+    if (role === 'professional') {
+        const [profRows] = await getDbPool().execute(`SELECT managed_student_id FROM ma_professional_management WHERE prof_id = ?;`, [tutorId]);
+        return profRows.map(r => r.managed_student_id);
+    } else if(role === 'family-tutor') {
+        const [tutorRows] = await getDbPool().execute(`SELECT managed_student_id FROM ma_tutor_management WHERE tutor_id = ?;`, [tutorId]);
+        return tutorRows.map(r => r.managed_student_id);
+    } else {
+        return []
+    }
 }
 
 /**
