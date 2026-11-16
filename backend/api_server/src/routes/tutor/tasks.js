@@ -10,7 +10,7 @@ import { error } from "node:console";
  * 
  * @param {fastify.FastifyInstance} fastify 
  */
-export default function tutorTaskRoutes(fastify) {
+export default async function tutorTaskRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRoleAnyOf([UserRole.PROFESSIONAL, UserRole.FAMILY_TUTOR]));
 

@@ -268,3 +268,102 @@ export async function createNewStudentTask(studentId, authorId, taskCreationData
     await makeTaskOneshot(taskId, beginDate);
     return taskId;
 }
+
+/**
+ * 
+ * @param {number} taskId 
+ */
+export async function getTaskUserInfo(taskId) {
+    const QUERY = `SELECT assigned_student_id, author_user_id FROM ma_tasks WHERE task_id = ?;`;
+    const [rows, _] = await getDbPool().query(QUERY, [taskId])
+    if(rows.length !== 1) {
+        return null;
+    }
+    /** @type {{ assigned_student_id: number, author_user_id: number }} */
+    const { assigned_student_id: studentId, author_user_id: authorId } = rows[0]
+    return { studentId, authorId };
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ */
+export async function getTaskSteps(taskId) {
+    const QUERY = `SELECT
+        s.step_name,
+        s.relative_begin_time,
+        s.relative_end_time
+    FROM ma_task_steps s
+    WHERE s.task_id = ?
+    ORDER BY s.relative_begin_time;`;
+    /** @type {[{ step_name: string, relative_begin_time: string, relative_end_time: string }[], _]} */
+    const [rows, _] = await getDbPool().query(QUERY, [taskId]);
+    return rows.map(row => {
+        return { step: row.step_name, beginTime: row.relative_begin_time, endTime: row.relative_end_time };
+    });
+}
+
+async function doesTaskStepExitBounds(taskId, beginTimeMinutes, endTimeMinutes) {
+    /** @type {string} */ const taskDuration = (await getDbPool()
+        .query(`SELECT duration FROM ma_tasks WHERE task_id = ?`, [taskId]))
+        [0][0]
+        .duration;
+    const [taskDurationHoursStr, taskDurationMinutesStr, ..._] = taskDuration.split(':');
+    const taskDurationMinutes = Number(taskDurationHoursStr) * 60 + Number(taskDurationMinutesStr);
+    return (beginTimeMinutes < 0 || beginTimeMinutes > taskDurationMinutes 
+            || endTimeMinutes < 0 || endTimeMinutes > taskDurationMinutes);
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ * @param {string} beginTime 
+ * @param {string} endTime 
+ */
+async function doesTaskStepIntersectPreexisting(taskId, beginTimeMinutes, endTimeMinutes) {
+    const otherTasks = (await getTaskSteps(taskId)).map(task => {
+        const [beginHoursStr, beginMinutesStr, ..._b] = task.beginTime.split(':');
+        const [endHoursStr, endMinutesStr, ..._e] = task.endTime.split(':');
+        const beginTimeMinutes = Number(beginHoursStr) * 60 + Number(beginMinutesStr);
+        const endTimeMinutes = Number(endHoursStr) * 60 + Number(endMinutesStr);
+        return {
+            begin: beginTimeMinutes,
+            end: endTimeMinutes
+        }
+    }); // otherTasks está ordenada con respecto a los tiempos de inicio. TODO: hacer algo con respecto a eso
+
+    const lastBeginBeforeTask = otherTasks.findLast(otherTask => (otherTask.begin <= beginTimeMinutes));
+    if(lastBeginBeforeTask !== undefined && lastBeginBeforeTask.end > beginTimeMinutes) {
+        return true;
+    }
+    const firstEndAfterTask = otherTasks.find(otherTask => (otherTask.end >= endTimeMinutes));
+    if(firstEndAfterTask !== undefined && firstEndAfterTask.begin < endTimeMinutes) {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ * @param {string} step 
+ * @param {string} beginTime 
+ * @param {string} endTime 
+ */
+export async function addTaskStep(taskId, step, beginTime, endTime) {
+    const [beginHoursStr, beginMinutesStr, ..._b] = beginTime.split(':');
+    const [endHoursStr, endMinutesStr, ..._e] = endTime.split(':');
+    const beginTimeMinutes = Number(beginHoursStr) * 60 + Number(beginMinutesStr);
+    const endTimeMinutes = Number(endHoursStr) * 60 + Number(endMinutesStr);
+    if(await doesTaskStepExitBounds(taskId, beginTimeMinutes, endTimeMinutes)) {
+        return 'invalid';
+    }
+    if(await doesTaskStepIntersectPreexisting(taskId, beginTimeMinutes, endTimeMinutes)) {
+        return 'invalid';
+    }
+
+    const QUERY = `INSERT INTO ma_task_steps (task_id, step_name, relative_begin_time, relative_end_time) VALUES (?, ?, ?, ?);`;
+    const [result, _] = await getDbPool().execute(QUERY, [taskId, step, beginTime, endTime]);
+    return (result.affectedRows > 0); // Esto debería ser siempre cierto
+}
