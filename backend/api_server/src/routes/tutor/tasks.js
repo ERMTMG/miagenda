@@ -139,9 +139,13 @@ export default function tutorTaskRoutes(fastify) {
             taskCreationData, 
             (tutorRole === UserRole.PROFESSIONAL) ? 'onschool' : 'offschool'
         );
-        if(taskId === null) {
+        if(taskId === 'schooltime') {
             return reply.code(400).send({
                 error: (tutorRole === UserRole.PROFESSIONAL) ? 'Task must be within school time' : 'Task must be outside school time'
+            });
+        } else if(taskId === 'intersect') {
+            return reply.code(400).send({
+                error: 'Task must not intersect others'
             });
         }
         return { taskId };

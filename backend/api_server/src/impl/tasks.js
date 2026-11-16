@@ -180,6 +180,62 @@ function isIntervalOutsideSchoolTime(beginDateTime, durationMinutes) {
     }
 }
 
+/**
+ * 
+ * @param {Date} beginDateTime1 
+ * @param {number} durationMinutes1 
+ * @param {Date} beginDateTime2 
+ * @param {number} durationMinutes2 
+ * @returns {boolean}
+ */
+function doIntervalsIntersect(beginDateTime1, durationMinutes1, beginDateTime2, durationMinutes2) {
+    const endDateTime1 = new Date(beginDateTime1);
+    const endDateTime2 = new Date(beginDateTime2);
+    endDateTime1.setMinutes(endDateTime1.getMinutes() + durationMinutes1);
+    endDateTime2.setMinutes(endDateTime2.getMinutes() + durationMinutes2);
+    
+    const [beginTimestamp1, endTimestamp1, beginTimestamp2, endTimestamp2] 
+        = [beginDateTime1, endDateTime1, beginDateTime2, endDateTime2].map(date => date.getTime());
+
+    if(beginTimestamp1 < beginTimestamp2) {
+        return (endTimestamp1 > beginTimestamp2)
+    } else {
+        return (endTimestamp2 > beginTimestamp1)
+    }
+}
+
+/**
+ * 
+ * @param {number} studentId 
+ * @param {Date} beginDateTime 
+ * @param {number} durationMinutes 
+ */
+async function doesTaskIntersectPreexisting(studentId, beginDateTime, durationMinutes) {
+    const QUERY = `SELECT
+        ADDTIME(CAST(o.begin_date AS DATETIME), t.begin_time) begin_timestamp,
+        t.duration
+    FROM 
+        ma_tasks t LEFT JOIN ma_oneshot_tasks o 
+        ON t.task_id = o.task_id
+    WHERE t.assigned_student_id = ?;`;
+    const [allTasks, _] = await getDbPool().query(QUERY, [studentId]);
+    for(const taskRow of allTasks) {
+        /** @type {{ begin_timestamp: Date, duration: string }} */
+        const { 
+            begin_timestamp: otherTaskBeginDateTime,
+            duration: otherTaskDurationStr
+        } = taskRow;
+        const [tmpHours, tmpMinutes, ..._] = otherTaskDurationStr.split(':');
+        const otherTaskDurationMinutes = Number(tmpHours) * 60 + Number(tmpMinutes);
+        if(doIntervalsIntersect(
+            beginDateTime, durationMinutes,
+            otherTaskBeginDateTime, otherTaskDurationMinutes
+        )) {
+            return true;
+        }
+    }
+    return false;
+}
 
 /**
  * 
@@ -187,6 +243,7 @@ function isIntervalOutsideSchoolTime(beginDateTime, durationMinutes) {
  * @param {number} authorId 
  * @param {TaskCreationData} taskCreationData 
  * @param {'offschool' | 'onschool'} timeRestriction 
+ * @returns {Promise<number | 'intersect' | 'schooltime'>}
  */
 export async function createNewStudentTask(studentId, authorId, taskCreationData, timeRestriction) {
     const {beginTime: beginDateTime, ...filteredCreationData} = taskCreationData;
@@ -194,11 +251,15 @@ export async function createNewStudentTask(studentId, authorId, taskCreationData
     
     const [hoursStr, minutesStr, ..._] = filteredCreationData.duration.split(':');
     const durationMinutes = Number(hoursStr) * 60 + Number(minutesStr);
+
     if(
         (timeRestriction === 'onschool' && !isIntervalInSchoolTime(beginDateTime, durationMinutes))
         || (timeRestriction === 'offschool' && !isIntervalOutsideSchoolTime(beginDateTime, durationMinutes))
     ) {
-        return null;
+        return 'schooltime';
+    }
+    if(await doesTaskIntersectPreexisting(studentId, beginDateTime, durationMinutes)) {
+        return 'intersect';
     }
 
     const genericTaskCreationData = { ...filteredCreationData, beginTime };
