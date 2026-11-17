@@ -16,7 +16,9 @@ class UsersMenu extends StatefulWidget {
 }
 
 class _UsersMenuState extends State<UsersMenu> {
-  //LISTA DE USUARIOS MOSTRADOS
+  final TextEditingController _searchController = TextEditingController();
+
+  // LISTA DE USUARIOS MOSTRADOS
   List<dynamic> _users = [];
 
   bool _isLoading = true;
@@ -36,6 +38,12 @@ class _UsersMenuState extends State<UsersMenu> {
   void initState() {
     super.initState();
     _cargarUsuarios(); // Se llama automáticamente al abrir el menú
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _cargarUsuarios() async {
@@ -65,292 +73,435 @@ class _UsersMenuState extends State<UsersMenu> {
         ? []
         : _users.sublist(startIndex, endIndex);
 
+    final Color pillLilacColor = ICON_COLORS.withOpacity(0.35);
+
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('Usuarios'),
+        title: const Text(
+          'Lista de usuarios',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
+        ),
+        centerTitle: true,
         backgroundColor: ICON_COLORS,
-        foregroundColor: Colors.white,
         automaticallyImplyLeading: false,
         leadingWidth: 90,
-        //Añadir imagen logo
         leading: Padding(
           padding: const EdgeInsets.only(left: 12.0, top: 6.0, bottom: 6.0),
           child: Image.asset(
             'imgs/seluvis.png',
             fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const Icon(Icons.person, color: Colors.white),
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Actualizar desde el servidor',
+            onPressed: _isLoading ? null : () {
+              setState(() => _isLoading = true);
+              _cargarUsuarios();
+            },
+            icon: const Icon(Icons.refresh, color: Colors.black),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(right: 12.0),
+            child: Icon(Icons.account_circle_outlined, color: Colors.black, size: 36),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              //BOTON ALTA USUARIO (EL ALIGN ES PARA QUE ESTE A LA IZQ)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ElevatedButton.icon(
-                  onPressed: () async {
-                    // Esperamos a que la pantalla de alta termine
-                    final resultado = await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const AddUserPage(),
+              // FILA SUPERIOR: Botón Dar alta (+), Barra de Búsqueda y Botón de Filtro
+              Row(
+                children: [
+                  // Botón Dar alta usuario (+)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () async {
+                      final resultado = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AddUserPage(),
+                        ),
+                      );
+
+                      if (resultado == true) {
+                        setState(() {
+                          _isLoading = true;
+                        });
+                        await _cargarUsuarios();
+                      }
+                    },
+                    child: Container(
+                      width: 58,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
                       ),
-                    );
-
-                    // Si recibimos 'true', significa que se guardó bien en la API
-                    if (resultado == true) {
-                      // 1. Mostramos el spinner de carga
-                      setState(() {
-                        _isLoading = true;
-                      });
-
-                      // 2. Volvemos a pedirle a la API la lista actualizada
-                      await _cargarUsuarios();
-                    }
-                  },
-                  icon: const Icon(Icons.person_add),
-                  label: const Text('Dar alta usuario'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      child: const Center(
+                        child: Icon(Icons.add_circle, color: Colors.white, size: 26),
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 10),
+
+                  // Barra de búsqueda
+                  Expanded(
+                    child: Container(
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        decoration: const InputDecoration(
+                          hintText: 'Buscar...',
+                          hintStyle: TextStyle(color: Colors.black54, fontSize: 14),
+                          prefixIcon: Icon(Icons.search, color: Colors.black87, size: 22),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(vertical: 10),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+
+                  // Botón de filtro
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () {
+                      // Espacio reservado para el filtrado en API
+                    },
+                    child: Container(
+                      width: 58,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.filter_alt_outlined, color: Colors.black87, size: 24),
+                      ),
+                    ),
+                  ),
+                ],
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
 
-              //TARJETA CON LA LISTA DE USUARIOS PAGINADA
+              // LISTA DE USUARIOS CON DISEÑO DE CÁPSULAS Y BOTONES EXTERNOS
               Expanded(
-                child: Card(
-                  elevation: 3,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator(color: ICON_COLORS))
+                    : paginatedUsers.isEmpty
+                    ? const Center(
+                  child: Text(
+                    'No hay usuarios para mostrar',
+                    style: TextStyle(color: Colors.black54),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: _isLoading
-                        ? const Center(child: CircularProgressIndicator())
-                        : Column(
+                )
+                    : ListView.separated(
+                  itemCount: paginatedUsers.length,
+                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final user = paginatedUsers[index];
+                    final int realIndex = startIndex + index;
+
+                    // 1. Determinamos si está dado de alta
+                    final bool isUsable = user['usable'] == true || user['usable'] == 1;
+
+                    // 2. Definimos colores y opacidades según su estado
+                    final Color textColor = isUsable ? Colors.black87 : Colors.grey;
+                    final double imageOpacity = isUsable ? 1.0 : 0.4;
+
+                    return Row(
                       children: [
+                        // Cápsula gris principal del usuario
                         Expanded(
-                          child: paginatedUsers.isEmpty
-                              ? const Center(
-                            child: Text(
-                              'No hay usuarios para mostrar',
-                              style: TextStyle(color: Colors.grey),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: Colors.grey[300],
+                              borderRadius: BorderRadius.circular(25),
                             ),
-                          )
-                              : ListView.separated(
-                            itemCount: paginatedUsers.length,
-                            separatorBuilder: (context, index) => const Divider(),
-                            itemBuilder: (context, index) {
-                              final user = paginatedUsers[index];
-                              // Índice real en la lista general _users para actualizar estado
-                              final int realIndex = startIndex + index;
-
-                              // 1. Determinamos si está dado de alta
-                              final bool isUsable = user['usable'] == true || user['usable'] == 1;
-
-                              // 2. Definimos colores y opacidades según su estado
-                              final Color textColor = isUsable ? Colors.black : Colors.grey;
-                              final double imageOpacity = isUsable ? 1.0 : 0.4;
-
-                              return ListTile(
-                                leading: Opacity(
+                            child: Row(
+                              children: [
+                                Opacity(
                                   opacity: imageOpacity,
                                   child: CircleAvatar(
-                                    backgroundColor: Colors.deepPurple.shade100,
+                                    radius: 18,
+                                    backgroundColor: ICON_COLORS.withOpacity(0.25),
                                     backgroundImage: (user['imageBinary'] != null &&
                                         user['imageBinary'].toString().isNotEmpty)
                                         ? MemoryImage(base64Decode(user['imageBinary']))
                                         : null,
                                     child: (user['imageBinary'] == null ||
-                                        user['imageBinary'].toString().isNotEmpty == false)
-                                        ? Icon(
+                                        user['imageBinary'].toString().isEmpty)
+                                        ? const Icon(
                                       Icons.person,
-                                      color: Colors.deepPurple.shade700,
+                                      color: Colors.black87,
+                                      size: 20,
                                     )
                                         : null,
                                   ),
                                 ),
-                                title: Text(
-                                  user['name'] ?? 'Sin nombre',
-                                  style: TextStyle(fontWeight: FontWeight.bold, color: textColor),
-                                ),
-                                subtitle: Text(
-                                  'Rol: ${_nombresRoles[user['role']] ?? user['role'] ?? 'Desconocido'}',
-                                  style: TextStyle(color: textColor),
-                                ),
-                                // MODIFICAR Y DAR DE BAJA/ALTA
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      icon: Icon(Icons.edit, color: isUsable ? Colors.blue : Colors.grey),
-                                      onPressed: isUsable
-                                          ? () async {
-                                        final navigator = Navigator.of(context);
-                                        final messenger = ScaffoldMessenger.of(context);
-
-                                        setState(() => _isLoading = true);
-
-                                        final servicio = AdminService();
-                                        final exito = await servicio.cargarUsuarioPorId(user['id']);
-
-                                        if (!mounted) return;
-
-                                        setState(() => _isLoading = false);
-
-                                        if (exito) {
-                                          final fullUserData = servicio.usuarioActual;
-
-                                          final resultado = await navigator.push(
-                                            MaterialPageRoute(
-                                              builder: (context) =>
-                                                  EditUserPage(userData: fullUserData),
-                                            ),
-                                          );
-
-                                          if (resultado == true && mounted) {
-                                            setState(() => _isLoading = true);
-                                            await _cargarUsuarios();
-                                          }
-                                        } else {
-                                          messenger.showSnackBar(
-                                            const SnackBar(
-                                                content: Text('Error al obtener los datos'),
-                                                backgroundColor: Colors.red),
-                                          );
-                                        }
-                                      }
-                                          : null,
-                                    ),
-                                    IconButton(
-                                      icon: Icon(
-                                        isUsable ? Icons.delete : Icons.add_circle,
-                                        color: isUsable ? Colors.red : Colors.green,
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        user['name'] ?? 'Sin nombre',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w500,
+                                          color: textColor,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      onPressed: () async {
-                                        final exito =
-                                        await AdminService().alternarEstadoUsuario(user['id']);
-
-                                        if (exito && mounted) {
-                                          setState(() {
-                                            _users[realIndex]['usable'] = isUsable ? 0 : 1;
-                                          });
-
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(
-                                              content: Text(isUsable
-                                                  ? 'Usuario dado de baja'
-                                                  : 'Usuario restaurado'),
-                                              backgroundColor: isUsable ? Colors.orange : Colors.green,
-                                              duration: const Duration(seconds: 1),
-                                            ),
-                                          );
-                                        } else if (mounted) {
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            const SnackBar(
-                                              content:
-                                              Text('Error al cambiar el estado del usuario'),
-                                              backgroundColor: Colors.red,
-                                            ),
-                                          );
-                                        }
-                                      },
-                                    ),
-                                  ],
+                                      Text(
+                                        'Rol: ${_nombresRoles[user['role']] ?? user['role'] ?? 'Desconocido'}',
+                                        style: TextStyle(fontSize: 12, color: textColor),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              );
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(width: 8),
+
+                        // Botón circular Editar
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[300],
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconButton(
+                            tooltip: 'Modificar usuario',
+                            icon: Icon(
+                              Icons.edit_outlined,
+                              color: isUsable ? Colors.black87 : Colors.grey,
+                              size: 22,
+                            ),
+                            onPressed: isUsable
+                                ? () async {
+                              final navigator = Navigator.of(context);
+                              final messenger = ScaffoldMessenger.of(context);
+
+                              setState(() => _isLoading = true);
+
+                              final servicio = AdminService();
+                              final exito = await servicio.cargarUsuarioPorId(user['id']);
+
+                              if (!mounted) return;
+
+                              setState(() => _isLoading = false);
+
+                              if (exito) {
+                                final fullUserData = servicio.usuarioActual;
+
+                                final resultado = await navigator.push(
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        EditUserPage(userData: fullUserData),
+                                  ),
+                                );
+
+                                if (resultado == true && mounted) {
+                                  setState(() => _isLoading = true);
+                                  await _cargarUsuarios();
+                                }
+                              } else {
+                                messenger.showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Error al obtener los datos'),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
+                            }
+                                : null,
+                          ),
+                        ),
+
+                        const SizedBox(width: 8),
+
+                        // Botón circular Dar de baja / Restaurar
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[300],
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconButton(
+                            tooltip: isUsable ? 'Dar de baja' : 'Restaurar usuario',
+                            icon: Icon(
+                              isUsable ? Icons.delete_outline : Icons.add_circle_outline,
+                              color: isUsable ? Colors.black87 : Colors.green[700],
+                              size: 22,
+                            ),
+                            onPressed: () async {
+                              final exito =
+                              await AdminService().alternarEstadoUsuario(user['id']);
+
+                              if (exito && mounted) {
+                                setState(() {
+                                  _users[realIndex]['usable'] = isUsable ? 0 : 1;
+                                });
+
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(isUsable
+                                        ? 'Usuario dado de baja'
+                                        : 'Usuario restaurado'),
+                                    backgroundColor: isUsable ? Colors.orange : Colors.green,
+                                    duration: const Duration(seconds: 1),
+                                  ),
+                                );
+                              } else if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Error al cambiar el estado del usuario'),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
                             },
                           ),
                         ),
-
-                        // CONTROLES VISUALES DE PAGINACIÓN (siempre visibles al pie de la tarjeta)
-                        const Divider(height: 1),
-                        Container(
-                          padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 12.0),
-                          decoration: BoxDecoration(
-                            color: Colors.grey[50],
-                            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              // Botón página anterior
-                              IconButton(
-                                icon: const Icon(Icons.chevron_left),
-                                color: safeCurrentPage > 1 ? ICON_COLORS : Colors.grey,
-                                onPressed: safeCurrentPage > 1
-                                    ? () {
-                                  setState(() {
-                                    _currentPage = safeCurrentPage - 1;
-                                  });
-                                }
-                                    : null,
-                              ),
-
-                              // Indicador de página actual, total y número de usuarios
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: ICON_COLORS.withOpacity(0.15),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  'Página $safeCurrentPage de $totalPages (${_users.length} usuarios)',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black87,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
-
-                              // Botón página siguiente
-                              IconButton(
-                                icon: const Icon(Icons.chevron_right),
-                                color: safeCurrentPage < totalPages ? ICON_COLORS : Colors.grey,
-                                onPressed: safeCurrentPage < totalPages
-                                    ? () {
-                                  setState(() {
-                                    _currentPage = safeCurrentPage + 1;
-                                  });
-                                }
-                                    : null,
-                              ),
-                            ],
-                          ),
-                        ),
                       ],
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
 
-              // Espacio inferior para que el botón flotante "Volver" no tape los controles de paginación
-              const SizedBox(height: 60),
+              const SizedBox(height: 12),
+
+              // CONTROLES DE PAGINACIÓN EN PÍLDORAS LILA SUAVE
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Flecha izquierda
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: safeCurrentPage > 1
+                        ? () {
+                      setState(() {
+                        _currentPage = safeCurrentPage - 1;
+                      });
+                    }
+                        : null,
+                    child: Container(
+                      width: 60,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Icon(
+                        Icons.play_arrow_outlined,
+                        textDirection: TextDirection.rtl,
+                        color: safeCurrentPage > 1 ? Colors.black87 : Colors.black26,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+
+                  // Texto central de páginas y elementos
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: pillLilacColor,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'Página $safeCurrentPage-$totalPages (${_users.length} usuarios)',
+                      style: const TextStyle(
+                        color: Colors.black87,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+
+                  // Flecha derecha
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: safeCurrentPage < totalPages
+                        ? () {
+                      setState(() {
+                        _currentPage = safeCurrentPage + 1;
+                      });
+                    }
+                        : null,
+                    child: Container(
+                      width: 60,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Icon(
+                        Icons.play_arrow_outlined,
+                        color: safeCurrentPage < totalPages ? Colors.black87 : Colors.black26,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 18),
+
+              // BOTÓN VOLVER ABAJO A LA IZQUIERDA
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ICON_COLORS,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: const Text('Volver', style: TextStyle(fontSize: 14)),
+                ),
+              ),
             ],
           ),
         ),
       ),
 
-      // Botón de Volver abajo a la izquierda
-      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.pop(context); // Vuelve al admin_menu.dart
-        },
-        backgroundColor: ICON_COLORS,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.arrow_back),
-        label: const Text('Volver'),
+      // PIE DE PÁGINA COPYRIGHT
+      bottomNavigationBar: Container(
+        color: Colors.grey[300],
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+        child: const Row(
+          children: [
+            Icon(Icons.copyright, size: 14, color: Colors.black87),
+            SizedBox(width: 8),
+            Text(
+              'Copyright Seluvis, 2026',
+              style: TextStyle(color: Colors.black87, fontSize: 11),
+            ),
+          ],
+        ),
       ),
     );
   }

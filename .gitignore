@@ -6,3 +6,11 @@ backend/api_server/.env
 # Archivo de esquema de la base de datos, lo genera automáticamente Dbmate
 backend/db/schema.sql
 backend/db/setup.sql
+frontend/lib/alta_clase.dart
+frontend/lib/class_menu.dart
+frontend/lib/alta_clase.dart
+frontend/lib/classes/alta_clase.dart
+frontend/lib/class_menu.dart
+frontend/lib/alta_clase.dart
+frontend/lib/api/admin_service.dart
+frontend/lib/api/auth_service.dart

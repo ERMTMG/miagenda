@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'accesible_login.dart';
 import 'admin/admin_menu.dart';
 import 'api/auth_service.dart';
 
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
-const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)
+const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); //lila (y7.27.43)
 const int PASSWORD_MAX_LENGTH = 8;
 
 class LoginPage extends StatefulWidget {
@@ -40,9 +41,9 @@ class _LoginPageState extends State<LoginPage> {
       // Muestra el SnackBar de información
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Entrando con ${_userController.text}...'), //[cite: 2]
-          backgroundColor: Colors.green, //[cite: 2]
-          duration: const Duration(seconds: 1), //[cite: 2]
+          content: Text('Entrando con ${_userController.text}...'),
+          backgroundColor: Colors.green,
+          duration: const Duration(seconds: 1),
         ),
       );
 
@@ -54,11 +55,11 @@ class _LoginPageState extends State<LoginPage> {
 
       // Verifica que el widget sigue montado en pantalla antes de navegar
       if (loginExitoso && mounted) {
-        // NAVIGATOR PARA IR DE LOGIN AL ADMIN_MENU[cite: 2]
+        // NAVIGATOR PARA IR DE LOGIN AL ADMIN_MENU
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => const AdminMenu(), //[cite: 2]
+            builder: (context) => const AdminMenu(),
           ),
         );
       } else if (mounted) {
@@ -73,7 +74,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  @override
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -184,29 +184,42 @@ class _LoginPageState extends State<LoginPage> {
                               }
                               if (value.length < PASSWORD_MAX_LENGTH) {
                                 return 'Mínimo $PASSWORD_MAX_LENGTH caracteres';
-
                               }
                               return null;
                             },
                           ),
                           const SizedBox(height: 24),
-                          //Icono accesibilidad
-                          const Icon(
-                            Icons.accessibility,
-                            size: 64,
-                            color: ICON_COLORS,
+
+                          // Botón con icono de accesibilidad para navegar a AccessibleLoginPage
+                          InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const AccessibleLoginPage(),
+                                ),
+                              );
+                            },
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8.0),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.accessibility,
+                                    size: 64,
+                                    color: ICON_COLORS,
+                                  ),
+                                  SizedBox(height: 8),
+                                  Text(
+                                    'Ir a login accesible',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 16),
-                          Align(
-                            alignment: Alignment.center,
-                            child:
-                            const Text(
-                                'Ir a login accesible'
-                            )
-                          ),
-                          const SizedBox(height: 16),
-
-
 
                           // LOGIN
                           ElevatedButton(

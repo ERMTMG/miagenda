@@ -1,0 +1,460 @@
+import 'package:flutter/material.dart';
+import 'admin/admin_menu.dart';
+import 'api/arasaac_service.dart';
+
+// Colores Sikkens
+const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
+const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
+
+class AccessibleLoginPasswordPage extends StatefulWidget {
+  final dynamic selectedUser;
+
+  const AccessibleLoginPasswordPage({
+    super.key,
+    this.selectedUser,
+  });
+
+  @override
+  State<AccessibleLoginPasswordPage> createState() =>
+      _AccessibleLoginPasswordPageState();
+}
+
+class _AccessibleLoginPasswordPageState
+    extends State<AccessibleLoginPasswordPage> {
+  final ArasaacService _arasaacService = ArasaacService();
+
+  // Pictogramas de cabecera y acción
+  ArasaacPictogram? _pictoEntrar;
+  ArasaacPictogram? _pictoLlave;
+  ArasaacPictogram? _pictoMeter;
+  ArasaacPictogram? _pictoContrasena;
+  ArasaacPictogram? _pictoAcabar;
+
+  // Los 11 pictogramas del teclado del wireframe
+  final List<String> _keywordsTeclado = [
+    'tortuga',
+    'pollito',
+    'caracol',
+    'cactus',
+    'hoja',
+    'girasol',
+    'barco',
+    'avión',
+    'coche',
+    'campana',
+    'guitarra',
+  ];
+
+  List<ArasaacPictogram?> _tecladoPictogramas = List.filled(11, null);
+  bool _isLoading = true;
+
+  // Contraseña de 4 pictogramas seleccionada por el usuario
+  final List<ArasaacPictogram?> _passwordSlots = List.filled(4, null);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAllPictograms();
+  }
+
+  Future<void> _loadAllPictograms() async {
+    try {
+      // Cargamos los 5 pictogramas de interfaz + los 11 del teclado en paralelo
+      final headerFutures = [
+        _arasaacService.searchPictograms('entrar'),
+        _arasaacService.searchPictograms('llave'),
+        _arasaacService.searchPictograms('meter'),
+        _arasaacService.searchPictograms('contraseña'),
+        _arasaacService.searchPictograms('acabar'),
+      ];
+
+      final keyboardFutures = _keywordsTeclado
+          .map((word) => _arasaacService.searchPictograms(word))
+          .toList();
+
+      final results = await Future.wait([...headerFutures, ...keyboardFutures]);
+
+      if (!mounted) return;
+      setState(() {
+        if (results[0].isNotEmpty) _pictoEntrar = results[0].first;
+        if (results[1].isNotEmpty) _pictoLlave = results[1].first;
+        if (results[2].isNotEmpty) _pictoMeter = results[2].first;
+        if (results[3].isNotEmpty) _pictoContrasena = results[3].first;
+        if (results[4].isNotEmpty) _pictoAcabar = results[4].first;
+
+        for (int i = 0; i < _keywordsTeclado.length; i++) {
+          final list = results[5 + i];
+          if (list.isNotEmpty) {
+            _tecladoPictogramas[i] = list.first;
+          }
+        }
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  // Añade un pictograma al primer hueco libre de los 4 cuadrados
+  void _onPictogramPressed(ArasaacPictogram? picto) {
+    if (picto == null) return;
+    final int nextEmptyIndex = _passwordSlots.indexWhere((slot) => slot == null);
+    if (nextEmptyIndex != -1) {
+      setState(() {
+        _passwordSlots[nextEmptyIndex] = picto;
+      });
+    }
+  }
+
+  // Borra el último pictograma introducido o reinicia si ya estaba vacío
+  void _clearLastOrBack() {
+    final int lastFilledIndex =
+    _passwordSlots.lastIndexWhere((slot) => slot != null);
+    if (lastFilledIndex != -1) {
+      setState(() {
+        _passwordSlots[lastFilledIndex] = null;
+      });
+    } else {
+      Navigator.pop(context);
+    }
+  }
+
+  // Valida que los 4 pictogramas estén puestos y entra al menú
+  void _submitAccessiblePassword() {
+    final bool isComplete = _passwordSlots.every((slot) => slot != null);
+    if (!isComplete) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Selecciona los 4 pictogramas de tu contraseña'),
+          backgroundColor: Colors.orange,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    final String userName =
+        widget.selectedUser?['name']?.toString() ?? 'Usuario';
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('¡Bienvenido/a, $userName!'),
+        backgroundColor: Colors.green,
+        duration: const Duration(seconds: 1),
+      ),
+    );
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const AdminMenu()),
+          (route) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: BACKGROUND_COLORS,
+      appBar: AppBar(
+        backgroundColor: ICON_COLORS,
+        foregroundColor: Colors.black,
+        automaticallyImplyLeading: false,
+        elevation: 0,
+        leadingWidth: 90,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 12.0, top: 6.0, bottom: 6.0),
+          child: Image.asset(
+            'imgs/seluvis.png',
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) =>
+            const Icon(Icons.school, color: Colors.white),
+          ),
+        ),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_pictoEntrar != null)
+              Image.network(
+                _pictoEntrar!.imageUrl,
+                width: 34,
+                height: 34,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(
+                    Icons.door_front_door_outlined,
+                    size: 30,
+                    color: Colors.black),
+              )
+            else
+              const Icon(Icons.door_front_door_outlined,
+                  size: 30, color: Colors.black),
+            const SizedBox(width: 4),
+            if (_pictoLlave != null)
+              Image.network(
+                _pictoLlave!.imageUrl,
+                width: 26,
+                height: 26,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) =>
+                const Icon(Icons.vpn_key, size: 24, color: Colors.amber),
+              )
+            else
+              const Icon(Icons.vpn_key, size: 24, color: Colors.amber),
+            const SizedBox(width: 10),
+            const Text(
+              'Iniciar sesión',
+              style: TextStyle(
+                color: Colors.black,
+                fontSize: 20,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 14.0),
+          child: Column(
+            children: [
+              // FILA SUPERIOR: Botón circular volver/borrar a la izq + Pictogramas "Meter contraseña"
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _clearLastOrBack,
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.black, width: 3.0),
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.refresh_rounded,
+                          size: 34,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Expanded(
+                    child: SizedBox(),
+                  ),
+                  Column(
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_pictoMeter != null)
+                            Image.network(
+                              _pictoMeter!.imageUrl,
+                              width: 46,
+                              height: 46,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.move_to_inbox,
+                                  size: 40,
+                                  color: Colors.black87),
+                            )
+                          else
+                            const Icon(Icons.move_to_inbox,
+                                size: 40, color: Colors.black87),
+                          const SizedBox(width: 8),
+                          if (_pictoContrasena != null)
+                            Image.network(
+                              _pictoContrasena!.imageUrl,
+                              width: 46,
+                              height: 46,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.lock_outline,
+                                  size: 40,
+                                  color: Colors.amber),
+                            )
+                          else
+                            const Icon(Icons.lock_outline,
+                                size: 40, color: Colors.amber),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Meter contraseña',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Expanded(
+                    child: SizedBox(),
+                  ),
+                  // Espacio simétrico a la derecha para centrar "Meter contraseña"
+                  const SizedBox(width: 52),
+                ],
+              ),
+
+              const SizedBox(height: 18),
+
+              // 4 CUADRADOS GRISES DE LA CONTRASEÑA SELECCIONADA
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 330),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: List.generate(4, (index) {
+                    final picto = _passwordSlots[index];
+                    return GestureDetector(
+                      onTap: picto != null
+                          ? () {
+                        setState(() {
+                          _passwordSlots[index] = null;
+                        });
+                      }
+                          : null,
+                      child: Container(
+                        width: 68,
+                        height: 62,
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.grey[400],
+                          borderRadius: BorderRadius.circular(14),
+                          border: picto != null
+                              ? Border.all(color: ICON_COLORS, width: 2.0)
+                              : null,
+                        ),
+                        child: picto != null
+                            ? Image.network(
+                          picto.imageUrl,
+                          fit: BoxFit.contain,
+                        )
+                            : const SizedBox.shrink(),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // CUADRÍCULA DE 3x4: 11 PICTOGRAMAS DE ARASAAC + BOTÓN "ACABAR"
+              Expanded(
+                child: _isLoading
+                    ? const Center(
+                    child: CircularProgressIndicator(color: ICON_COLORS))
+                    : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 340),
+                    child: GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: 12,
+                      gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        crossAxisSpacing: 18,
+                        mainAxisSpacing: 14,
+                        childAspectRatio: 1.0,
+                      ),
+                      itemBuilder: (context, index) {
+                        // Casilla 12 (índice 11): Botón blanco redondeado "Acabar"
+                        if (index == 11) {
+                          return GestureDetector(
+                            onTap: _submitAccessiblePassword,
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: Column(
+                                mainAxisAlignment:
+                                MainAxisAlignment.center,
+                                children: [
+                                  Expanded(
+                                    child: _pictoAcabar != null
+                                        ? Image.network(
+                                      _pictoAcabar!.imageUrl,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, __, ___) =>
+                                      const Icon(
+                                          Icons
+                                              .check_circle_outline,
+                                          size: 36,
+                                          color: Colors.black),
+                                    )
+                                        : const Icon(
+                                        Icons.check_circle_outline,
+                                        size: 36,
+                                        color: Colors.black),
+                                  ),
+                                  const Text(
+                                    'Acabar',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+
+                        // Casillas 0..10: Los 11 pictogramas de ARASAAC
+                        final picto = _tecladoPictogramas[index];
+                        return GestureDetector(
+                          onTap: () => _onPictogramPressed(picto),
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            color: Colors.transparent,
+                            child: picto != null
+                                ? Image.network(
+                              picto.imageUrl,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) =>
+                              const Icon(Icons.image_outlined,
+                                  size: 40,
+                                  color: Colors.black54),
+                            )
+                                : const Center(
+                              child: Icon(Icons.image_outlined,
+                                  size: 36, color: Colors.black38),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+
+      // PIE DE PÁGINA COPYRIGHT
+      bottomNavigationBar: Container(
+        color: Colors.grey[300],
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+        child: const Row(
+          children: [
+            Icon(Icons.copyright, size: 14, color: Colors.black87),
+            SizedBox(width: 8),
+            Text(
+              'Copyright Seluvis, 2026',
+              style: TextStyle(color: Colors.black87, fontSize: 11),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

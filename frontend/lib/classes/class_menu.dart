@@ -20,6 +20,8 @@ class ClassesMenu extends StatefulWidget {
 
 class _ClassesMenuState extends State<ClassesMenu> {
   final ClassService _classService = ClassService();
+  final TextEditingController _searchController = TextEditingController();
+
   List<dynamic> _classes = [];
   bool _isLoading = true;
 
@@ -33,13 +35,18 @@ class _ClassesMenuState extends State<ClassesMenu> {
     _loadClasses();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadClasses() async {
     final classesList = await ClassService().getClasses();
 
     setState(() {
       _classes = classesList;
       _isLoading = false;
-      // Si al recargar la página actual se pasa del total, volvemos a la última válida
       final int maxPages = _classes.isEmpty ? 1 : (_classes.length / _itemsPerPage).ceil();
       if (_currentPage > maxPages) {
         _currentPage = maxPages;
@@ -102,12 +109,17 @@ class _ClassesMenuState extends State<ClassesMenu> {
         ? []
         : _classes.sublist(startIndex, endIndex);
 
+    final Color pillLilacColor = ICON_COLORS.withOpacity(0.35);
+
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('Clases'),
+        title: const Text(
+          'Lista de clases',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
+        ),
+        centerTitle: true,
         backgroundColor: ICON_COLORS,
-        foregroundColor: Colors.white,
         automaticallyImplyLeading: false,
         leadingWidth: 90,
         leading: Padding(
@@ -122,198 +134,345 @@ class _ClassesMenuState extends State<ClassesMenu> {
           IconButton(
             tooltip: 'Actualizar desde el servidor',
             onPressed: _isLoading ? null : _loadClasses,
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh, color: Colors.black),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(right: 12.0),
+            child: Icon(Icons.account_circle_outlined, color: Colors.black, size: 36),
           ),
         ],
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ElevatedButton.icon(
-                  onPressed: () async {
-                    final resultado = await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const AddClassPage(),
+              // FILA SUPERIOR: Botón Añadir (+), Barra de Búsqueda y Botón de Filtro
+              Row(
+                children: [
+                  // Botón Añadir clase (+)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () async {
+                      final resultado = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AddClassPage(),
+                        ),
+                      );
+
+                      if (resultado == true) {
+                        setState(() {
+                          _isLoading = true;
+                        });
+                        await _loadClasses();
+                      }
+                    },
+                    child: Container(
+                      width: 58,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
                       ),
-                    );
-
-                    if (resultado == true) {
-                      setState(() {
-                        _isLoading = true;
-                      });
-                      await _loadClasses();
-                    }
-                  },
-                  icon: const Icon(Icons.add_location_alt_outlined),
-                  label: const Text('Añadir clase'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      child: const Center(
+                        child: Icon(Icons.add_circle, color: Colors.white, size: 26),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 10),
+
+                  // Barra de búsqueda
+                  Expanded(
+                    child: Container(
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        decoration: const InputDecoration(
+                          hintText: 'Buscar...',
+                          hintStyle: TextStyle(color: Colors.black54, fontSize: 14),
+                          prefixIcon: Icon(Icons.search, color: Colors.black87, size: 22),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(vertical: 10),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+
+                  // Botón de filtro
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () {
+                      // Espacio reservado para el filtrado en API
+                    },
+                    child: Container(
+                      width: 58,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.filter_alt_outlined, color: Colors.black87, size: 24),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
+
+              const SizedBox(height: 20),
+
+              // LISTA DE CLASES CON DISEÑO DE CÁPSULAS Y BOTONES EXTERNOS
               Expanded(
-                child: Card(
-                  elevation: 3,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: _isLoading
-                        ? const Center(child: CircularProgressIndicator())
-                        : Column(
-                      children: [
-                        Expanded(
-                          child: _classes.isEmpty
-                              ? const Center(
-                            child: Text(
-                              'Todavía no hay clases. Pulsa «Añadir clase» para crear la primera.',
-                              textAlign: TextAlign.center,
-                            ),
-                          )
-                              : RefreshIndicator(
-                            onRefresh: _loadClasses,
-                            child: ListView.separated(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              itemCount: paginatedClasses.length,
-                              separatorBuilder: (_, __) => const Divider(),
-                              itemBuilder: (context, index) {
-                                final singleClass = paginatedClasses[index];
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator(color: ICON_COLORS))
+                    : _classes.isEmpty
+                    ? const Center(
+                  child: Text(
+                    'Todavía no hay clases. Pulsa «+» para crear la primera.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.black54),
+                  ),
+                )
+                    : RefreshIndicator(
+                  onRefresh: _loadClasses,
+                  child: ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: paginatedClasses.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final singleClass = paginatedClasses[index];
 
-                                final int classId = singleClass['id'];
-                                final String className = singleClass['className']?.toString() ?? 'Sin nombre';
-                                final String? pictogramId = singleClass['pictogramId']?.toString();
-                                final String members = singleClass['memberCount']?.toString() ?? '0';
-                                final String grade = singleClass['classGrade']?.toString() ?? 'No asignado';
+                      final int classId = singleClass['id'];
+                      final String className = singleClass['className']?.toString() ?? 'Sin nombre';
+                      final String? pictogramId = singleClass['pictogramId']?.toString();
+                      final String members = singleClass['memberCount']?.toString() ?? '0';
+                      final String grade = singleClass['classGrade']?.toString() ?? 'No asignado';
 
-                                return ListTile(
-                                  leading: (pictogramId != null && pictogramId.isNotEmpty)
-                                      ? ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Image.network(
-                                      'https://static.arasaac.org/pictograms/$pictogramId/${pictogramId}_300.png',
-                                      width: 50,
-                                      height: 50,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(Icons.broken_image, size: 40, color: Colors.grey),
+                      return Row(
+                        children: [
+                          // Cápsula gris principal de la clase
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: Colors.grey[300],
+                                borderRadius: BorderRadius.circular(25),
+                              ),
+                              child: Row(
+                                children: [
+                                  if (pictogramId != null && pictogramId.isNotEmpty) ...[
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Image.network(
+                                        'https://static.arasaac.org/pictograms/$pictogramId/${pictogramId}_300.png',
+                                        width: 36,
+                                        height: 36,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stackTrace) =>
+                                        const Icon(Icons.broken_image, size: 30, color: Colors.grey),
+                                      ),
                                     ),
-                                  )
-                                      : const Icon(Icons.school, size: 40, color: Colors.grey),
-                                  title: Text(
-                                    className,
-                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                    const SizedBox(width: 12),
+                                  ],
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          className,
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w500,
+                                            color: Colors.black87,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        Text(
+                                          'Curso: $grade • Miembros: $members',
+                                          style: const TextStyle(fontSize: 12, color: Colors.black54),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                  subtitle: Text('Curso: $grade • Miembros: $members'),
-                                  trailing: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      IconButton(
-                                        tooltip: 'Modificar clase',
-                                        icon: const Icon(Icons.edit, color: Colors.blue),
-                                        onPressed: () async {
-                                          final resultado = await Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (context) => EditClassPage(classData: singleClass),
-                                            ),
-                                          );
+                                ],
+                              ),
+                            ),
+                          ),
 
-                                          if (resultado == true) {
-                                            setState(() => _isLoading = true);
-                                            await _loadClasses();
-                                          }
-                                        },
-                                      ),
-                                      IconButton(
-                                        tooltip: 'Eliminar clase',
-                                        icon: const Icon(Icons.delete, color: Colors.red),
-                                        onPressed: () => _confirmarEliminacion(classId),
-                                      ),
-                                    ],
+                          const SizedBox(width: 8),
+
+                          // Botón circular Editar
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[300],
+                              shape: BoxShape.circle,
+                            ),
+                            child: IconButton(
+                              tooltip: 'Modificar clase',
+                              icon: const Icon(Icons.edit_outlined, color: Colors.black87, size: 22),
+                              onPressed: () async {
+                                final resultado = await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => EditClassPage(classData: singleClass),
                                   ),
                                 );
+
+                                if (resultado == true) {
+                                  setState(() => _isLoading = true);
+                                  await _loadClasses();
+                                }
                               },
                             ),
                           ),
-                        ),
 
-                        // CONTROLES VISUALES DE PAGINACIÓN (siempre visibles al pie de la tarjeta)
-                        const Divider(height: 1),
-                        Container(
-                          padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 12.0),
-                          decoration: BoxDecoration(
-                            color: Colors.grey[50],
-                            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+                          const SizedBox(width: 8),
+
+                          // Botón circular Eliminar
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[300],
+                              shape: BoxShape.circle,
+                            ),
+                            child: IconButton(
+                              tooltip: 'Eliminar clase',
+                              icon: const Icon(Icons.delete_outline, color: Colors.black87, size: 22),
+                              onPressed: () => _confirmarEliminacion(classId),
+                            ),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.chevron_left),
-                                color: safeCurrentPage > 1 ? ICON_COLORS : Colors.grey,
-                                onPressed: safeCurrentPage > 1
-                                    ? () {
-                                  setState(() {
-                                    _currentPage = safeCurrentPage - 1;
-                                  });
-                                }
-                                    : null,
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: ICON_COLORS.withOpacity(0.15),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  'Página $safeCurrentPage de $totalPages (${_classes.length} clases)',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black87,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.chevron_right),
-                                color: safeCurrentPage < totalPages ? ICON_COLORS : Colors.grey,
-                                onPressed: safeCurrentPage < totalPages
-                                    ? () {
-                                  setState(() {
-                                    _currentPage = safeCurrentPage + 1;
-                                  });
-                                }
-                                    : null,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
 
-              // Espacio inferior para que el botón flotante "Volver" no tape la barra
-              const SizedBox(height: 60),
+              const SizedBox(height: 12),
+
+              // CONTROLES DE PAGINACIÓN EN PÍLDORAS LILA SUAVE
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Flecha izquierda
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: safeCurrentPage > 1
+                        ? () {
+                      setState(() {
+                        _currentPage = safeCurrentPage - 1;
+                      });
+                    }
+                        : null,
+                    child: Container(
+                      width: 60,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Icon(
+                        Icons.play_arrow_outlined,
+                        textDirection: TextDirection.rtl,
+                        color: safeCurrentPage > 1 ? Colors.black87 : Colors.black26,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+
+                  // Texto central de páginas y elementos
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: pillLilacColor,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'Página $safeCurrentPage-$totalPages (${_classes.length} elements)',
+                      style: const TextStyle(
+                        color: Colors.black87,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+
+                  // Flecha derecha
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: safeCurrentPage < totalPages
+                        ? () {
+                      setState(() {
+                        _currentPage = safeCurrentPage + 1;
+                      });
+                    }
+                        : null,
+                    child: Container(
+                      width: 60,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Icon(
+                        Icons.play_arrow_outlined,
+                        color: safeCurrentPage < totalPages ? Colors.black87 : Colors.black26,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 18),
+
+              // BOTÓN VOLVER ABAJO A LA IZQUIERDA
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ICON_COLORS,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: const Text('Volver', style: TextStyle(fontSize: 14)),
+                ),
+              ),
             ],
           ),
         ),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.pop(context),
-        backgroundColor: ICON_COLORS,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.arrow_back),
-        label: const Text('Volver'),
+
+      // PIE DE PÁGINA COPYRIGHT
+      bottomNavigationBar: Container(
+        color: Colors.grey[300],
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+        child: const Row(
+          children: [
+            Icon(Icons.copyright, size: 14, color: Colors.black87),
+            SizedBox(width: 8),
+            Text(
+              'Copyright Seluvis, 2026',
+              style: TextStyle(color: Colors.black87, fontSize: 11),
+            ),
+          ],
+        ),
       ),
     );
   }

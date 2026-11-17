@@ -1,27 +1,25 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:flutter/services.dart';
+import '../api/arasaac_service.dart';
+import 'select_pictogram.dart';
+import 'fav_pictograms.dart';
+import 'recent_pictograms.dart';
 
 // Colores Sikkens
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
 const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
 
-// Auxiliar para representar cada paso dentro de un plan
+// Auxiliar para representar cada paso (soporta pictograma ARASAAC o imagen subida)
 class TaskStepItem {
   TextEditingController textController;
-  File? imageFile;
+  ArasaacPictogram? pictogram;
+  Uint8List? customImageBytes;
 
-  TaskStepItem({required this.textController, this.imageFile});
-}
-
-// Auxiliar para representar un Plan Alternativo con su título y sus propios pasos
-class AlternativePlanItem {
-  TextEditingController titleController;
-  List<TaskStepItem> steps;
-
-  AlternativePlanItem({
-    required this.titleController,
-    required this.steps,
+  TaskStepItem({
+    required this.textController,
+    this.pictogram,
+    this.customImageBytes,
   });
 }
 
@@ -37,50 +35,87 @@ class _AddTaskPageState extends State<AddTaskPage> {
 
   // Controladores principales
   final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _typeController = TextEditingController();
+  final TextEditingController _durationController = TextEditingController();
 
-  // Fechas de inicio y fin
-  DateTime? _startDate;
-  DateTime? _endDate;
-
-  // Pictograma principal
-  File? _mainPictogram;
-  final ImagePicker _picker = ImagePicker();
-
-  // Listas dinámicas: "Pasos a seguir" principales
-  final List<TaskStepItem> _steps = [
-    TaskStepItem(textController: TextEditingController())
+  // Selector de tipo de tarea
+  String _selectedType = 'Tarea común';
+  final List<String> _taskTypes = [
+    'Tarea común',
+    'Tarea de reprografía',
+    'Tarea de comedor',
   ];
 
-  // Lista de "Planes alternativos" (cada plan tiene sus propios pasos)
-  final List<AlternativePlanItem> _alternativePlans = [
-    AlternativePlanItem(
-      titleController: TextEditingController(),
-      steps: [TaskStepItem(textController: TextEditingController())],
-    )
+  // Fecha y hora de inicio
+  DateTime? _startDateTime;
+
+  // Pictograma principal (ARASAAC o imagen local)
+  ArasaacPictogram? _mainPictogram;
+  Uint8List? _mainCustomImageBytes;
+
+  // Listas dinámicas: "Pasos a seguir"
+  final List<TaskStepItem> _steps = [
+    TaskStepItem(textController: TextEditingController()),
+  ];
+
+  // Listas dinámicas: "Planes alternativos"
+  final List<TaskStepItem> _alternativeSteps = [
+    TaskStepItem(textController: TextEditingController()),
   ];
 
   @override
   void dispose() {
     _nameController.dispose();
-    _typeController.dispose();
+    _durationController.dispose();
     for (var step in _steps) {
       step.textController.dispose();
     }
-    for (var plan in _alternativePlans) {
-      plan.titleController.dispose();
-      for (var step in plan.steps) {
-        step.textController.dispose();
-      }
+    for (var step in _alternativeSteps) {
+      step.textController.dispose();
     }
     super.dispose();
   }
 
-  // Selección de fechas
-  Future<void> _selectDate(BuildContext context, bool isStartDate) async {
-    final DateTime? picked = await showDatePicker(
+  // Aplica el pictograma o imagen devuelto por cualquiera de las 3 pantallas
+  void _aplicarPictogramaSeleccionado(dynamic resultado, {TaskStepItem? targetStep}) {
+    if (resultado == null || !mounted) return;
+
+    setState(() {
+      if (targetStep != null) {
+        if (resultado is ArasaacPictogram) {
+          targetStep.pictogram = resultado;
+          targetStep.customImageBytes = null;
+        } else if (resultado is Uint8List) {
+          targetStep.customImageBytes = resultado;
+          targetStep.pictogram = null;
+        }
+      } else {
+        if (resultado is ArasaacPictogram) {
+          _mainPictogram = resultado;
+          _mainCustomImageBytes = null;
+        } else if (resultado is Uint8List) {
+          _mainCustomImageBytes = resultado;
+          _mainPictogram = null;
+        }
+      }
+    });
+  }
+
+  // Navega a la pantalla correspondiente (Selección, Favoritos o Recientes)
+  Future<void> _navegarAPictogramas(Widget destino, {TaskStepItem? targetStep}) async {
+    final resultado = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => destino),
+    );
+    _aplicarPictogramaSeleccionado(resultado, targetStep: targetStep);
+  }
+
+  // Selección encadenada de Fecha y Hora de inicio
+  Future<void> _selectStartDateTime(BuildContext context) async {
+    final DateTime initial = _startDateTime ?? DateTime.now();
+
+    final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
+      initialDate: initial,
       firstDate: DateTime(2020),
       lastDate: DateTime(2030),
       builder: (context, child) {
@@ -95,241 +130,63 @@ class _AddTaskPageState extends State<AddTaskPage> {
       },
     );
 
-    if (picked != null) {
-      setState(() {
-        if (isStartDate) {
-          _startDate = picked;
-        } else {
-          _endDate = picked;
-        }
-      });
-    }
-  }
+    if (pickedDate == null || !mounted) return;
 
-  // Panel lateral desplegable para selección de pictogramas
-  void _showPictogramSlideSheet({TaskStepItem? targetStep}) {
-    showGeneralDialog(
+    final TimeOfDay? pickedTime = await showTimePicker(
       context: context,
-      barrierDismissible: true,
-      barrierLabel: 'PictogramSheet',
-      barrierColor: Colors.black45,
-      transitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (context, anim1, anim2) {
-        return Align(
-          alignment: Alignment.centerRight,
-          child: Material(
-            color: Colors.transparent,
-            child: Container(
-              width: MediaQuery.of(context).size.width * 0.82,
-              height: MediaQuery.of(context).size.height,
-              color: const Color(0xFFEFEBE8),
-              child: SafeArea(
-                child: Row(
-                  children: [
-                    // Barra lateral izquierda lila
-                    Container(
-                      width: 60,
-                      margin: const EdgeInsets.symmetric(vertical: 20),
-                      decoration: BoxDecoration(
-                        color: ICON_COLORS.withOpacity(0.35),
-                        borderRadius: const BorderRadius.only(
-                          topRight: Radius.circular(20),
-                          bottomRight: Radius.circular(20),
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 30),
-                          IconButton(
-                            icon: const Icon(Icons.star_border, size: 30, color: Colors.black87),
-                            onPressed: () {},
-                          ),
-                          const SizedBox(height: 25),
-                          IconButton(
-                            icon: const Icon(Icons.add, size: 32, color: Colors.black87),
-                            onPressed: () async {
-                              final XFile? picked = await _picker.pickImage(source: ImageSource.gallery);
-                              if (picked != null) {
-                                setState(() {
-                                  if (targetStep != null) {
-                                    targetStep.imageFile = File(picked.path);
-                                  } else {
-                                    _mainPictogram = File(picked.path);
-                                  }
-                                });
-                                Navigator.pop(context);
-                              }
-                            },
-                          ),
-                          const SizedBox(height: 25),
-                          IconButton(
-                            icon: const Icon(Icons.history, size: 30, color: Colors.black87),
-                            onPressed: () {},
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Contenido principal de selección
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-                        child: Column(
-                          children: [
-                            Align(
-                              alignment: Alignment.topRight,
-                              child: IconButton(
-                                icon: const Icon(Icons.close, size: 28, color: Colors.black),
-                                onPressed: () => Navigator.pop(context),
-                              ),
-                            ),
-                            const Text(
-                              'Seleccionar pictograma',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.black87,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            TextFormField(
-                              decoration: InputDecoration(
-                                hintText: 'Buscar pictograma...',
-                                prefixIcon: const Icon(Icons.search, color: Colors.black54),
-                                filled: true,
-                                fillColor: Colors.grey[350],
-                                contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(25),
-                                  borderSide: BorderSide.none,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            Expanded(
-                              child: GridView.builder(
-                                itemCount: 9,
-                                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 3,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  childAspectRatio: 1.0,
-                                ),
-                                itemBuilder: (context, index) {
-                                  return GestureDetector(
-                                    onTap: () {
-                                      Navigator.pop(context);
-                                    },
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: Colors.grey[400],
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      child: const Icon(Icons.image_outlined, color: Colors.white, size: 32),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12.0),
-                              child: ElevatedButton(
-                                onPressed: () {},
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: ICON_COLORS,
-                                  foregroundColor: Colors.white,
-                                  minimumSize: const Size.fromHeight(42),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  elevation: 0,
-                                ),
-                                child: const Text(
-                                  'Añadir pictograma de ARASAAC',
-                                  style: TextStyle(fontSize: 12),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+      initialTime: TimeOfDay.fromDateTime(initial),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: ICON_COLORS,
             ),
           ),
-        );
-      },
-      transitionBuilder: (context, anim1, anim2, child) {
-        return SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(1, 0),
-            end: Offset.zero,
-          ).animate(anim1),
-          child: child,
+          child: child!,
         );
       },
     );
-  }
 
-  // Métodos para gestionar Planes Alternativos y sus pasos internos
-  void _addAlternativePlan() {
+    if (!mounted) return;
+
+    final TimeOfDay finalTime = pickedTime ?? TimeOfDay.fromDateTime(initial);
+
     setState(() {
-      _alternativePlans.add(
-        AlternativePlanItem(
-          titleController: TextEditingController(),
-          steps: [TaskStepItem(textController: TextEditingController())],
-        ),
+      _startDateTime = DateTime(
+        pickedDate.year,
+        pickedDate.month,
+        pickedDate.day,
+        finalTime.hour,
+        finalTime.minute,
       );
     });
   }
 
-  void _removeAlternativePlan(int planIndex) {
-    if (_alternativePlans.length > 1) {
-      setState(() {
-        _alternativePlans[planIndex].titleController.dispose();
-        for (var s in _alternativePlans[planIndex].steps) {
-          s.textController.dispose();
-        }
-        _alternativePlans.removeAt(planIndex);
-      });
-    }
-  }
-
-  void _addStepToPlan(AlternativePlanItem plan) {
-    setState(() {
-      plan.steps.add(TaskStepItem(textController: TextEditingController()));
-    });
-  }
-
-  void _removeStepFromPlan(AlternativePlanItem plan, int stepIndex) {
-    if (plan.steps.length > 1) {
-      setState(() {
-        plan.steps[stepIndex].textController.dispose();
-        plan.steps.removeAt(stepIndex);
-      });
-    }
+  String _formatDateTime(DateTime dt) {
+    final String day = dt.day.toString().padLeft(2, '0');
+    final String month = dt.month.toString().padLeft(2, '0');
+    final String hour = dt.hour.toString().padLeft(2, '0');
+    final String minute = dt.minute.toString().padLeft(2, '0');
+    return '$day/$month/${dt.year} $hour:$minute';
   }
 
   void _saveTask() {
     if (_formKey.currentState!.validate()) {
+      final int? durationMinutes = int.tryParse(_durationController.text.trim());
+
       final newTask = {
         'name': _nameController.text.trim(),
-        'type': _typeController.text.trim(),
-        'startDate': _startDate?.toIso8601String(),
-        'endDate': _endDate?.toIso8601String(),
-        'mainPictogram': _mainPictogram?.path,
+        'type': _selectedType,
+        'startDateTime': _startDateTime?.toIso8601String(),
+        'durationMinutes': durationMinutes,
+        'mainPictogramId': _mainPictogram?.id,
         'steps': _steps.map((s) => {
           'text': s.textController.text.trim(),
-          'image': s.imageFile?.path,
+          'pictogramId': s.pictogram?.id,
         }).toList(),
-        'alternativePlans': _alternativePlans.map((p) => {
-          'title': p.titleController.text.trim(),
-          'steps': p.steps.map((s) => {
-            'text': s.textController.text.trim(),
-            'image': s.imageFile?.path,
-          }).toList(),
+        'alternativePlans': _alternativeSteps.map((s) => {
+          'text': s.textController.text.trim(),
+          'pictogramId': s.pictogram?.id,
         }).toList(),
       };
 
@@ -349,8 +206,9 @@ class _AddTaskPageState extends State<AddTaskPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
+        leadingWidth: 90,
         leading: Padding(
-          padding: const EdgeInsets.all(8.0),
+          padding: const EdgeInsets.only(left: 12.0, top: 6.0, bottom: 6.0),
           child: Image.asset(
             'imgs/seluvis.png',
             fit: BoxFit.contain,
@@ -359,6 +217,15 @@ class _AddTaskPageState extends State<AddTaskPage> {
               child: Text('Logo', style: TextStyle(color: Colors.white, fontSize: 10)),
             ),
           ),
+        ),
+        title: const Text(
+          'Estamos viendo el menú de crear nueva tarea',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+          ),
+          maxLines: 2,
         ),
         actions: [
           IconButton(
@@ -377,16 +244,16 @@ class _AddTaskPageState extends State<AddTaskPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 const Text(
                   'Crear nueva tarea',
                   style: TextStyle(
                     fontSize: 24,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Colors.black,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
 
                 // Campo Nombre
                 TextFormField(
@@ -402,122 +269,186 @@ class _AddTaskPageState extends State<AddTaskPage> {
                     ),
                   ),
                   validator: (value) =>
-                  (value == null || value.trim().isEmpty) ? 'Por favor, mete el nombre' : null,
+                  (value == null || value.trim().isEmpty) ? 'Por favor, introduce el nombre' : null,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
 
-                // Campo Tipo
-                TextFormField(
-                  controller: _typeController,
-                  decoration: InputDecoration(
-                    hintText: 'Tipo',
-                    filled: true,
-                    fillColor: Colors.grey[300],
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(30),
-                      borderSide: BorderSide.none,
-                    ),
+                // Selector de Tipo (3 píldoras dentro del contenedor gris)
+                Container(
+                  padding: const EdgeInsets.all(8.0),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(35),
+                  ),
+                  child: Row(
+                    children: _taskTypes.map((type) {
+                      final bool isSelected = _selectedType == type;
+                      return Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3.0),
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _selectedType = type;
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? ICON_COLORS.withOpacity(0.55)
+                                    : ICON_COLORS.withOpacity(0.28),
+                                borderRadius: BorderRadius.circular(25),
+                                border: isSelected
+                                    ? Border.all(color: ICON_COLORS, width: 1.5)
+                                    : null,
+                              ),
+                              child: Text(
+                                type,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ),
                 const SizedBox(height: 16),
 
-                // Selectores de Fechas Inicio y Fin
+                // Selectores de Fecha y Hora de Inicio + Duración (con iconos fuera a la derecha)
                 Row(
                   children: [
+                    // Fecha y hora de inicio
                     Expanded(
+                      flex: 3,
                       child: InkWell(
-                        onTap: () => _selectDate(context, true),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.grey[300],
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                _startDate != null
-                                    ? '${_startDate!.day}/${_startDate!.month}/${_startDate!.year}'
-                                    : 'Inicio',
-                                style: const TextStyle(color: Colors.black87),
-                              ),
-                              const Icon(Icons.calendar_today_outlined, size: 20, color: Colors.black54),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () => _selectDate(context, false),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.grey[300],
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                _endDate != null
-                                    ? '${_endDate!.day}/${_endDate!.month}/${_endDate!.year}'
-                                    : 'Fin',
-                                style: const TextStyle(color: Colors.black87),
-                              ),
-                              const Icon(Icons.calendar_today_outlined, size: 20, color: Colors.black54),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // Recuadro Seleccionar Pictograma Principal
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    GestureDetector(
-                      onTap: () => _showPictogramSlideSheet(),
-                      child: Container(
-                        width: 110,
-                        height: 95,
-                        decoration: BoxDecoration(
-                          color: Colors.grey[300],
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.grey[400]!),
-                        ),
-                        child: _mainPictogram != null
-                            ? ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: Image.file(_mainPictogram!, fit: BoxFit.cover),
-                        )
-                            : const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        borderRadius: BorderRadius.circular(30),
+                        onTap: () => _selectStartDateTime(context),
+                        child: Row(
                           children: [
-                            Icon(Icons.add_photo_alternate_outlined, size: 48, color: Colors.black87),
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey[300],
+                                  borderRadius: BorderRadius.circular(30),
+                                ),
+                                child: Text(
+                                  _startDateTime != null
+                                      ? _formatDateTime(_startDateTime!)
+                                      : 'Fecha y hora inicio',
+                                  style: TextStyle(
+                                    color: _startDateTime != null ? Colors.black87 : Colors.black54,
+                                    fontSize: 13,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.calendar_today_outlined, size: 22, color: Colors.black87),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 12),
+
+                    // Duración (en minutos)
+                    Expanded(
+                      flex: 2,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.grey[300],
+                                borderRadius: BorderRadius.circular(30),
+                              ),
+                              child: TextFormField(
+                                controller: _durationController,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                style: const TextStyle(color: Colors.black87, fontSize: 13),
+                                decoration: const InputDecoration(
+                                  hintText: 'Duración (min)',
+                                  hintStyle: TextStyle(color: Colors.black54, fontSize: 13),
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Icon(Icons.timer_outlined, size: 22, color: Colors.black87),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+
+                // Recuadro Pictograma + 3 botones conectados con Navigator
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // Cuadrado gris para vista previa del pictograma
                     GestureDetector(
-                      onTap: () => _showPictogramSlideSheet(),
-                      child: const Text(
-                        'Seleccionar pictograma',
-                        style: TextStyle(fontSize: 13, color: Colors.black87),
+                      onTap: () => _navegarAPictogramas(const SelectPictogramPage()),
+                      child: Container(
+                        width: 115,
+                        height: 115,
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.grey[300],
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: _mainPictogram != null
+                            ? Image.network(_mainPictogram!.imageUrl, fit: BoxFit.contain)
+                            : _mainCustomImageBytes != null
+                            ? ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.memory(_mainCustomImageBytes!, fit: BoxFit.cover),
+                        )
+                            : const SizedBox.shrink(),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+
+                    // 3 píldoras apiladas conectadas cada una a su pantalla
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildPictogramOptionButton(
+                            'Seleccionar pictograma',
+                            onTap: () => _navegarAPictogramas(const SelectPictogramPage()),
+                          ),
+                          const SizedBox(height: 8),
+                          _buildPictogramOptionButton(
+                            'Pictogramas favoritos',
+                            onTap: () => _navegarAPictogramas(const FavPictogramsPage()),
+                          ),
+                          const SizedBox(height: 8),
+                          _buildPictogramOptionButton(
+                            'Pictogramas recientes',
+                            onTap: () => _navegarAPictogramas(const RecentPictogramsPage()),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 24),
 
-                // BLOQUE 1: Pasos a seguir (Principales)
+                // BLOQUE 1: Pasos a seguir
                 _buildStepSection(
                   title: 'Pasos a seguir',
                   items: _steps,
@@ -537,25 +468,43 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // BLOQUE 2: Planes alternativos con sus propios pasos integrados
-                _buildAlternativePlansSection(),
-                const SizedBox(height: 24),
+                // BLOQUE 2: Planes alternativos
+                _buildStepSection(
+                  title: 'Planes alternativos',
+                  items: _alternativeSteps,
+                  onAdd: () {
+                    setState(() {
+                      _alternativeSteps.add(TaskStepItem(textController: TextEditingController()));
+                    });
+                  },
+                  onRemove: (index) {
+                    if (_alternativeSteps.length > 1) {
+                      setState(() {
+                        _alternativeSteps[index].textController.dispose();
+                        _alternativeSteps.removeAt(index);
+                      });
+                    }
+                  },
+                ),
+                const SizedBox(height: 26),
 
-                // Botón Terminado
-                Align(
-                  alignment: Alignment.centerRight,
+                // Botón Terminado centrado
+                Center(
                   child: ElevatedButton(
                     onPressed: _saveTask,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.grey[300],
-                      foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      foregroundColor: Colors.black87,
+                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                       elevation: 0,
                     ),
-                    child: const Text('Terminado', style: TextStyle(fontSize: 12)),
+                    child: const Text('Terminado', style: TextStyle(fontSize: 13)),
                   ),
                 ),
+
+                // Espacio extra inferior para el botón flotante Volver
+                const SizedBox(height: 56),
               ],
             ),
           ),
@@ -577,232 +526,166 @@ class _AddTaskPageState extends State<AddTaskPage> {
       // Pie de página Copyright
       bottomNavigationBar: Container(
         color: Colors.grey[300],
-        padding: const EdgeInsets.all(10.0),
-        child: const Text(
-          '© Copyright Seluvis, 2026',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.black87, fontSize: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+        child: const Row(
+          children: [
+            Icon(Icons.copyright, size: 14, color: Colors.black87),
+            SizedBox(width: 8),
+            Text(
+              'Copyright Seluvis, 2026',
+              style: TextStyle(color: Colors.black87, fontSize: 11),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  // Render de la sección general de Pasos Principales
+  // Botón en forma de píldora para las opciones de pictograma
+  Widget _buildPictogramOptionButton(String label, {required VoidCallback onTap}) {
+    return ElevatedButton(
+      onPressed: onTap,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.grey[300],
+        foregroundColor: Colors.black87,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        minimumSize: const Size(0, 32),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
+
+  // Render de las secciones "Pasos a seguir" y "Planes alternativos"
   Widget _buildStepSection({
     required String title,
     required List<TaskStepItem> items,
     required VoidCallback onAdd,
     required Function(int) onRemove,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.grey[300],
-        borderRadius: BorderRadius.circular(25),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4.0, bottom: 6.0),
+          child: Text(
             title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Colors.black87),
           ),
-          const SizedBox(height: 12),
-          ...List.generate(items.length, (index) {
-            final item = items[index];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8.0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: item.textController,
-                      decoration: InputDecoration(
-                        hintText: '${index + 1}. Escribir paso...',
-                        filled: true,
-                        fillColor: Colors.grey[400],
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          borderSide: BorderSide.none,
-                        ),
-                        prefixIcon: IconButton(
-                          icon: Icon(
-                            item.imageFile != null ? Icons.image : Icons.add_photo_alternate_outlined,
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.grey[300],
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Column(
+            children: [
+              ...List.generate(items.length, (index) {
+                final item = items[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8.0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.grey[400],
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      children: [
+                        // Icono o miniatura del pictograma del paso conectado al Navigator
+                        IconButton(
+                          icon: item.pictogram != null
+                              ? ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: Image.network(
+                              item.pictogram!.imageUrl,
+                              width: 24,
+                              height: 24,
+                              fit: BoxFit.contain,
+                            ),
+                          )
+                              : item.customImageBytes != null
+                              ? ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: Image.memory(
+                              item.customImageBytes!,
+                              width: 24,
+                              height: 24,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                              : const Icon(
+                            Icons.add_photo_alternate_outlined,
                             color: Colors.black87,
-                            size: 20,
+                            size: 22,
                           ),
-                          onPressed: () => _showPictogramSlideSheet(targetStep: item),
+                          onPressed: () => _navegarAPictogramas(
+                            const SelectPictogramPage(),
+                            targetStep: item,
+                          ),
                         ),
-                        suffixIcon: IconButton(
-                          icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
+                        // Número del paso + campo de texto
+                        Text(
+                          '${index + 1}. ',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        Expanded(
+                          child: TextFormField(
+                            controller: item.textController,
+                            decoration: const InputDecoration(
+                              hintText: 'Escribir paso...',
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(vertical: 10),
+                            ),
+                            style: const TextStyle(fontSize: 14, color: Colors.black87),
+                          ),
+                        ),
+                        // Icono papelera
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline, color: Colors.black87, size: 20),
                           onPressed: () => onRemove(index),
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                ],
+                );
+              }),
+              const SizedBox(height: 4),
+              ElevatedButton.icon(
+                onPressed: onAdd,
+                icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
+                label: const Text(
+                  'Añadir más',
+                  style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w500),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ICON_COLORS.withOpacity(0.45),
+                  minimumSize: const Size.fromHeight(40),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  elevation: 0,
+                ),
               ),
-            );
-          }),
-          const SizedBox(height: 8),
-          ElevatedButton.icon(
-            onPressed: onAdd,
-            icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
-            label: const Text(
-              'Añadir más',
-              style: TextStyle(color: Colors.white, fontSize: 14),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ICON_COLORS.withOpacity(0.5),
-              minimumSize: const Size.fromHeight(42),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              elevation: 0,
-            ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
-
-  // Render unificado para "Planes Alternativos" con sus propios pasos
-  Widget _buildAlternativePlansSection() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.grey[300],
-        borderRadius: BorderRadius.circular(25),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Planes alternativos',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black),
-          ),
-          const SizedBox(height: 12),
-          ...List.generate(_alternativePlans.length, (planIndex) {
-            final plan = _alternativePlans[planIndex];
-            return Container(
-              margin: const EdgeInsets.only(bottom: 14.0),
-              padding: const EdgeInsets.all(12.0),
-              decoration: BoxDecoration(
-                color: Colors.grey[200],
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Nombre del Plan Alternativo
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: plan.titleController,
-                          decoration: InputDecoration(
-                            hintText: 'Plan alternativo ${planIndex + 1}',
-                            filled: true,
-                            fillColor: Colors.grey[350],
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(20),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22),
-                        onPressed: () => _removeAlternativePlan(planIndex),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Lista de Pasos dentro de este Plan Alternativo
-                  const Padding(
-                    padding: EdgeInsets.only(left: 4.0, bottom: 6.0),
-                    child: Text(
-                      'Pasos del plan:',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black),
-                    ),
-                  ),
-                  ...List.generate(plan.steps.length, (stepIndex) {
-                    final stepItem = plan.steps[stepIndex];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 6.0),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: stepItem.textController,
-                              decoration: InputDecoration(
-                                hintText: '${stepIndex + 1}. Escribir paso del plan...',
-                                filled: true,
-                                fillColor: Colors.white,
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                  borderSide: BorderSide.none,
-                                ),
-                                prefixIcon: IconButton(
-                                  icon: Icon(
-                                    stepItem.imageFile != null ? Icons.image : Icons.add_photo_alternate_outlined,
-                                    color: Colors.black87,
-                                    size: 18,
-                                  ),
-                                  onPressed: () => _showPictogramSlideSheet(targetStep: stepItem),
-                                ),
-                                suffixIcon: IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 18),
-                                  onPressed: () => _removeStepFromPlan(plan, stepIndex),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                  const SizedBox(height: 4),
-
-                  // Botón Añadir Paso a este Plan concreto
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => _addStepToPlan(plan),
-                      icon: const Icon(Icons.add_circle_outline, size: 18, color: ICON_COLORS),
-                      label: const Text(
-                        'Añadir paso al plan',
-                        style: TextStyle(color: ICON_COLORS, fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-          const SizedBox(height: 6),
-
-          // Botón Añadir Nuevo Plan Alternativo
-          ElevatedButton.icon(
-            onPressed: _addAlternativePlan,
-            icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
-            label: const Text(
-              'Añadir otro plan alternativo',
-              style: TextStyle(color: Colors.white, fontSize: 14),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ICON_COLORS.withOpacity(0.5),
-              minimumSize: const Size.fromHeight(42),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              elevation: 0,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
