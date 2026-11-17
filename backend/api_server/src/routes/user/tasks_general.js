@@ -1,4 +1,4 @@
-import { addTaskStep, getTaskUserInfo } from "../../impl/tasks.js";
+import { addTaskStep, getTaskData, getTaskUserInfo, removeTask, removeTaskStep } from "../../impl/tasks.js";
 import { getUserRole } from "../../impl/user_management.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
@@ -17,7 +17,7 @@ async function isUserAllowedToSeeTask(userId, taskId) {
     const userRole = await getUserRole(userId);
     if(userRole === UserRole.STUDENT) {
         return userId === taskStudentId;
-    } else if(userRole === UserRole.ADMINISTRATOR || userRole === UserRole.FAMILY_TUTOR) {
+    } else if(userRole === UserRole.PROFESSIONAL || userRole === UserRole.FAMILY_TUTOR) {
         return userId === taskAuthorId;
     } else {
         return false;
@@ -31,6 +31,42 @@ async function isUserAllowedToSeeTask(userId, taskId) {
 export default async function userGeneralTaskRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRoleAnyOf([UserRole.STUDENT, UserRole.PROFESSIONAL, UserRole.FAMILY_TUTOR]));
+
+    fastify.get('/:taskId', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            },
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const userId = request.userId;
+        /** @type {number} */ const taskId = request.params.taskId;
+        if(Number.isNaN(taskId)) {
+            return reply.code(400).send({
+                error: 'Invalid task ID'
+            });
+        }
+        if(!(await isUserAllowedToSeeTask(userId, taskId))) {
+            return reply.code(400).send({
+                error: 'Task not visible'
+            });
+        }
+        const taskData = await getTaskData(taskId);
+        if(taskData === null) {
+            return reply.code(400).send({
+                error: 'Task does not exist'
+            });
+        }
+        return taskData;
+    })
 
     fastify.post('/:taskId/steps', {
         schema: {
@@ -96,4 +132,84 @@ export default async function userGeneralTaskRoutes(fastify) {
             return { added: result };
         }
     });
+
+    fastify.delete('/:taskId/steps/:stepName', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId', 'stepName'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    },
+                    stepName: {
+                        type: 'string',
+                        minLength: 4,
+                        maxLength: 64,
+                    }
+                }
+            },
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const userId = request.userId;
+        /** @type {{ taskId: number, stepName: string }} */ 
+        const { taskId, stepName } = request.params;
+        if(Number.isNaN(taskId)) {
+            return reply.code(400).send({
+                error: 'Invalid task ID'
+            });
+        }
+        const taskUserInfo = await getTaskUserInfo(taskId);
+        if(taskUserInfo === null) {
+            return reply.code(400).send({
+                error: 'Task does not exist'
+            });
+        } else if(userId !== taskUserInfo.authorId) {
+            return reply.code(400).send({
+                error: 'Task not owned'
+            });
+        }
+
+        const result = await removeTaskStep(taskId, stepName);
+        return { removed: result };
+    });
+
+    fastify.delete('/:taskId', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    },
+                }
+            },
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const userId = request.userId;
+        /** @type {number} */ const taskId = request.params.taskId;
+        if(Number.isNaN(taskId)) {
+            return reply.code(400).send({
+                error: 'Invalid task ID'
+            });
+        }
+        const taskUserInfo = await getTaskUserInfo(taskId);
+        if(taskUserInfo === null) {
+            return reply.code(400).send({
+                error: 'Task does not exist'
+            });
+        } else if(userId !== taskUserInfo.authorId) {
+            return reply.code(400).send({
+                error: 'Task not owned'
+            });
+        }
+
+        const removed = await removeTask(taskId);
+        return { removed };
+    })
 }

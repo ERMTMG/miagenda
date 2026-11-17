@@ -288,7 +288,7 @@ export async function getTaskUserInfo(taskId) {
  * 
  * @param {number} taskId 
  */
-export async function getTaskSteps(taskId) {
+async function getTaskSteps(taskId) {
     const QUERY = `SELECT
         s.step_name,
         s.relative_begin_time,
@@ -301,6 +301,53 @@ export async function getTaskSteps(taskId) {
     return rows.map(row => {
         return { step: row.step_name, beginTime: row.relative_begin_time, endTime: row.relative_end_time };
     });
+}
+
+/**
+ * @typedef {{
+ *  name: string,
+ *  forStudent: number,
+ *  by: number,
+ *  thumbnail: Buffer | null,
+ *  descriptionMode: 'txt' | 'pictogram' | 'audio',
+ *  description: Buffer | null,
+ *  beginTime: Date,
+ *  duration: string,
+ *  steps: Array<{ step: string, beginTime: string, endTime: string }>
+ * }} TaskData
+ * @param {number} taskId 
+ * @returns {Promise<TaskData | null>}
+ */
+export async function getTaskData(taskId) {
+    const QUERY = `SELECT
+            t.title,
+            t.assigned_student_id,
+            t.author_user_id,
+            t.title,
+            t.thumbnail,
+            t.description_mode,
+            t.task_description,
+            ADDTIME(CAST(o.begin_date AS DATETIME), t.begin_time) begin_timestamp,
+            t.duration
+    FROM ma_tasks t JOIN ma_oneshot_tasks o ON t.task_id = o.task_id
+    WHERE t.task_id = ?;`;
+    const [rows, _] = await getDbPool().query(QUERY, [taskId]);
+    if(rows.length !== 1) {
+        return null;
+    }
+    const taskSteps = await getTaskSteps(taskId);
+    const taskDataRow = rows[0];
+    return {
+        name: taskDataRow.title,
+        forStudent: taskDataRow.assigned_student_id,
+        by: taskDataRow.author_user_id,
+        thumbnail: (taskDataRow.thumbnail === null ? null : taskDataRow.thumbnail.toString('base64')),
+        descriptionMode: taskDataRow.description_mode,
+        description: (taskDataRow.task_description === null ? null : taskDataRow.task_description.toString('base64')),
+        beginTime: taskDataRow.begin_timestamp,
+        duration: taskDataRow.duration,
+        steps: taskSteps
+    };
 }
 
 async function doesTaskStepExitBounds(taskId, beginTimeMinutes, endTimeMinutes) {
@@ -366,4 +413,43 @@ export async function addTaskStep(taskId, step, beginTime, endTime) {
     const QUERY = `INSERT INTO ma_task_steps (task_id, step_name, relative_begin_time, relative_end_time) VALUES (?, ?, ?, ?);`;
     const [result, _] = await getDbPool().execute(QUERY, [taskId, step, beginTime, endTime]);
     return (result.affectedRows > 0); // Esto debería ser siempre cierto
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ * @param {string} stepName 
+ */
+export async function removeTaskStep(taskId, stepName) {
+    const QUERY = `DELETE from ma_task_steps WHERE task_id = ? AND step_name = ?;`;
+    const [result, _] = await getDbPool().execute(QUERY, [taskId, stepName]);
+    return (result.affectedRows > 0);
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ */
+export async function clearTaskSteps(taskId) {
+    const QUERY = `DELETE from ma_task_steps WHERE task_id = ?;`;
+
+    const _ = await getDbPool().execute(QUERY, [taskId]);
+}
+
+/**
+ *  
+ * @param {number} taskId 
+ */
+export async function removeTask(taskId) {
+    await clearTaskSteps(taskId);
+
+    const ONESHOT_REMOVAL_QUERY = `DELETE from ma_oneshot_tasks WHERE task_id = ?;`;
+    const GENERAL_REMOVAL_QUERY = `DELETE from ma_tasks WHERE task_id = ?;`;
+
+    const [oneshotResult, _o] = await getDbPool().execute(ONESHOT_REMOVAL_QUERY, [taskId]);
+    if(oneshotResult.affectedRows === 0) {
+        return false;
+    } 
+    const [result, _g] = await getDbPool().execute(GENERAL_REMOVAL_QUERY, [taskId]);
+    return (result.affectedRows > 0);
 }
