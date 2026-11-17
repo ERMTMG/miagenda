@@ -1,6 +1,7 @@
 import { getDbPool } from "../db_pool.js";
 import { TaskCreationData } from "../routes/student/tasks.js";
 import Holidays from 'date-holidays';
+import { TaskChanges } from "../routes/user/tasks_general.js";
 
 /**
  * 
@@ -67,7 +68,7 @@ export async function getStudentTasks(studentId, until) {
  * @param {Date} dateTime 
  * @returns {[string, string]} El primer elemento es la cadena de fecha `YYYY-MM-DD` y el segundo es la cadena de hora `HH:MM:SS`
  */
-function separateDateTime(dateTime) {
+export function separateDateTime(dateTime) {
     const dateString = `${dateTime.getFullYear()}-${dateTime.getMonth() + 1}-${dateTime.getDate()}`;
     const timeString = `${dateTime.getHours()}:${dateTime.getMinutes()}:${dateTime.getSeconds()}`;
     return [dateString, timeString];
@@ -207,22 +208,40 @@ function doIntervalsIntersect(beginDateTime1, durationMinutes1, beginDateTime2, 
 /**
  * 
  * @param {number} studentId 
- * @param {Date} beginDateTime 
- * @param {number} durationMinutes 
+ * @returns {Promise<Array<{
+ *  id: number,
+ *  beginDateTime: Date,
+ *  duration: string
+ * }>>}
  */
-async function doesTaskIntersectPreexisting(studentId, beginDateTime, durationMinutes) {
+async function getStudentTasksTimes(studentId) {
     const QUERY = `SELECT
+        t.task_id,
         ADDTIME(CAST(o.begin_date AS DATETIME), t.begin_time) begin_timestamp,
         t.duration
     FROM 
         ma_tasks t LEFT JOIN ma_oneshot_tasks o 
         ON t.task_id = o.task_id
     WHERE t.assigned_student_id = ?;`;
-    const [allTasks, _] = await getDbPool().query(QUERY, [studentId]);
+    const [rows, _] = await getDbPool().query(QUERY, [studentId]);
+    return rows.map(row => { return { id: row.task_id, beginDateTime: row.begin_timestamp, duration: row.duration }; });
+} 
+
+/**
+ * 
+ * @param {number} studentId 
+ * @param {Date} beginDateTime 
+ * @param {number} durationMinutes 
+ * @param {number | undefined} excludeTaskId
+ */
+async function doesTaskIntersectPreexisting(studentId, beginDateTime, durationMinutes, excludeTaskId) {
+    let allTasks = await getStudentTasksTimes(studentId);
+    if(excludeTaskId !== undefined) {
+        allTasks = allTasks.filter(task => (task.id !== excludeTaskId));
+    }
     for(const taskRow of allTasks) {
-        /** @type {{ begin_timestamp: Date, duration: string }} */
         const { 
-            begin_timestamp: otherTaskBeginDateTime,
+            beginDateTime: otherTaskBeginDateTime,
             duration: otherTaskDurationStr
         } = taskRow;
         const [tmpHours, tmpMinutes, ..._] = otherTaskDurationStr.split(':');
@@ -452,4 +471,28 @@ export async function removeTask(taskId) {
     } 
     const [result, _g] = await getDbPool().execute(GENERAL_REMOVAL_QUERY, [taskId]);
     return (result.affectedRows > 0);
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ * @param {TaskChanges} taskChanges 
+ */
+export async function setTaskData(taskId, taskChanges) {
+    const updateData = {
+        title: taskChanges.name,
+        thumbnail: taskChanges.thumbnail,
+        description_mode: taskChanges.descriptionMode,
+        task_description: taskChanges.description
+    };
+    const updatedFields = Object.keys(updateData).filter((k) => updateData[k] !== undefined);
+    const updateValues = updatedFields.map((k) => updateData[k]);
+    if(updatedFields.length > 0) {
+        const queryUpdatePart = updatedFields.map((k) => `\`${k}\` = ?`).join(', ');
+        const QUERY = `UPDATE ma_tasks SET ${queryUpdatePart} WHERE task_id = ?;`;
+
+        const [result, _] = await getDbPool().execute(QUERY, [...updateValues, taskId]);
+        return (result.affectedRows > 0);
+    }
+    return false;
 }

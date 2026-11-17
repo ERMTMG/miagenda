@@ -1,7 +1,17 @@
-import { addTaskStep, getTaskData, getTaskUserInfo, removeTask, removeTaskStep } from "../../impl/tasks.js";
+import { addTaskStep, getTaskData, getTaskUserInfo, removeTask, removeTaskStep, separateDateTime, setTaskData } from "../../impl/tasks.js";
 import { getUserRole } from "../../impl/user_management.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
+
+/**
+ * @typedef {{
+ *  name?: string,
+ *  thumbnail?: Buffer?,
+ *  descriptionMode?: 'txt' | 'pictogram' | 'audio',
+ *  description?: Buffer?,
+ * }} TaskChanges
+ */
+export let TaskChanges = {};
 
 /**
  * 
@@ -176,6 +186,83 @@ export default async function userGeneralTaskRoutes(fastify) {
         return { removed: result };
     });
 
+    fastify.put('/:taskId', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            },
+            body: {
+                type: 'object',
+                required: [],
+                additionalProperties: false,
+                properties: {
+                    name: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: 255,
+                    },
+                    thumbnail: {
+                        type: 'string',
+                        nullable: true,
+                        contentEncoding: 'base64',
+                    },
+                    descriptionMode: {
+                        type: 'string',
+                        enum: ['txt', 'pictogram', 'audio']
+                    },
+                    description: {
+                        type: 'string',
+                        nullable: true,
+                        contentEncoding: 'base64',
+                    },
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const userId = request.userId;
+        /** @type {number} */ const taskId = request.params.taskId;
+        if(Number.isNaN(taskId)) {
+            return reply.code(400).send({
+                error: 'Invalid task ID'
+            });
+        }
+        const taskUserInfo = await getTaskUserInfo(taskId);
+        if(taskUserInfo === null) {
+            return reply.code(400).send({
+                error: 'Task does not exist'
+            });
+        } else if(userId !== taskUserInfo.authorId) {
+            return reply.code(400).send({
+                error: 'Task not owned'
+            });
+        }
+        /**
+         * @type {{
+         *  name?: string,
+         *  thumbnail?: string?,
+         *  descriptionMode?: 'txt' | 'pictogram' | 'audio',
+         *  description?: string?,
+         * }}
+         */
+        const taskChangesRaw = request.body;
+        /** @type {TaskChanges} */ const taskChanges = {
+            name: taskChangesRaw.name,
+            thumbnail: (typeof taskChangesRaw.thumbnail !== 'string' ? taskChangesRaw.thumbnail : Buffer.from(taskChangesRaw.thumbnail)),
+            descriptionMode: taskChangesRaw.descriptionMode,
+            description: (typeof taskChangesRaw.description !== 'string' ? taskChangesRaw.description : Buffer.from(taskChangesRaw.description)),
+        };
+        const result = await setTaskData(taskId, taskChanges);
+        return { modified: result };
+    })
+
     fastify.delete('/:taskId', {
         schema: {
             params: {
@@ -211,5 +298,5 @@ export default async function userGeneralTaskRoutes(fastify) {
 
         const removed = await removeTask(taskId);
         return { removed };
-    })
+    });
 }
