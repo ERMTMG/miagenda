@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'api/arasaac_service.dart';
-import 'api/class_service.dart'; // Asegúrate de importar tu servicio
-import 'api/admin_service.dart';
+import '../api/arasaac_service.dart';
+import '../api/class_service.dart'; // Asegúrate de importar tu servicio
+import '../api/admin_service.dart';
 
 // Colores Sikkens
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
