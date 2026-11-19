@@ -3,6 +3,7 @@ import 'AltaUsuario.dart';
 import 'package:frontend/api/admin_service.dart';
 import 'dart:convert';
 import 'modificar_usuario.dart';
+import 'dart:async';
 
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); //lila (y7.27.43)
@@ -20,18 +21,40 @@ class _UsersMenuState extends State<UsersMenu> {
 
   // LISTA DE USUARIOS MOSTRADOS
   List<dynamic> _users = [];
-
   bool _isLoading = true;
 
   // Variables de estado para la interfaz de paginación
   int _currentPage = 1;
+  int _totalPages = 1;
+  int _totalUsers = 0;
   final int _itemsPerPage = 8;
+  Timer? _debounce;
 
   final Map<String, String> _nombresRoles = {
     'student': 'Estudiante',
     'professional': 'Profesional',
     'family-tutor': 'Tutor Familiar',
     'administrator': 'Administrador',
+  };
+
+  // Estado de filtro y ordenación
+  String _selectedFilter = 'none';
+  String _selectedOrder = 'default';
+
+  final Map<String, String> _opcionesFiltro = {
+    'none': 'Todos',
+    'usable': 'Activos',
+    'notusable': 'Dados de baja',
+    'student': 'Estudiantes',
+    'professional': 'Profesionales',
+    'family-tutor': 'Tutores Familiares',
+    'administrator': 'Administradores',
+  };
+
+  final Map<String, String> _opcionesOrden = {
+    'default': 'Por defecto',
+    'username': 'Nombre (A-Z)',
+    'role': 'Rol',
   };
 
   @override
@@ -43,36 +66,194 @@ class _UsersMenuState extends State<UsersMenu> {
   @override
   void dispose() {
     _searchController.dispose();
+    _debounce?.cancel();
     super.dispose();
   }
 
-  Future<void> _cargarUsuarios() async {
-    // Ahora llamamos al especialista en administración
-    final usuariosApi = await AdminService().obtenerUsuarios();
+  void _onSearchChanged(String query) {
+    setState(() {
+      // Si escribe un nombre, desactivamos el filtro de categoría
+      if (query.trim().isNotEmpty && _selectedFilter != 'none') {
+        _selectedFilter = 'none';
+      }
+    });
+
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      _cargarUsuarios(page: 1);
+    });
+  }
+
+  Future<void> _cargarUsuarios({int? page}) async {
+    final int targetPage = page ?? _currentPage;
+    final String searchTerm = _searchController.text.trim();
+
+    if (!_isLoading) {
+      setState(() => _isLoading = true);
+    }
+
+    // Prioridad: si hay texto buscamos por 'name', si no usamos _selectedFilter
+    final String activeFilter = searchTerm.isNotEmpty ? 'name' : _selectedFilter;
+
+    final servicio = AdminService();
+    final usuariosApi = await servicio.obtenerUsuariosPaginados(
+      targetPage,
+      pageSize: _itemsPerPage,
+      filter: activeFilter,
+      filterTerm: searchTerm.isNotEmpty ? searchTerm : null,
+      order: _selectedOrder,
+    );
+
+    if (!mounted) return;
+
+    final int safeTotalPages = servicio.totalPages < 1 ? 1 : servicio.totalPages;
 
     setState(() {
       _users = usuariosApi;
+      _totalPages = safeTotalPages;
+      _totalUsers = servicio.totalUsers;
+      _currentPage = targetPage.clamp(1, _totalPages);
       _isLoading = false;
-      final int maxPages = _users.isEmpty ? 1 : (_users.length / _itemsPerPage).ceil();
-      if (_currentPage > maxPages) {
-        _currentPage = maxPages;
-      }
     });
+  }
+
+  void _mostrarMenuFiltros() {
+    String tempFilter = _selectedFilter;
+    String tempOrder = _selectedOrder;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[400],
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Filtrar usuarios',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _opcionesFiltro.entries.map((entry) {
+                        final isSelected = tempFilter == entry.key;
+                        return ChoiceChip(
+                          label: Text(entry.value),
+                          selected: isSelected,
+                          selectedColor: ICON_COLORS,
+                          backgroundColor: Colors.grey[200],
+                          labelStyle: TextStyle(
+                            color: isSelected ? Colors.white : Colors.black87,
+                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                          ),
+                          onSelected: (_) {
+                            setModalState(() => tempFilter = entry.key);
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Ordenar por',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _opcionesOrden.entries.map((entry) {
+                        final isSelected = tempOrder == entry.key;
+                        return ChoiceChip(
+                          label: Text(entry.value),
+                          selected: isSelected,
+                          selectedColor: ICON_COLORS,
+                          backgroundColor: Colors.grey[200],
+                          labelStyle: TextStyle(
+                            color: isSelected ? Colors.white : Colors.black87,
+                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                          ),
+                          onSelected: (_) {
+                            setModalState(() => tempOrder = entry.key);
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            setState(() {
+                              _selectedFilter = 'none';
+                              _selectedOrder = 'default';
+                            });
+                            _cargarUsuarios(page: 1);
+                          },
+                          child: const Text('Limpiar', style: TextStyle(color: Colors.black54)),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            // Si se aplica un filtro distinto de 'none', vaciamos la búsqueda de texto
+                            if (tempFilter != 'none') {
+                              _debounce?.cancel();
+                              _searchController.clear();
+                            }
+                            setState(() {
+                              _selectedFilter = tempFilter;
+                              _selectedOrder = tempOrder;
+                            });
+                            _cargarUsuarios(page: 1);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ICON_COLORS,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                          ),
+                          child: const Text('Aplicar'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // Cálculo visual de páginas sobre la lista actual
-    final int totalPages = (_users.isEmpty) ? 1 : (_users.length / _itemsPerPage).ceil();
-    final int safeCurrentPage = _currentPage.clamp(1, totalPages);
-    final int startIndex = (safeCurrentPage - 1) * _itemsPerPage;
-    final int endIndex = (startIndex + _itemsPerPage > _users.length)
-        ? _users.length
-        : startIndex + _itemsPerPage;
-    final List<dynamic> paginatedUsers = _users.isEmpty
-        ? []
-        : _users.sublist(startIndex, endIndex);
-
     final Color pillLilacColor = ICON_COLORS.withOpacity(0.35);
 
     return Scaffold(
@@ -160,12 +341,28 @@ class _UsersMenuState extends State<UsersMenu> {
                       ),
                       child: TextField(
                         controller: _searchController,
-                        decoration: const InputDecoration(
+                        textInputAction: TextInputAction.search,
+                        onChanged: _onSearchChanged,
+                        onSubmitted: (_) {
+                          _debounce?.cancel();
+                          _cargarUsuarios(page: 1);
+                        },
+                        decoration: InputDecoration(
                           hintText: 'Buscar...',
-                          hintStyle: TextStyle(color: Colors.black54, fontSize: 14),
-                          prefixIcon: Icon(Icons.search, color: Colors.black87, size: 22),
+                          hintStyle: const TextStyle(color: Colors.black54, fontSize: 14),
+                          prefixIcon: const Icon(Icons.search, color: Colors.black87, size: 22),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(
+                            icon: const Icon(Icons.clear, color: Colors.black54, size: 20),
+                            onPressed: () {
+                              _searchController.clear();
+                              _debounce?.cancel();
+                              _cargarUsuarios(page: 1);
+                            },
+                          )
+                              : null,
                           border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(vertical: 10),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 10),
                         ),
                       ),
                     ),
@@ -175,18 +372,26 @@ class _UsersMenuState extends State<UsersMenu> {
                   // Botón de filtro
                   InkWell(
                     borderRadius: BorderRadius.circular(20),
-                    onTap: () {
-                      // Espacio reservado para el filtrado en API
-                    },
+                    onTap: _mostrarMenuFiltros,
                     child: Container(
                       width: 58,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: pillLilacColor,
+                        color: (_selectedFilter != 'none' || _selectedOrder != 'default')
+                            ? ICON_COLORS
+                            : pillLilacColor,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Center(
-                        child: Icon(Icons.filter_alt_outlined, color: Colors.black87, size: 24),
+                      child: Center(
+                        child: Icon(
+                          (_selectedFilter != 'none' || _selectedOrder != 'default')
+                              ? Icons.filter_alt
+                              : Icons.filter_alt_outlined,
+                          color: (_selectedFilter != 'none' || _selectedOrder != 'default')
+                              ? Colors.white
+                              : Colors.black87,
+                          size: 24,
+                        ),
                       ),
                     ),
                   ),
@@ -199,26 +404,23 @@ class _UsersMenuState extends State<UsersMenu> {
               Expanded(
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator(color: ICON_COLORS))
-                    : paginatedUsers.isEmpty
-                    ? const Center(
-                  child: Text(
-                    'No hay usuarios para mostrar',
-                    style: TextStyle(color: Colors.black54),
-                  ),
-                )
-                    : ListView.separated(
-                  itemCount: paginatedUsers.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final user = paginatedUsers[index];
-                    final int realIndex = startIndex + index;
-
-                    // 1. Determinamos si está dado de alta
-                    final bool isUsable = user['usable'] == true || user['usable'] == 1;
-
-                    // 2. Definimos colores y opacidades según su estado
-                    final Color textColor = isUsable ? Colors.black87 : Colors.grey;
-                    final double imageOpacity = isUsable ? 1.0 : 0.4;
+                    : _users.isEmpty
+              ? const Center(
+                child: Text(
+                  'No hay usuarios para mostrar',
+                  style: TextStyle(color: Colors.black54),
+                ),
+              )
+              : ListView.separated(
+                itemCount: _users.length,
+                separatorBuilder: (context, index) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final user = _users[index];
+                  // 1. Determinamos si está dado de alta
+                  final bool isUsable = user['usable'] == true || user['usable'] == 1;
+                  // 2. Definimos colores y opacidades según su estado
+                  final Color textColor = isUsable ? Colors.black87 : Colors.grey;
+                  final double imageOpacity = isUsable ? 1.0 : 0.4;
 
                     return Row(
                       children: [
@@ -359,7 +561,7 @@ class _UsersMenuState extends State<UsersMenu> {
 
                               if (exito && mounted) {
                                 setState(() {
-                                  _users[realIndex]['usable'] = isUsable ? 0 : 1;
+                                  _users[index]['usable'] = isUsable ? 0 : 1;
                                 });
 
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -390,79 +592,75 @@ class _UsersMenuState extends State<UsersMenu> {
 
               const SizedBox(height: 12),
 
-              // CONTROLES DE PAGINACIÓN EN PÍLDORAS LILA SUAVE
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Flecha izquierda
-                  InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: safeCurrentPage > 1
-                        ? () {
-                      setState(() {
-                        _currentPage = safeCurrentPage - 1;
-                      });
-                    }
-                        : null,
-                    child: Container(
-                      width: 60,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: pillLilacColor,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Icon(
-                        Icons.play_arrow_outlined,
-                        textDirection: TextDirection.rtl,
-                        color: safeCurrentPage > 1 ? Colors.black87 : Colors.black26,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
+    // CONTROLES DE PAGINACIÓN EN PÍLDORAS LILA SUAVE
+    Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+    // Flecha izquierda
+    InkWell(
+    borderRadius: BorderRadius.circular(20),
+    onTap: (_currentPage > 1 && !_isLoading)
+    ? () => _cargarUsuarios(page: _currentPage - 1)
+        : null,
+    child: Container(
+    width: 60,
+    height: 38,
+    decoration: BoxDecoration(
+    color: pillLilacColor,
+    borderRadius: BorderRadius.circular(20),
+    ),
+    child: Transform.flip(
+      flipX: true,
+      child: Icon(
+        Icons.play_arrow_outlined,
+        textDirection: TextDirection.rtl,
+        color: (_currentPage > 1 && !_isLoading) ? Colors.black87 : Colors.black26,
+      ),
+    )
 
-                  // Texto central de páginas y elementos
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: pillLilacColor,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'Página $safeCurrentPage-$totalPages (${_users.length} usuarios)',
-                      style: const TextStyle(
-                        color: Colors.black87,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
+    ),
+    ),
+    const SizedBox(width: 10),
 
-                  // Flecha derecha
-                  InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: safeCurrentPage < totalPages
-                        ? () {
-                      setState(() {
-                        _currentPage = safeCurrentPage + 1;
-                      });
-                    }
-                        : null,
-                    child: Container(
-                      width: 60,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: pillLilacColor,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Icon(
-                        Icons.play_arrow_outlined,
-                        color: safeCurrentPage < totalPages ? Colors.black87 : Colors.black26,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+    // Texto central de páginas y total real del servidor
+    Container(
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+    decoration: BoxDecoration(
+    color: pillLilacColor,
+    borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+    'Página $_currentPage-$_totalPages ($_totalUsers usuarios)',
+    style: const TextStyle(
+    color: Colors.black87,
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    ),
+    ),
+    ),
+    const SizedBox(width: 10),
+
+    // Flecha derecha
+    InkWell(
+    borderRadius: BorderRadius.circular(20),
+    onTap: (_currentPage < _totalPages && !_isLoading)
+    ? () => _cargarUsuarios(page: _currentPage + 1)
+        : null,
+    child: Container(
+    width: 60,
+    height: 38,
+    decoration: BoxDecoration(
+    color: pillLilacColor,
+    borderRadius: BorderRadius.circular(20),
+    ),
+    child: Icon(
+    Icons.play_arrow_outlined,
+    color: (_currentPage < _totalPages && !_isLoading) ? Colors.black87 : Colors.black26,
+    ),
+    ),
+    ),
+    ],
+    ),
 
               const SizedBox(height: 18),
 
