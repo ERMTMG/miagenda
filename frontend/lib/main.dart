@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'login.dart';
+import 'accesible_login.dart';
 
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
 const ICON_COLORS = Color.fromRGBO(168, 101, 140,1.0); //lila (y7.27.43)ç
@@ -36,7 +36,7 @@ class MyApp extends StatelessWidget {
         // tested with just a hot reload.
         colorScheme: .fromSeed(seedColor: ICON_COLORS),
       ),
-      home: const LoginPage(),
+      home: const AccessibleLoginPage(),
     );
   }
 }

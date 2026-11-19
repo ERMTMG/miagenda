@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'accesible_login.dart';
 import 'admin/admin_menu.dart';
+import 'students/student_menu.dart';
+import 'professional/proffesional_menu.dart';
 import 'api/auth_service.dart';
 
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
@@ -55,12 +57,22 @@ class _LoginPageState extends State<LoginPage> {
 
       // Verifica que el widget sigue montado en pantalla antes de navegar
       if (loginExitoso && mounted) {
-        // NAVIGATOR PARA IR DE LOGIN AL ADMIN_MENU
+        // Consultamos el perfil autenticado para conocer el tipo de usuario.
+        final String? role = await _authService.obtenerRolUsuario();
+        if (!mounted) return;
+
+        final Widget menu;
+        if (role == 'student') {
+          menu = const StudentMenu();
+        } else if (role == 'professional' || role == 'family-tutor') {
+          menu = const ProfessionalMenu();
+        } else {
+          menu = const AdminMenu();
+        }
+
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const AdminMenu(),
-          ),
+          MaterialPageRoute(builder: (context) => menu),
         );
       } else if (mounted) {
         // Muestra un error si { success: false }

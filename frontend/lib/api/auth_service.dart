@@ -7,7 +7,7 @@ class AuthService {
   factory AuthService() => _instancia;
   AuthService._interno();
 
-  final String baseUrl = 'http://10.0.2.2:3000';
+  final String baseUrl = 'http://127.0.0.1:3000';
   String? _sessionCookie;
 
   bool get estaLogueado => _sessionCookie != null;
@@ -43,6 +43,32 @@ class AuthService {
       print('Error al conectar con la API: $e');
       return false;
     }
+  }
+
+  Future<String?> obtenerRolUsuario() async {
+    final String? cookie = _sessionCookie;
+    if (cookie == null) return null;
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/user/profile'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['role']?.toString();
+      }
+
+      print('Error al obtener el perfil del usuario: ${response.statusCode}');
+    } catch (e) {
+      print('Error al consultar el rol del usuario: $e');
+    }
+
+    return null;
   }
 
   void logout() {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'admin/admin_menu.dart';
+import 'students/student_menu.dart';
+import 'professional/proffesional_menu.dart';
 import 'api/arasaac_service.dart';
 
 // Colores Sikkens
@@ -147,10 +149,20 @@ class _AccessibleLoginPasswordPageState
       ),
     );
 
+    final String? role = widget.selectedUser?['role']?.toString();
+    final Widget menu;
+    if (role == 'student') {
+      menu = const StudentMenu();
+    } else if (role == 'professional' || role == 'family-tutor') {
+      menu = const ProfessionalMenu();
+    } else {
+      menu = const AdminMenu();
+    }
+
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (context) => const AdminMenu()),
-          (route) => false,
+      MaterialPageRoute(builder: (context) => menu),
+      (route) => false,
     );
   }
 
