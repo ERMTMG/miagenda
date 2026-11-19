@@ -10,12 +10,8 @@ class AdminService {
   Map<String, dynamic> usuarioActual = {};
   int totalPages = 1;
   int totalUsers = 0;
-
-<<<<<<< Updated upstream
-  Future<List<dynamic>> obtenerUsuarios([int numPage = 1]) async {
-=======
+  
   Future<List<dynamic>> obtenerUsuarios() async {
->>>>>>> Stashed changes
     final String? cookie = _auth.cookie;
 
     if (cookie == null) {
