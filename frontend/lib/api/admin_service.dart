@@ -8,8 +8,10 @@ class AdminService {
   final AuthService _auth = AuthService();
 
   Map<String, dynamic> usuarioActual = {};
-
-  Future<List<dynamic>> obtenerUsuarios(int numPage) async {
+  int totalPages = 1;
+  int totalUsers = 0;
+  
+  Future<List<dynamic>> obtenerUsuarios() async {
     final String? cookie = _auth.cookie;
 
     if (cookie == null) {
@@ -19,7 +21,7 @@ class AdminService {
 
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/api/admin/users?page=$numPage&pageSize=8'),
+        Uri.parse('$baseUrl/api/admin/users?page=1&pageSize=8'),
         headers: {
           'Content-Type': 'application/json',
           'Cookie': cookie,
@@ -28,6 +30,59 @@ class AdminService {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
+        return data['users'] ?? [];
+      } else {
+        print('Error al obtener usuarios: ${response.statusCode}');
+        return [];
+      }
+    } catch (e) {
+      print('Excepción al conectar con la API: $e');
+      return [];
+    }
+  }
+
+  Future<List<dynamic>> obtenerUsuariosPaginados(
+      int numPage, {
+        int pageSize = 8,
+        String filter = 'none',
+        String? filterTerm,
+        String order = 'default', // <--- Nuevo parámetro
+      }) async {
+    final String? cookie = _auth.cookie;
+
+    if (cookie == null) {
+      print('Error: No hay sesión activa en AuthService');
+      return [];
+    }
+
+    try {
+      final Map<String, String> queryParams = {
+        'page': numPage.toString(),
+        'pageSize': pageSize.toString(),
+        'filter': filter,
+        'order': order, // <--- Lo enviamos a la API
+      };
+
+      if (filterTerm != null && filterTerm.trim().isNotEmpty) {
+        queryParams['filterTerm'] = filterTerm.trim();
+      }
+
+      final uri = Uri.parse('$baseUrl/api/admin/users').replace(
+        queryParameters: queryParams,
+      );
+
+      final response = await http.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        totalPages = data['totalPages'] ?? 1;
+        totalUsers = data['totalUsers'] ?? 0;
         return data['users'] ?? [];
       } else {
         print('Error al obtener usuarios: ${response.statusCode}');

@@ -382,11 +382,14 @@ class _ClassesMenuState extends State<ClassesMenu> {
                         color: pillLilacColor,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: Icon(
-                        Icons.play_arrow_outlined,
-                        textDirection: TextDirection.rtl,
-                        color: safeCurrentPage > 1 ? Colors.black87 : Colors.black26,
-                      ),
+                        child: Transform.flip(
+                          flipX: true,
+                          child: Icon(
+                            Icons.play_arrow_outlined,
+                            textDirection: TextDirection.rtl,
+                            color: safeCurrentPage < totalPages ? Colors.black87 : Colors.black26,
+                          ),
+                        )
                     ),
                   ),
                   const SizedBox(width: 10),
