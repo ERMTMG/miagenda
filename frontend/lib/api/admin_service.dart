@@ -9,7 +9,7 @@ class AdminService {
 
   Map<String, dynamic> usuarioActual = {};
 
-  Future<List<dynamic>> obtenerUsuarios() async {
+  Future<List<dynamic>> obtenerUsuarios(int numPage) async {
     final String? cookie = _auth.cookie;
 
     if (cookie == null) {
@@ -19,7 +19,7 @@ class AdminService {
 
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/api/admin/users?page=1&pageSize=32'),
+        Uri.parse('$baseUrl/api/admin/users?page=$numPage&pageSize=8'),
         headers: {
           'Content-Type': 'application/json',
           'Cookie': cookie,

@@ -25,7 +25,7 @@ class _UsersMenuState extends State<UsersMenu> {
 
   // Variables de estado para la interfaz de paginación
   int _currentPage = 1;
-  final int _itemsPerPage = 5;
+  final int _itemsPerPage = 8;
 
   final Map<String, String> _nombresRoles = {
     'student': 'Estudiante',
