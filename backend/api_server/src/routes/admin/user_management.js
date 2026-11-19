@@ -47,7 +47,7 @@ export default async function adminUserManagerRoutes(fastify) {
                     },
                     pageSize: {
                         type: 'integer',
-                        minimum: 16,
+                        minimum: 1,
                         maximum: 128,
                         default: 32,
                     },
