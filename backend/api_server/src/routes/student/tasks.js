@@ -1,5 +1,5 @@
 import { error } from "node:console";
-import { createNewStudentTask, getStudentTasks } from "../../impl/tasks.js";
+import { createNewStudentTask, getStudentTasks, getTaskType, getTaskUserInfo, toggleTaskCompletion } from "../../impl/tasks.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -117,5 +117,38 @@ export default async function studentTaskRoutes(fastify) {
             });
         }
         return { taskId };
+    })
+
+    fastify.post('/tasks/:taskId/completed', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const studentId = request.userId;
+        /** @type {number} */ const taskId = request.params.taskId;
+        const taskUserCheck = await getTaskUserInfo(taskId);
+        if(taskUserCheck === null || taskUserCheck.studentId !== studentId) {
+            return reply.code(400).send({
+                error: 'Task does not exist or not assigned'
+            });
+        }
+        const taskTypeCheck = await getTaskType(taskId);
+        if(taskTypeCheck !== 'oneshot') {
+            return reply.code(400).send({
+                error: 'Invalid task type'
+            });
+        }
+        const [result, _] = await toggleTaskCompletion(taskId);
+        return { completed: result };
     })
 }

@@ -307,6 +307,36 @@ export async function getTaskUserInfo(taskId) {
  * 
  * @param {number} taskId 
  */
+export async function getTaskType(taskId) {
+    const QUERY = 
+    `SELECT
+        CASE
+            WHEN o.task_id IS NOT NULL THEN 'oneshot'
+            WHEN r.task_id IS NOT NULL then 'recurrent'
+            ELSE '--'
+        END AS 'task_type'
+    FROM ma_tasks t
+    LEFT JOIN ma_oneshot_tasks o ON o.task_id = t.task_id
+    LEFT JOIN ma_recurrent_tasks r ON r.task_id = t.task_id
+    WHERE t.task_id = ?`;
+    const [rows, _] = await getDbPool().query(QUERY, [taskId]);
+    if(rows.length !== 1) {
+        return null;
+    } else {
+        /** @type {'oneshot' | 'recurrent' | '--'} */
+        const typeStr = rows[0].task_type
+        if(typeStr === '--') {
+            return null;
+        } else {
+            return typeStr;
+        }
+    }
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ */
 async function getTaskSteps(taskId) {
     const QUERY = `SELECT
         s.step_name,
@@ -495,4 +525,14 @@ export async function setTaskData(taskId, taskChanges) {
         return (result.affectedRows > 0);
     }
     return false;
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ */
+export async function toggleTaskCompletion(taskId) {
+    const QUERY = `UPDATE ma_oneshot_tasks SET completed = NOT completed WHERE task_id = ?;`
+    const [result, _] = await getDbPool().execute(QUERY, [taskId]);
+    return (result.affectedRows > 0);
 }
