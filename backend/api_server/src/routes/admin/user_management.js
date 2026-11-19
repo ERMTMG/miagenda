@@ -1,5 +1,5 @@
 import { error } from "node:console";
-import { createNewUser, getUserCount, getUserList, deleteUser, addManagedStudentToTutor, removeManagedStudentFromTutor, setUserData, addStudentDietRestriction, removeStudentDietRestriction, getAllDietRestrictions, getUserById, getUserRole, resetUserPassword} from "../../impl/user_management.js";
+import { createNewUser, getUserCount, getUserList, deleteUser, addManagedStudentToTutor, removeManagedStudentFromTutor, setUserData, addStudentDietRestriction, removeStudentDietRestriction, getAllDietRestrictions, getUserById, getUserRole, resetUserPassword, getUserBasicList} from "../../impl/user_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -91,6 +91,11 @@ export default async function adminUserManagerRoutes(fastify) {
             totalUsers: userCount,
             totalPages
         }
+    });
+
+    fastify.get('/users/lite', async (request, _) => {
+        const users = await getUserBasicList();
+        return { users };
     });
 
     fastify.post('/users', { // POST /users, añadir nuevo usuario

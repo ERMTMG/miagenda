@@ -277,6 +277,31 @@ export async function getUserList(pageNumber, pageSize, order, filter, filterTer
 }
 
 /**
+ * 
+ */
+export async function getUserBasicList() {
+    const QUERY = 
+    `SELECT 
+        u.user_id,
+        u.user_name, 
+        CASE
+            WHEN a.user_id IS NOT NULL THEN 'administrator'
+            WHEN p.user_id IS NOT NULL THEN 'professional'
+            WHEN f.user_id IS NOT NULL THEN 'family-tutor'
+            WHEN s.user_id IS NOT NULL THEN 'student'
+            ELSE '--'
+        END AS 'user_role'
+    FROM ma_users u
+    LEFT JOIN ma_admins a ON a.user_id = u.user_id
+    LEFT JOIN ma_professionals p ON p.user_id = u.user_id
+    LEFT JOIN ma_family_tutors f ON f.user_id = u.user_id
+    LEFT JOIN ma_students s on s.user_id = u.user_id;`;
+    /** @type {[Array<{ user_id: number, user_name: string, user_role: 'administrator' | 'professional' | 'family-tutor' | 'student' }, _]>} */
+    const [rows, _] = await getDbPool().query(QUERY);
+    return rows.map(row => { return { id: row.user_id, username: row.user_name, userRole: row.user_role }; });
+}
+
+/**
  * Obtiene el número total de usuarios que existen en el sistema.
  * @param {UserFilterMode} filter 
  * @param {string | undefined} filterTerm 
