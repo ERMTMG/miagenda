@@ -9,7 +9,7 @@ class AdminService {
 
   Map<String, dynamic> usuarioActual = {};
 
-  Future<List<dynamic>> obtenerUsuarios(int numPage) async {
+  Future<List<dynamic>> obtenerUsuarios([int numPage = 1]) async {
     final String? cookie = _auth.cookie;
 
     if (cookie == null) {
