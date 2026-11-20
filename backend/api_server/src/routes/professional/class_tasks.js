@@ -8,20 +8,20 @@ import { createNewStudentTask } from "../../impl/tasks.js";
 import { error } from "node:console";
 
 /**
- * 
+ * Define las rutas de la API para la gestión de tareas colectivas para clases. PREFIJO: /api/professional
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function professionalClassTaskRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.PROFESSIONAL));
 
-    fastify.get('/classes', async (request, _) => {
+    fastify.get('/classes', async (request, _) => { // GET /api/professional/classes, obtener todas las clases en las que está un profesional
         /** @type {number} */ const profId = request.userId;
         const classes = await getClassesOfUser(profId)
         return { classes };
     });
 
-    fastify.post('/classes/:classId/tasks', {
+    fastify.post('/classes/:classId/tasks', { // POST /api/professional/classes/{classId}/tasks, publicar tarea nueva para todos los alumnos de una clase
         schema: {
             params: {
                 type: 'object',

@@ -53,7 +53,7 @@ export default async function adminClassManagerRoutes(fastify) {
         return { classId };
     });
 
-    fastify.get('/classes', {
+    fastify.get('/classes', { // GET /api/admin/clases, obtener lista de clases
         schema: {
             querystring: {
                 type: 'object',
@@ -87,7 +87,7 @@ export default async function adminClassManagerRoutes(fastify) {
                 }
             }
         }
-    }, async (request, _) => { // GET /api/admin/clases, obtener lista de clases
+    }, async (request, _) => { 
         /** @type {{ page: number, pageSize: number, order: UserOrderMode, filter: UserFilterMode, filterTerm?: string }} */ 
         const { page: pageNumber, pageSize, order, filter, filterTerm } = request.query;
 
@@ -151,7 +151,7 @@ export default async function adminClassManagerRoutes(fastify) {
         return { modified };
     });
 
-    fastify.delete('/classes/:classId', {
+    fastify.delete('/classes/:classId', { // DELETE /api/admin/classes/{classId}, eliminar clase
         schema: {
             params: {
                 type: 'object',

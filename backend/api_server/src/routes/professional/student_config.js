@@ -4,14 +4,14 @@ import { authenticate, requireRole, UserRole } from "../../middleware/authentica
 import * as fastify from 'fastify';
 
 /**
- * 
+ * Define las rutas de la API para la gestión de configuración por parte de profesionales. PREFIJO: /api/professional
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function professionalStudentConfigRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.PROFESSIONAL));
 
-    fastify.get('/managedStudents/:studentId/config', {
+    fastify.get('/managedStudents/:studentId/config', { // GET /api/professional/managedStudents/{studentId}/config, obtiene la configuración de un alumno gestionado
         schema: {
             params: {
                 type: 'object',
@@ -25,7 +25,7 @@ export default async function professionalStudentConfigRoutes(fastify) {
                 }
             }
         }
-    }, async (request, reply) => {
+    }, async (request, reply) => { 
         /** @type {number} */ const profId = request.userId;
         /** @type {number} */ const studentId = request.params.studentId;
         const [managementCheck] = await checkTutorManagement(profId, studentId);
@@ -38,7 +38,7 @@ export default async function professionalStudentConfigRoutes(fastify) {
         return { ...config };
     });
 
-    fastify.put('/managedStudents/:studentId/config', {
+    fastify.put('/managedStudents/:studentId/config', { // PUT /api/professional/managedStudents/{studentId}/config, modifica la configuración de un alumno gestionado
         schema: {
             params: {
                 type: 'object',

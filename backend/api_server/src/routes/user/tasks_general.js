@@ -35,14 +35,14 @@ async function isUserAllowedToSeeTask(userId, taskId) {
 }
 
 /**
- * 
+ * Define las rutas de la API para la gestión de tareas común (alumnos, profesionales o familiares). PREFIJO: /api/tasks
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function userGeneralTaskRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRoleAnyOf([UserRole.STUDENT, UserRole.PROFESSIONAL, UserRole.FAMILY_TUTOR]));
 
-    fastify.get('/:taskId', {
+    fastify.get('/:taskId', { // GET /api/tasks/{taskId}, obtiene los detalles completos de una tarea propia o asignada
         schema: {
             params: {
                 type: 'object',
@@ -78,7 +78,7 @@ export default async function userGeneralTaskRoutes(fastify) {
         return taskData;
     })
 
-    fastify.post('/:taskId/steps', {
+    fastify.post('/:taskId/steps', { // POST /api/tasks/{taskId}/steps, añade un nuevo paso a una tarea propia
         schema: {
             params: {
                 type: 'object',
@@ -143,7 +143,7 @@ export default async function userGeneralTaskRoutes(fastify) {
         }
     });
 
-    fastify.delete('/:taskId/steps/:stepName', {
+    fastify.delete('/:taskId/steps/:stepName', { // DELETE /api/tasks/{taskId}/steps/{stepName}, elimina un paso de una tarea propia
         schema: {
             params: {
                 type: 'object',
@@ -186,7 +186,7 @@ export default async function userGeneralTaskRoutes(fastify) {
         return { removed: result };
     });
 
-    fastify.put('/:taskId', {
+    fastify.put('/:taskId', { // PUT /api/tasks/{taskId}, modifica los datos de una tarea propia
         schema: {
             params: {
                 type: 'object',
@@ -263,7 +263,7 @@ export default async function userGeneralTaskRoutes(fastify) {
         return { modified: result };
     })
 
-    fastify.delete('/:taskId', {
+    fastify.delete('/:taskId', { // DELETE /api/tasks/{taskId}, elimina una tarea propia
         schema: {
             params: {
                 type: 'object',

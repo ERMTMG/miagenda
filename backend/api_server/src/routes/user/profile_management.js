@@ -4,13 +4,13 @@ import { authenticate } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
 /**
- *  
+ * Define las rutas de la API para la gestión del perfil del usuario. PREFIJO: /api/user
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function userProfileManagementRoutes(fastify) {
     fastify.addHook('preHandler', authenticate); // No requiere rol, solo usuario autenticado
 
-    fastify.get('/profile', async (request, reply) => { // TODO: completar esto
+    fastify.get('/profile', async (request, reply) => { // GET /api/user/profile, obtiene los detalles del perfil propio, dependiendo del usuario
         /** @type {number} */ const userId = request.userId;
         /** 
          * @type {{
@@ -33,7 +33,7 @@ export default async function userProfileManagementRoutes(fastify) {
         return filteredUserData;
     });
 
-    fastify.post('/password', {
+    fastify.post('/password', { // POST /api/user/password, cambia la constraseña del usuario
         schema: {
             body: {
                 type: 'object',

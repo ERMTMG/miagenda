@@ -34,7 +34,7 @@ export let UserFilterMode = {};
 export default async function adminUserManagerRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.ADMINISTRATOR));
-    fastify.get('/users', {
+    fastify.get('/users', { // GET /api/admin/users, obtener lista paginada de usuarios
         schema: {
             querystring: {
                 type: 'object',
@@ -67,7 +67,7 @@ export default async function adminUserManagerRoutes(fastify) {
                 }
             }
         }
-    }, async (request, _) => { // GET /users, obtener lista paginada de usuarios
+    }, async (request, _) => { 
         const DEFAULT_PAGE_SIZE = 32;
         const MAX_PAGE_SIZE = 128;
 
@@ -93,12 +93,12 @@ export default async function adminUserManagerRoutes(fastify) {
         }
     });
 
-    fastify.get('/users/lite', async (request, _) => {
+    fastify.get('/users/lite', async (_, _) => { // GET /api/admin/users/lite, obtener lista de usuarios con menos información para autocomplete
         const users = await getUserBasicList();
         return { users };
     });
 
-    fastify.post('/users', { // POST /users, añadir nuevo usuario
+    fastify.post('/users', { // POST /api/admin/users, añadir nuevo usuario
         schema: {
             body: {
                 type: 'object',
@@ -143,7 +143,7 @@ export default async function adminUserManagerRoutes(fastify) {
         };
     })
 
-    fastify.put('/users/:userId', {
+    fastify.put('/users/:userId', { // PUT /api/admin/users/{userId}, modificar datos de usuario
         schema: {
             params: {
                 type: 'object',
@@ -195,7 +195,7 @@ export default async function adminUserManagerRoutes(fastify) {
         return { modified: result }
     })
 
-    fastify.delete('/users/:userId', { // DELETE /users/{userId}, dar de baja usuario
+    fastify.delete('/users/:userId', { // DELETE /api/admin/users/{userId}, dar de baja usuario
         schema: {
             params: {
                 type: 'object',
@@ -233,7 +233,7 @@ export default async function adminUserManagerRoutes(fastify) {
         };
     })
 
-    fastify.post('/users/:userId/managedStudents', { // POST /users/{userId}/managedStudents, añadir nuevo alumno gestionado por tutor
+    fastify.post('/users/:userId/managedStudents', { // POST /api/admin/users/{userId}/managedStudents, añadir nuevo alumno gestionado por tutor
         schema: {
             body: {
                 type: 'object',
@@ -279,7 +279,7 @@ export default async function adminUserManagerRoutes(fastify) {
         return { added: result };
     });
 
-    fastify.delete('/users/:userId/managedStudents/:managedStudentId', { // DELETE /users/{userId}/managedStudents/{managedStudentId}, eliminar gestión tutor-alumno existente
+    fastify.delete('/users/:userId/managedStudents/:managedStudentId', { // DELETE /api/admin/users/{userId}/managedStudents/{managedStudentId}, eliminar gestión tutor-alumno existente
         schema: {
             params: {
                 type: 'object',
@@ -317,7 +317,7 @@ export default async function adminUserManagerRoutes(fastify) {
         return { removed: result };
     });
 
-    fastify.post('/users/:userId/dietRestrictions', { // POST /users/{userId}/dietRestrictions, añadir nueva restricción dietética a alumno
+    fastify.post('/users/:userId/dietRestrictions', { // POST /api/admin/users/{userId}/dietRestrictions, añadir nueva restricción dietética a alumno
         schema: {
             body: {
                 type: 'object',
@@ -361,7 +361,7 @@ export default async function adminUserManagerRoutes(fastify) {
         return { added: result };
     });
 
-    fastify.delete('/users/:userId/dietRestrictions/:restriction', { // DELETE /users/:userId/dietRestrictions/:restriction, eliminar restricción dietética de alumno
+    fastify.delete('/users/:userId/dietRestrictions/:restriction', { // DELETE /api/admin/users/:userId/dietRestrictions/:restriction, eliminar restricción dietética de alumno
         schema: {
             params: {
                 type: 'object',
@@ -396,12 +396,12 @@ export default async function adminUserManagerRoutes(fastify) {
         return { removed: result };
     });
 
-    fastify.get('/dietRestrictions', async (request, reply) => { // GET /dietRestrictions, obtener lista de restricciones dietéticas registradas (usadas para autocomplete al añadir una)
+    fastify.get('/dietRestrictions', async (request, reply) => { // GET /api/admin/dietRestrictions, obtener lista de restricciones dietéticas registradas (usadas para autocomplete al añadir una)
         const restrictionsList = await getAllDietRestrictions();
         return { allRestrictions: restrictionsList };
     })
 
-    fastify.get('/users/:userId', { // GET /users/{userId}, obtener detalles de un usuario concreto
+    fastify.get('/users/:userId', { // GET /api/admin/users/{userId}, obtener detalles de un usuario concreto
         schema: {
             params: {
                 type: 'object',
@@ -435,7 +435,7 @@ export default async function adminUserManagerRoutes(fastify) {
         return user;
     });
 
-    fastify.post('/users/:userId/password/reset', {
+    fastify.post('/users/:userId/password/reset', { // POST /api/admin/users/{userId}/password/reset, resetear contraseña de usuario
         schema: {
             params: {
                 type: 'object',

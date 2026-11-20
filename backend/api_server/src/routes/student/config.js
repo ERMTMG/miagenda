@@ -17,20 +17,20 @@ import * as fastify from 'fastify';
 export let StudentConfigChanges = {};
 
 /**
- * 
+ * Define las rutas de la API para la gestión de configuración por parte de alumnos. PREFIJO: /api/student
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function studentConfigRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.STUDENT));
 
-    fastify.get('/config', { }, async (request, _) => {
+    fastify.get('/config', { }, async (request, _) => { // GET /api/student/config, obtiene su propia configuración
         /** @type {number} */ const studentId = request.userId;
         const config = await getStudentConfig(studentId);
         return { ...config };
     })
 
-    fastify.put('/config', {
+    fastify.put('/config', { // PUT /api/student/config, modifica su propia configuración si tiene autonomía
         schema: {
             body: {
                 "type": "object",

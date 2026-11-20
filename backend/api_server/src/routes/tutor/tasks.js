@@ -7,14 +7,14 @@ import { TaskCreationData } from "../student/tasks.js";
 import { error } from "node:console";
 
 /**
- * 
+ * Define las rutas de la API para la gestión de tareas por parte de tutores (profesionales o familiares). PREFIJO: /api/tutor
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function tutorTaskRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRoleAnyOf([UserRole.PROFESSIONAL, UserRole.FAMILY_TUTOR]));
 
-    fastify.get('/managedStudents/:studentId/tasks', {
+    fastify.get('/managedStudents/:studentId/tasks', { // GET /api/tutor/managedStudents/{studentId}/tasks, obtiene todas las tareas de un alumno
         schema: {
             querystring: {
                 type: 'object',
@@ -58,7 +58,7 @@ export default async function tutorTaskRoutes(fastify) {
         };
     });
 
-    fastify.post('/managedStudents/:studentId/tasks', {
+    fastify.post('/managedStudents/:studentId/tasks', { // POST /api/tutor/managedStudents/{studentId}/tasks, publica una nueva tarea
         schema: {
             params: {
                 type: 'object',

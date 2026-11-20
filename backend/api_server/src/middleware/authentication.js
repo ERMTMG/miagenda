@@ -72,7 +72,7 @@ function getRoleCheckerQuery(role) {
 /** 
  * Decorador de la petición HTTP, que la restringe a usuarios registrados con un rol específico, rechazándola si no.
  * @param {UserRole} requiredRole 
- * @returns Devuelve una _función_ decoradora que comprueba específicamente para el rol dado. 
+ * @returns {(request: fastify.FastifyRequest, reply: fastify.FastifyReply) => void | fastify.FastifyReply} Devuelve una _función_ decoradora que comprueba específicamente para el rol dado. 
  */
 export function requireRole(requiredRole) {
     /** @param {fastify.FastifyRequest} request @param {fastify.FastifyReply} reply */
@@ -101,8 +101,9 @@ export function requireRole(requiredRole) {
 }
 
 /**
- * 
- * @param {UserRole[]} admittedRoles 
+ * Decorador de la petición HTTP, que la restringe a usuarios registrados con cualquier rol de los especificados, rechazándola si no.
+ * @param {UserRole[]} admittedRoles Array que contiene todos los roles válidos. 
+ * @returns {(request: fastify.FastifyRequest, reply: fastify.FastifyReply) => void | fastify.FastifyReply} Devuelve una _función_ decoradora que comprueba específicamente para los roles dados. 
  */
 export function requireRoleAnyOf(admittedRoles) {
     /** @param {fastify.FastifyRequest} request @param {fastify.FastifyReply} reply */

@@ -16,14 +16,14 @@ import * as fastify from 'fastify';
 export let TaskCreationData = {};
 
 /**
- * 
+ * Define las rutas de la API para la gestión de tareas por parte de alumnos. PREFIJO: /api/student
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function studentTaskRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.STUDENT));
 
-    fastify.get('/tasks', {
+    fastify.get('/tasks', { // GET /api/student/tasks, obtiene todas sus tareas pendientes
         schema: {
             querystring: {
                 type: 'object',
@@ -49,7 +49,7 @@ export default async function studentTaskRoutes(fastify) {
         };
     });
 
-    fastify.post('/tasks', {
+    fastify.post('/tasks', { // POST /api/student/tasks, crea una tarea nueva para sí
         schema: {
             body: {
                 type: 'object',
@@ -119,7 +119,7 @@ export default async function studentTaskRoutes(fastify) {
         return { taskId };
     })
 
-    fastify.post('/tasks/:taskId/completed', {
+    fastify.post('/tasks/:taskId/completed', { // POST /api/student/tasks/{taskId}/completed, marca una tarea como completada
         schema: {
             params: {
                 type: 'object',
