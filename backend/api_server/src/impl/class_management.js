@@ -46,7 +46,7 @@ function convertClassRow(row) {
 
 
 /**
- * 
+ * Genera la parte del _query_ que gestiona el criterio de ordenación a partir del modo de ordenación dado.
  * @param {ClassOrderMode} order 
  */
 function getClassOrderCriterion(order) {
@@ -58,7 +58,7 @@ function getClassOrderCriterion(order) {
 }
 
 /**
- * 
+ * Genera la parte del _query_ que gestiona el criterio de filtro a partir del modo de filtro dado.
  * @param {ClassFilterMode} filter 
  */
 function getClassFilterCondition(filter) {
@@ -70,13 +70,12 @@ function getClassFilterCondition(filter) {
 }
 
 /**
- * Obtiene una página de la lista de todas las clases, ordenadas por número de miembros.
- * TODO: a lo mejor añadir una opción para ordenar por otros criterios
+ * Obtiene una página de la lista de todas las clases
  * @param {number} pageNumber 
  * @param {number} pageSize 
- * @param {ClassOrderMode} order 
- * @param {ClassFilterMode} filter 
- * @param {string | undefined} filterTerm 
+ * @param {ClassOrderMode} order El modo de ordenación, véase la definición del tipo
+ * @param {ClassFilterMode} filter El modo de filtro, 〃
+ * @param {string | undefined} filterTerm Término auxiliar de búsqueda para el filtro
  * @returns Un _array_ de las clases correspondientes a dicha página.
  * @pre `pageNumber` y `pageSize` son números enteros.
  */
@@ -124,7 +123,7 @@ export async function getClassCount(filter, filterTerm) {
 }
 
 /**
- * 
+ * Devuelve información sobre todas las clases en las que un usuario está
  * @param {number} userId 
  */
 export async function getClassesOfUser(userId) {
@@ -143,12 +142,12 @@ export async function getClassesOfUser(userId) {
 }
 
 /**
- * Modifica los datos de la clase cuyo nombre sea `className`, cambiando su identificador de pictograma por el especificado.
+ * Modifica los datos de la clase con el identificador dado
  * @param {number} classId
  * @param {string | undefined} className 
  * @param {string | undefined} pictogramId 
  * @param {string | null | undefined} classGrade
- * @returns {Promise<boolean>} Devuelve `true` solo si la clase con dicho nombre ya existía
+ * @returns {Promise<boolean>} Devuelve `true` solo si la clase con dicho ID ya existía
  */
 export async function setClassData(classId, className, pictogramId, classGrade) {
     const updateData = { 

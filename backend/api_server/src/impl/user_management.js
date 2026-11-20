@@ -186,7 +186,7 @@ export async function getUserRole(userId) {
 }
 
 /**
- * 
+ * Genera la parte del _query_ que gestiona el criterio de ordenación a partir del modo de ordenación dado.
  * @param {UserOrderMode} order 
  */
 function getUserOrderCriterion(order) {
@@ -198,7 +198,7 @@ function getUserOrderCriterion(order) {
 }
 
 /**
- * 
+ * Genera la parte del _query_ que gestiona el criterio de filtro a partir del modo de filtro dado, para la consulta general de usuarios.
  * @param {UserFilterMode} filter 
  */
 function getUserFilterCondition(filter) {
@@ -215,7 +215,7 @@ function getUserFilterCondition(filter) {
 }
 
 /**
- * 
+ * Genera el _query_ que obtiene el número de usuarios a partir del criterio de filtro dado.
  * @param {UserFilterMode} filter 
  */
 function getCountQueryByFilterCondition(filter) {
@@ -277,7 +277,7 @@ export async function getUserList(pageNumber, pageSize, order, filter, filterTer
 }
 
 /**
- * 
+ * Obtiene una lista con información reducida de los usuarios para evitar tener que obtener todos los BLOBs.
  */
 export async function getUserBasicList() {
     const QUERY = 
@@ -406,7 +406,7 @@ export async function getUserById(userId) {
 }
 
 /**
- * 
+ * Obtiene los identificadores de todos los alumnos que un tutor gestiona.
  * @param {number} tutorId 
  * @param {'professional' | 'family-tutor' | undefined} role 
  * @returns {Promise<number[]>}
@@ -477,7 +477,7 @@ export async function removeManagedStudentFromTutor(tutorId, managedStudentId) {
 }
 
 /**
- * 
+ * Cambia los datos de un usuario comunes a todos los usuarios.
  * @param {number} userId 
  * @param {string | undefined} username 
  * @param {Buffer | null | undefined} userImgBlob 
@@ -501,7 +501,7 @@ async function setGenericUserData(userId, username, userImgBlob) {
 }
 
 /**
- * 
+ * Cambia el permiso o no de autonomía para un alumno.
  * @param {number} userId 
  * @param {boolean} autonomyPermission 
  * @returns {Promise<boolean>}
@@ -513,7 +513,7 @@ async function setStudentAutoPermission(userId, autonomyPermission) {
 }
 
 /**
- * 
+ * Cambia los datos de un usuario a los dados. Los parámetros `undefined` no se cambian.
  * @param {number} userId 
  * @param {string | undefined} username 
  * @param {Buffer | null | undefined} userImgBlob 
@@ -537,7 +537,7 @@ export async function setUserData(userId, username, userImgBlob, autonomyPermiss
 }
 
 /**
- * 
+ * Añade una restricción dietética al alumno dado.
  * @param {number} studentId 
  * @param {string} restriction 
  * @return {Promise<boolean | 'invalid'>}
@@ -557,7 +557,7 @@ export async function addStudentDietRestriction(studentId, restriction) {
 }
 
 /**
- * 
+ * Elimina una restricción dietética del alumno dado.
  * @param {number} studentId 
  * @param {string} restriction 
  * @return {Promise<boolean | 'invalid'>}
@@ -575,7 +575,7 @@ export async function removeStudentDietRestriction(studentId, restriction) {
 }
 
 /**
- * 
+ * Obtiene todas las restricciones dietéticas registradas en el servidor como una lista para el autocomplete.
  * @returns {Promise<string[]>}
  */
 export async function getAllDietRestrictions() {
@@ -585,7 +585,7 @@ export async function getAllDietRestrictions() {
 }
 
 /**
- * 
+ * Resetea la contraseña de un usuario a la contraseña por defecto.
  * @param {number} userId 
  */
 export async function resetUserPassword(userId) {

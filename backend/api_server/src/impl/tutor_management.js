@@ -3,10 +3,10 @@ import { UserRole } from "../middleware/authentication.js";
 import { getUserRole } from "./user_management.js";
 
 /**
- * 
+ * Comprueba si el tutor dado gestiona o no a un alumno dado, también especificando el rol del tutor.
  * @param {number} tutorId 
  * @param {number} studentId 
- * @returns {Promise<[boolean | 'invalid', UserRole]>}
+ * @returns {Promise<[boolean | 'invalid', UserRole]>} El primer elemento es `true` si el tutor gestiona al alumno, `false` si no e `'invalid'` si no existe. El segundo elemento es el rol del tutor.
  */
 export async function checkTutorManagement(tutorId, studentId) {
     const tutorRole = await getUserRole(tutorId);

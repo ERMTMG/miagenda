@@ -4,7 +4,7 @@ import Holidays from 'date-holidays';
 import { TaskChanges } from "../routes/user/tasks_general.js";
 
 /**
- * 
+ * Transforma una fila de salida de la base de datos correspondiente a una tarea a formato JSON estándar.
  * @param {{
  *  task_id: number,
  *  author_user_id: number,
@@ -35,7 +35,7 @@ function convertTaskRow(row) {
 }
 
 /**
- * 
+ * Obtiene todas las tareas correspondientes a un estudiante anteriores a la fecha indicada.
  * @param {number} studentId 
  * @param {Date} until 
  */
@@ -75,7 +75,7 @@ export function separateDateTime(dateTime) {
 }
 
 /**
- * 
+ * Introduce en la base de datos la información de una tarea genérica sin especificar el tipo.
  * @param {number} studentId 
  * @param {number} authorId 
  * @param {{
@@ -107,7 +107,7 @@ async function createNewGenericTask(studentId, authorId, genericTaskCreationData
 }
 
 /**
- * 
+ * Clasifica una tarea creada como tarea individual, indicando su fecha de inicio.
  * @param {number} taskId 
  * @param {string} beginDate 
  */
@@ -121,7 +121,7 @@ const SCHOOL_TIME_BEGIN = 8; // TODO: cambiar esto a los valores reales
 const SCHOOL_TIME_END = 14;
 
 /**
- * 
+ * Comprueba si una fecha corresponde a un día laboral.
  * @param {Date} date 
  */
 function isWorkDay(date) {
@@ -134,7 +134,7 @@ function isWorkDay(date) {
 }
 
 /**
- * 
+ * Comprueba si un intervalo de tiempo está completamente contenido dentro de horario escolar.
  * @param {Date} beginDateTime 
  * @param {number} durationMinutes 
  */
@@ -154,7 +154,7 @@ function isIntervalInSchoolTime(beginDateTime, durationMinutes) {
 }
 
 /**
- * 
+ * Comprueba si un intervalo de tiempo está completamente fuera del horario escolar.
  * @param {Date} beginDateTime 
  * @param {number} durationMinutes 
  */
@@ -182,7 +182,7 @@ function isIntervalOutsideSchoolTime(beginDateTime, durationMinutes) {
 }
 
 /**
- * 
+ * Comprueba si dos intervalos de tiempo se intersecan o no.
  * @param {Date} beginDateTime1 
  * @param {number} durationMinutes1 
  * @param {Date} beginDateTime2 
@@ -206,7 +206,7 @@ function doIntervalsIntersect(beginDateTime1, durationMinutes1, beginDateTime2, 
 }
 
 /**
- * 
+ * Obtiene una lista con solamente los tiempos de todas las tareas de un estudiante
  * @param {number} studentId 
  * @returns {Promise<Array<{
  *  id: number,
@@ -228,7 +228,7 @@ async function getStudentTasksTimes(studentId) {
 } 
 
 /**
- * 
+ * Comprueba si una tarea que se va a crear tiene solapamientos con tareas existentes
  * @param {number} studentId 
  * @param {Date} beginDateTime 
  * @param {number} durationMinutes 
@@ -257,11 +257,11 @@ async function doesTaskIntersectPreexisting(studentId, beginDateTime, durationMi
 }
 
 /**
- * 
+ * Crea una tarea individual para un estudiante dado con la información proporcionada.
  * @param {number} studentId 
  * @param {number} authorId 
  * @param {TaskCreationData} taskCreationData 
- * @param {'offschool' | 'onschool'} timeRestriction 
+ * @param {'offschool' | 'onschool'} timeRestriction Cambia la restricción: Si es `'offschool'`, la tarea debe estar fuera del horario escolar; si es `'onschool'`, debe estar dentro.
  * @returns {Promise<number | 'intersect' | 'schooltime'>}
  */
 export async function createNewStudentTask(studentId, authorId, taskCreationData, timeRestriction) {
@@ -289,8 +289,9 @@ export async function createNewStudentTask(studentId, authorId, taskCreationData
 }
 
 /**
- * 
+ * Obtiene la información sobre los usuarios de una tarea, si ésta existe
  * @param {number} taskId 
+ * @returns {Promise<{ studentId: number, authorId: number } | null>}
  */
 export async function getTaskUserInfo(taskId) {
     const QUERY = `SELECT assigned_student_id, author_user_id FROM ma_tasks WHERE task_id = ?;`;
@@ -304,7 +305,7 @@ export async function getTaskUserInfo(taskId) {
 }
 
 /**
- * 
+ * Obtiene el tipo de una tarea (`'oneshot'` ó `'recurrent'`), si existe y lo tiene.
  * @param {number} taskId 
  */
 export async function getTaskType(taskId) {
@@ -334,7 +335,7 @@ export async function getTaskType(taskId) {
 }
 
 /**
- * 
+ * Obtiene un _array_ con los pasos de una tarea, en orden de hora.
  * @param {number} taskId 
  */
 async function getTaskSteps(taskId) {
@@ -353,6 +354,7 @@ async function getTaskSteps(taskId) {
 }
 
 /**
+ * Obtiene los datos detallados de una tarea dada.
  * @typedef {{
  *  name: string,
  *  forStudent: number,
@@ -399,6 +401,12 @@ export async function getTaskData(taskId) {
     };
 }
 
+/**
+ * Comprueba si el inicio y el fin de un paso que se quiere añadir a una tarea superan la duración de dicha tarea.
+ * @param {number} taskId 
+ * @param {number} beginTimeMinutes 
+ * @param {number} endTimeMinutes 
+ */
 async function doesTaskStepExitBounds(taskId, beginTimeMinutes, endTimeMinutes) {
     /** @type {string} */ const taskDuration = (await getDbPool()
         .query(`SELECT duration FROM ma_tasks WHERE task_id = ?`, [taskId]))
@@ -411,7 +419,7 @@ async function doesTaskStepExitBounds(taskId, beginTimeMinutes, endTimeMinutes) 
 }
 
 /**
- * 
+ * Comprueba si el inicio y el fin de un paso que se quiere añadir a una tarea causa que el paso se solape con otros preexistentes.
  * @param {number} taskId 
  * @param {string} beginTime 
  * @param {string} endTime 
@@ -441,7 +449,7 @@ async function doesTaskStepIntersectPreexisting(taskId, beginTimeMinutes, endTim
 }
 
 /**
- * 
+ * Añade un paso nuevo a una tarea existente.
  * @param {number} taskId 
  * @param {string} step 
  * @param {string} beginTime 
@@ -465,7 +473,7 @@ export async function addTaskStep(taskId, step, beginTime, endTime) {
 }
 
 /**
- * 
+ * Elimina un paso existente de una tarea
  * @param {number} taskId 
  * @param {string} stepName 
  */
@@ -476,7 +484,7 @@ export async function removeTaskStep(taskId, stepName) {
 }
 
 /**
- * 
+ * Elimina todos los pasos de una tarea antes de eliminarla.
  * @param {number} taskId 
  */
 export async function clearTaskSteps(taskId) {
@@ -486,7 +494,7 @@ export async function clearTaskSteps(taskId) {
 }
 
 /**
- *  
+ * Elimina una tarea individual de la base de datos, incluidos sus pasos
  * @param {number} taskId 
  */
 export async function removeTask(taskId) {
@@ -504,7 +512,7 @@ export async function removeTask(taskId) {
 }
 
 /**
- * 
+ * Modifica la información de una tarea dada
  * @param {number} taskId 
  * @param {TaskChanges} taskChanges 
  */
@@ -528,7 +536,7 @@ export async function setTaskData(taskId, taskChanges) {
 }
 
 /**
- * 
+ * Cambia una tarea entre completada y no completada.
  * @param {number} taskId 
  */
 export async function toggleTaskCompletion(taskId) {

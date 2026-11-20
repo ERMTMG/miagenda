@@ -16,6 +16,7 @@ import { StudentConfigChanges } from "../routes/student/config.js";
 export let StudentConfig = {};
 
 /**
+ * Obtiene un objeto detallando la configuración del estudiante dado.
  * @param {number} studentId 
  * @returns {Promise<StudentConfig>}
  */
@@ -36,7 +37,7 @@ export async function getStudentConfig(studentId) {
 }
 
 /**
- * 
+ * Comprueba si el estudiante dado tiene permiso de autonomía para cambiar su propia configuración.
  * @param {number} studentId 
  */
 export async function hasStudentAutonomyPermission(studentId) {
@@ -49,7 +50,7 @@ export async function hasStudentAutonomyPermission(studentId) {
 }
 
 /**
- * 
+ * Hace los cambios especificados a la configuración del estudiante dado
  * @param {number} studentId 
  * @param {StudentConfigChanges} configChanges 
  */

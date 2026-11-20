@@ -2,10 +2,10 @@ import { argon2Sync } from "node:crypto";
 import { getDbPool } from "../db_pool.js";
 
 /**
- * 
+ * Valida que la contraseña introducida por un usuario coincida con el _hash_ registrado, devolviendo la sal correspondiente. Usado como función auxiliar para el cambio de contraseña
  * @param {number} userId 
  * @param {string} password 
- * @returns {Promise<string | null>}
+ * @returns {Promise<string | null>} 
  */
 async function validatePassword(userId, password) {
     const HASH_GETTER_QUERY = `SELECT pass_hash, pass_salt FROM ma_users WHERE user_id = ?;`;
@@ -32,11 +32,11 @@ async function validatePassword(userId, password) {
 }
 
 /**
- * 
+ * Cambia la contraseña del usuario especificado, siempre que la vieja contraseña sea correcta.
  * @param {number} userId 
  * @param {string} oldPassword 
  * @param {string} newPassword 
- * @returns {Promise<boolean>}
+ * @returns {Promise<boolean>} Devuelve `true` solo si la contraseña anterior era válida.
  */
 export async function setUserPassword(userId, oldPassword, newPassword) {
     const salt = await validatePassword(userId, oldPassword);
