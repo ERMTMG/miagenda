@@ -31,9 +31,8 @@ class _AddUserPageState extends State<AddUserPage> {
     final todosLosUsuarios = await AdminService().obtenerUsuarios();
 
     setState(() {
-      
       _estudiantesDisponibles = todosLosUsuarios
-          .where((u) => u['role'] == 'student')
+          .where((u) => u['userRole'] == 'student')
           .toList();
     });
   }
@@ -148,7 +147,7 @@ class _AddUserPageState extends State<AddUserPage> {
            
             for (var estudiante in _estudiantesDisponibles) {
               
-              final String nombreApi = (estudiante['name'] ?? '').toString().toLowerCase();
+              final String nombreApi = (estudiante['username'] ?? '').toString().toLowerCase();
 
               if (nombreApi == nombreIntroducido) {
                 estudianteEncontrado = estudiante as Map<String, dynamic>;
@@ -478,7 +477,7 @@ class _AddUserPageState extends State<AddUserPage> {
                                 final busqueda = textEditingValue.text.toLowerCase();
 
                                 return _estudiantesDisponibles
-                                    .map((e) => (e['name'] ?? '').toString())
+                                    .map((e) => (e['username'] ?? '').toString())
                                     .where((nombre) => nombre.toLowerCase().contains(busqueda));
                               },
 

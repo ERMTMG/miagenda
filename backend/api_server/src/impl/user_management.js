@@ -226,7 +226,7 @@ function getCountQueryByFilterCondition(filter) {
         case "student":         return `SELECT COUNT(*) AS count FROM ma_students;`;
         case "professional":    return `SELECT COUNT(*) AS count FROM ma_professionals;`;
         case "family-tutor":    return `SELECT COUNT(*) AS count FROM ma_family_tutors;`;
-        case "administrator":   return `SELECT COUNT(*) AS count FROM ma_administrators;`;
+        case "administrator":   return `SELECT COUNT(*) AS count FROM ma_admins;`;
         case "name":            return `SELECT COUNT(*) AS count FROM ma_users WHERE LOWER(user_name) LIKE LOWER(CONCAT(\'%\', ?, \'%\'));`;
     }
 }
@@ -399,7 +399,7 @@ export async function getUserById(userId) {
         const [dietRows] = await getDbPool().execute(`SELECT student_restriction FROM ma_student_diets WHERE student_id = ?;`, [userId]);
         userData.dietaryRestrictions = dietRows.map(r => r.student_restriction);
     } else if(role !== 'administrator') {
-        userData.monitoredStudentIds = getTutorManagedStudents(userId);
+        userData.monitoredStudentIds = await getTutorManagedStudents(userId);
     }
 
     return userData;
@@ -413,7 +413,7 @@ export async function getUserById(userId) {
  */
 export async function getTutorManagedStudents(tutorId, role) {
     if(role === undefined) {
-        role = getUserRole(tutorId);
+        role = await getUserRole(tutorId);
     }
     if (role === 'professional') {
         const [profRows] = await getDbPool().execute(`SELECT managed_student_id FROM ma_professional_management WHERE prof_id = ?;`, [tutorId]);

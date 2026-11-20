@@ -40,7 +40,7 @@ class _EditUserPageState extends State<EditUserPage> {
   void initState() {
     super.initState();
 
-    final String fullName = widget.userData['username'] ?? widget.userData['name'] ?? '';
+    final String fullName = widget.userData['username'] ?? '';
     List<String> nameParts = fullName.trim().split(' ');
 
     _nameController = TextEditingController(text: nameParts.isNotEmpty ? nameParts.first : '');
@@ -67,25 +67,28 @@ class _EditUserPageState extends State<EditUserPage> {
 
   Future<void> _cargarDatosExtra() async {
     final todosLosUsuarios = await AdminService().obtenerUsuarios();
-    _estudiantesDisponibles = todosLosUsuarios.where((u) => u['role'] == 'student').toList();
+    _estudiantesDisponibles = todosLosUsuarios
+        .where((u) => (u['userRole'] ?? u['role']) == 'student')
+        .toList();
 
     List dynamicStudents = widget.userData['monitoredStudentIds'] ?? [];
     List<TextEditingController> controllers = [];
 
-    // Traducimos los IDs a nombres para mostrarlos
     for (var id in dynamicStudents) {
       final int studentId = id is int ? id : int.tryParse(id.toString()) ?? 0;
       final match = _estudiantesDisponibles.firstWhere(
-              (e) => e['id'] == studentId,
-          orElse: () => null
+            (e) => (e['id'] ?? e['userId']) == studentId,
+        orElse: () => null,
       );
       if (match != null) {
-        controllers.add(TextEditingController(text: match['name'].toString()));
+        final String displayName = (match['username'] ?? match['name'] ?? '').toString();
+        controllers.add(TextEditingController(text: displayName));
       }
     }
 
     if (controllers.isEmpty) controllers.add(TextEditingController());
 
+    if (!mounted) return;
     setState(() {
       _studentsControllers = controllers;
       _isLoadingExtra = false;
@@ -172,11 +175,11 @@ class _EditUserPageState extends State<EditUserPage> {
           final nombreIntroducido = controller.text.trim().toLowerCase();
           if (nombreIntroducido.isNotEmpty) {
             final match = _estudiantesDisponibles.firstWhere(
-                    (e) => (e['name'] ?? '').toString().toLowerCase() == nombreIntroducido,
-                orElse: () => null
+                  (e) => (e['username'] ?? e['name'] ?? '').toString().toLowerCase() == nombreIntroducido,
+              orElse: () => null,
             );
             if (match != null) {
-              studentIds.add(match['id']);
+              studentIds.add(match['id'] ?? match['userId']);
             }
           }
         }
@@ -436,7 +439,8 @@ class _EditUserPageState extends State<EditUserPage> {
                   ),
 
                 // Bloque Condicional Tutor (Alumnos a cargo)
-                if (_selectedRole == 'Tutor' || _selectedRole == 'Professional')
+                // Bloque Condicional Tutor / Profesional (Alumnos a cargo)
+                if (_selectedRole == 'Tutor' || _selectedRole == 'Profesional')
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
@@ -444,7 +448,14 @@ class _EditUserPageState extends State<EditUserPage> {
                       color: Colors.grey[300],
                       borderRadius: BorderRadius.circular(25),
                     ),
-                    child: Column(
+                    child: _isLoadingExtra
+                        ? const Padding(
+                      padding: EdgeInsets.all(16.0),
+                      child: Center(
+                        child: CircularProgressIndicator(color: ICON_COLORS),
+                      ),
+                    )
+                        : Column(
                       children: [
                         const Text(
                           'Alumnos a cargo',
@@ -452,29 +463,31 @@ class _EditUserPageState extends State<EditUserPage> {
                         ),
                         const SizedBox(height: 12),
                         ...List.generate(_studentsControllers.length, (index) {
+                          final currentController = _studentsControllers[index];
                           return Padding(
+                            key: ObjectKey(currentController),
                             padding: const EdgeInsets.only(bottom: 8.0),
-                            child: // Sustituye el TextFormField de los alumnos a cargo por esto:
-                            Autocomplete<String>(
+                            child: Autocomplete<String>(
+                              initialValue: TextEditingValue(text: currentController.text),
                               optionsBuilder: (TextEditingValue textEditingValue) {
-                                if (textEditingValue.text.isEmpty) return const Iterable<String>.empty();
+                                if (textEditingValue.text.isEmpty) {
+                                  return const Iterable<String>.empty();
+                                }
                                 final busqueda = textEditingValue.text.toLowerCase();
                                 return _estudiantesDisponibles
-                                    .map((e) => (e['name'] ?? '').toString())
+                                    .map((e) => (e['username'] ?? e['name'] ?? '').toString())
                                     .where((nombre) => nombre.toLowerCase().contains(busqueda));
                               },
+                              onSelected: (String selection) {
+                                currentController.text = selection;
+                              },
                               fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
-                                // Si el controlador ya tiene texto (al cargar), lo sincronizamos
-                                if (autoController.text != _studentsControllers[index].text) {
-                                  autoController.text = _studentsControllers[index].text;
-                                }
-                                autoController.addListener(() {
-                                  _studentsControllers[index].text = autoController.text;
-                                });
-
                                 return TextFormField(
                                   controller: autoController,
                                   focusNode: focusNode,
+                                  onChanged: (texto) {
+                                    currentController.text = texto;
+                                  },
                                   decoration: InputDecoration(
                                     hintText: 'Escribe el nombre del alumno...',
                                     filled: true,
@@ -491,10 +504,7 @@ class _EditUserPageState extends State<EditUserPage> {
                                   ),
                                 );
                               },
-                              onSelected: (String selection) {
-                                _studentsControllers[index].text = selection;
-                              },
-                            )
+                            ),
                           );
                         }),
                         const SizedBox(height: 8),
