@@ -118,7 +118,7 @@ async function makeTaskOneshot(taskId, beginDate) {
 
 const holidays = new Holidays('ES', 'AN');
 const SCHOOL_TIME_BEGIN = 8; // TODO: cambiar esto a los valores reales
-const SCHOOL_TIME_END = 14;
+const SCHOOL_TIME_END = 15;
 
 /**
  * Comprueba si una fecha corresponde a un día laboral.
@@ -141,6 +141,8 @@ function isWorkDay(date) {
 function isIntervalInSchoolTime(beginDateTime, durationMinutes) {
     const endDateTime = new Date(beginDateTime);
     endDateTime.setMinutes(endDateTime.getMinutes() + durationMinutes);
+    const beginDateTimeHours = beginDateTime.getHours() + (beginDateTime.getMinutes() / 60);
+    const endDateTimeHours = endDateTime.getHours() + (endDateTime.getMinutes() / 60); 
     if(durationMinutes > (SCHOOL_TIME_END - SCHOOL_TIME_BEGIN) * 60) { // No puede estar dentro del horario escolar si dura más que éste
         return false;
     }
@@ -150,7 +152,7 @@ function isIntervalInSchoolTime(beginDateTime, durationMinutes) {
     if(!isWorkDay(beginDateTime)) {
         return false;
     }
-    return (beginDateTime.getHours() >= SCHOOL_TIME_BEGIN && endDateTime.getHours() <= SCHOOL_TIME_END);
+    return (beginDateTimeHours >= SCHOOL_TIME_BEGIN && endDateTimeHours < SCHOOL_TIME_END);
 }
 
 /**
@@ -161,22 +163,24 @@ function isIntervalInSchoolTime(beginDateTime, durationMinutes) {
 function isIntervalOutsideSchoolTime(beginDateTime, durationMinutes) {
     const endDateTime = new Date(beginDateTime);
     endDateTime.setMinutes(endDateTime.getMinutes() + durationMinutes);
+    const beginDateTimeHours = beginDateTime.getHours() + (beginDateTime.getMinutes() / 60);
+    const endDateTimeHours = endDateTime.getHours() + (endDateTime.getMinutes() / 60); 
     if(endDateTime.getDate() === beginDateTime.getDate()) {
         if(!isWorkDay(beginDateTime)) {
             return true;
         }
-        return (beginDateTime.getHours() > SCHOOL_TIME_END || endDateTime.getHours() < SCHOOL_TIME_BEGIN);
+        return (beginDateTimeHours >= SCHOOL_TIME_END || endDateTimeHours < SCHOOL_TIME_BEGIN);
     } else {
         const beginDayIsWork = isWorkDay(beginDateTime);
         const endDayIsWork = isWorkDay(endDateTime);
         if(!beginDayIsWork && !endDayIsWork) {
             return true;
         } else if(beginDayIsWork && endDayIsWork) {
-            return beginDateTime.getHours() > SCHOOL_TIME_END && endDateTime.getHours() < SCHOOL_TIME_BEGIN;
+            return beginDateTimeHours >= SCHOOL_TIME_END && endDateTimeHours < SCHOOL_TIME_BEGIN;
         } else if(endDayIsWork) {
-            return endDateTime.getHours() < SCHOOL_TIME_BEGIN;
+            return endDateTimeHours < SCHOOL_TIME_BEGIN;
         } else {
-            return beginDateTime.getHours() > SCHOOL_TIME_END;
+            return beginDateTimeHours >= SCHOOL_TIME_END;
         }
     }
 }
