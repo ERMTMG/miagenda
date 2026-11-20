@@ -1,16 +1,21 @@
 import 'dart:convert';
-
 import 'package:http/http.dart' as http;
-
 import 'auth_service.dart';
 
-/// Cliente HTTP de gestión de clases.
-/// La fuente de verdad es la API y MariaDB; esta clase no guarda datos localmente.
 class ClassService {
   final String baseUrl = 'http://10.0.2.2:3000';
   final AuthService _auth = AuthService();
 
-  Future<List<dynamic>> getClasses() async {
+  int totalPages = 1;
+  int totalClasses = 0;
+
+  Future<List<dynamic>> getClasses(
+      int numPage, {
+        int pageSize = 8,
+        String filter = 'none',
+        String? filterTerm,
+        String order = 'default',
+      }) async {
     final String? cookie = _auth.cookie;
 
     if (cookie == null) {
@@ -18,23 +23,40 @@ class ClassService {
       return [];
     }
 
-    try{
+    try {
+      final Map<String, String> queryParams = {
+        'page': numPage.toString(),
+        'pageSize': pageSize.toString(),
+        'filter': filter,
+        'order': order,
+      };
+
+      if (filterTerm != null && filterTerm.trim().isNotEmpty) {
+        queryParams['filterTerm'] = filterTerm.trim();
+      }
+
+      final uri = Uri.parse('$baseUrl/api/admin/classes').replace(
+        queryParameters: queryParams,
+      );
+
       final response = await http.get(
-        Uri.parse('$baseUrl/api/admin/classes?page=1&pageSize=128'),
+        uri,
         headers: {
           'Content-Type': 'application/json',
           'Cookie': cookie,
         },
       );
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
+        totalPages = data['totalPages'] ?? 1;
+        totalClasses = data['totalClasses'] ?? 0;
         return data['classes'] ?? [];
       } else {
-        print('Error al obtener clases: ${response.statusCode}');
+        print('Error al obtener clases: ${response.statusCode} - ${response.body}');
         return [];
       }
-
-    }catch (e){
+    } catch (e) {
       print('Excepción al conectar con la API: $e');
       return [];
     }

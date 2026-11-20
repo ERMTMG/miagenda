@@ -44,8 +44,8 @@ class _AddClassPageState extends State<AddClassPage> {
     // Importa y usa tu AdminService para sacar todos los usuarios
     final todosLosUsuarios = await AdminService().obtenerUsuarios();
     setState(() {
-      _profesoresDisponibles = todosLosUsuarios.where((u) => u['role'] == 'professional').toList();
-      _alumnosDisponibles = todosLosUsuarios.where((u) => u['role'] == 'student').toList();
+      _profesoresDisponibles = todosLosUsuarios.where((u) => u['userRole'] == 'professional').toList();
+      _alumnosDisponibles = todosLosUsuarios.where((u) => u['userRole'] == 'student').toList();
     });
   }
 
@@ -228,7 +228,7 @@ class _AddClassPageState extends State<AddClassPage> {
         for (var controller in _teachersControllers) {
           final nombreInput = controller.text.trim().toLowerCase();
           if (nombreInput.isNotEmpty) {
-            final match = _profesoresDisponibles.firstWhere((e) => (e['name'] ?? '').toString().toLowerCase() == nombreInput, orElse: () => null);
+            final match = _profesoresDisponibles.firstWhere((e) => (e['username'] ?? '').toString().toLowerCase() == nombreInput, orElse: () => null);
             if (match != null) miembrosAAnadir.add(match['id']);
           }
         }
@@ -237,7 +237,7 @@ class _AddClassPageState extends State<AddClassPage> {
         for (var controller in _studentsControllers) {
           final nombreInput = controller.text.trim().toLowerCase();
           if (nombreInput.isNotEmpty) {
-            final match = _alumnosDisponibles.firstWhere((e) => (e['name'] ?? '').toString().toLowerCase() == nombreInput, orElse: () => null);
+            final match = _alumnosDisponibles.firstWhere((e) => (e['username'] ?? '').toString().toLowerCase() == nombreInput, orElse: () => null);
             if (match != null) miembrosAAnadir.add(match['id']);
           }
         }
@@ -445,7 +445,7 @@ class _AddClassPageState extends State<AddClassPage> {
                               }
                               final busqueda = textEditingValue.text.toLowerCase();
                               return _profesoresDisponibles
-                                  .map((e) => (e['name'] ?? '').toString())
+                                  .map((e) => (e['username'] ?? '').toString())
                                   .where((nombre) => nombre.toLowerCase().contains(busqueda));
                             },
                             fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
@@ -522,7 +522,7 @@ class _AddClassPageState extends State<AddClassPage> {
                               }
                               final busqueda = textEditingValue.text.toLowerCase();
                               return _alumnosDisponibles
-                                  .map((e) => (e['name'] ?? '').toString())
+                                  .map((e) => (e['username'] ?? '').toString())
                                   .where((nombre) => nombre.toLowerCase().contains(busqueda));
                             },
                             fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
