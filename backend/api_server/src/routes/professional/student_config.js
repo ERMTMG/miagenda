@@ -1,4 +1,4 @@
-import { getStudentConfig, setStudentConfig } from "../../impl/student_config.js";
+import { getStudentConfig, hasStudentAutonomyPermission, setStudentConfig } from "../../impl/student_config.js";
 import { checkTutorManagement } from "../../impl/tutor_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
@@ -98,6 +98,12 @@ export default async function professionalStudentConfigRoutes(fastify) {
         if(managementCheck !== true) {
             return reply.code(400).send({
                 error: 'Student not managed'
+            });
+        }
+        const studentAutonomyCheck = await hasStudentAutonomyPermission(studentId);
+        if(studentAutonomyCheck !== false) {
+            return reply.code(400).send({
+                error: 'Student is autonomous'
             });
         }
         /** 
