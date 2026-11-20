@@ -65,10 +65,10 @@ class _EditClassPageState extends State<EditClassPage> {
     for (int id in miembrosActuales) {
       final user = todosLosUsuarios.firstWhere((u) => u['id'] == id, orElse: () => null);
       if (user != null) {
-        if (user['role'] == 'professional') {
-          _teachersControllers.add(TextEditingController(text: user['name']?.toString() ?? ''));
-        } else if (user['role'] == 'student') {
-          _studentsControllers.add(TextEditingController(text: user['name']?.toString() ?? ''));
+        if (user['userRole'] == 'professional') {
+          _teachersControllers.add(TextEditingController(text: user['username']?.toString() ?? ''));
+        } else if (user['userRole'] == 'student') {
+          _studentsControllers.add(TextEditingController(text: user['username']?.toString() ?? ''));
         }
       }
     }
@@ -77,8 +77,8 @@ class _EditClassPageState extends State<EditClassPage> {
     if (_studentsControllers.isEmpty) _studentsControllers.add(TextEditingController());
 
     setState(() {
-      _profesoresDisponibles = todosLosUsuarios.where((u) => u['role'] == 'professional').toList();
-      _alumnosDisponibles = todosLosUsuarios.where((u) => u['role'] == 'student').toList();
+      _profesoresDisponibles = todosLosUsuarios.where((u) => u['userRole'] == 'professional').toList();
+      _alumnosDisponibles = todosLosUsuarios.where((u) => u['userRole'] == 'student').toList();
       _isLoading = false;
     });
   }
@@ -216,7 +216,7 @@ class _EditClassPageState extends State<EditClassPage> {
     for (var controller in _teachersControllers) {
       final name = controller.text.trim().toLowerCase();
       if (name.isNotEmpty) {
-        final match = _profesoresDisponibles.firstWhere((e) => (e['name'] ?? '').toString().toLowerCase() == name, orElse: () => null);
+        final match = _profesoresDisponibles.firstWhere((e) => (e['username'] ?? '').toString().toLowerCase() == name, orElse: () => null);
         if (match != null) currentMemberIds.add(match['id']);
       }
     }
@@ -224,7 +224,7 @@ class _EditClassPageState extends State<EditClassPage> {
     for (var controller in _studentsControllers) {
       final name = controller.text.trim().toLowerCase();
       if (name.isNotEmpty) {
-        final match = _alumnosDisponibles.firstWhere((e) => (e['name'] ?? '').toString().toLowerCase() == name, orElse: () => null);
+        final match = _alumnosDisponibles.firstWhere((e) => (e['username'] ?? '').toString().toLowerCase() == name, orElse: () => null);
         if (match != null) currentMemberIds.add(match['id']);
       }
     }
@@ -346,7 +346,7 @@ class _EditClassPageState extends State<EditClassPage> {
                             optionsBuilder: (textEditingValue) {
                               if (textEditingValue.text.isEmpty) return const Iterable<String>.empty();
                               return _profesoresDisponibles
-                                  .map((e) => (e['name'] ?? '').toString())
+                                  .map((e) => (e['username'] ?? '').toString())
                                   .where((nombre) => nombre.toLowerCase().contains(textEditingValue.text.toLowerCase()));
                             },
                             onSelected: (selection) => _teachersControllers[index].text = selection,
@@ -397,7 +397,7 @@ class _EditClassPageState extends State<EditClassPage> {
                             optionsBuilder: (textEditingValue) {
                               if (textEditingValue.text.isEmpty) return const Iterable<String>.empty();
                               return _alumnosDisponibles
-                                  .map((e) => (e['name'] ?? '').toString())
+                                  .map((e) => (e['username'] ?? '').toString())
                                   .where((nombre) => nombre.toLowerCase().contains(textEditingValue.text.toLowerCase()));
                             },
                             onSelected: (selection) => _studentsControllers[index].text = selection,

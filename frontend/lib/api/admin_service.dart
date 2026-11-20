@@ -21,7 +21,7 @@ class AdminService {
 
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/api/admin/users?page=1&pageSize=8'),
+        Uri.parse('$baseUrl/api/admin/users/lite'),
         headers: {
           'Content-Type': 'application/json',
           'Cookie': cookie,
