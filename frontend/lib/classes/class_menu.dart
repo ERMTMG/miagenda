@@ -290,7 +290,7 @@ class _ClassesMenuState extends State<ClassesMenu> {
       appBar: AppBar(
         title: const Text(
           'Lista de clases',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
         ),
         centerTitle: true,
         backgroundColor: ICON_COLORS,

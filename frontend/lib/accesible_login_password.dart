@@ -1,12 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/students/daily_student_schedule.dart';
 import 'admin/admin_menu.dart';
-import 'students/student_menu.dart';
 import 'professional/proffesional_menu.dart';
 import 'api/arasaac_service.dart';
+import 'api/auth_service.dart';
 
 // Colores Sikkens
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
 const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
+
+class PasswordSlotEntry {
+  final String keyword;
+  final ArasaacPictogram pictogram;
+
+  PasswordSlotEntry({
+    required this.keyword,
+    required this.pictogram,
+  });
+}
 
 class AccessibleLoginPasswordPage extends StatefulWidget {
   final dynamic selectedUser;
@@ -24,6 +35,7 @@ class AccessibleLoginPasswordPage extends StatefulWidget {
 class _AccessibleLoginPasswordPageState
     extends State<AccessibleLoginPasswordPage> {
   final ArasaacService _arasaacService = ArasaacService();
+  final AuthService _authService = AuthService();
 
   // Pictogramas de cabecera y acción
   ArasaacPictogram? _pictoEntrar;
@@ -50,8 +62,12 @@ class _AccessibleLoginPasswordPageState
   List<ArasaacPictogram?> _tecladoPictogramas = List.filled(11, null);
   bool _isLoading = true;
 
-  // Contraseña de 4 pictogramas seleccionada por el usuario
-  final List<ArasaacPictogram?> _passwordSlots = List.filled(4, null);
+  // Contraseña de 4 pictogramas seleccionada por el usuario (guarda palabra + pictograma)
+  final List<PasswordSlotEntry?> _passwordSlots = List.filled(4, null);
+
+  // Cadena concatenada de los pictogramas seleccionados (ej: "caracolhojatortugacactus")
+  String get _passwordString =>
+      _passwordSlots.map((slot) => slot?.keyword ?? '').join();
 
   @override
   void initState() {
@@ -100,18 +116,23 @@ class _AccessibleLoginPasswordPageState
     }
   }
 
-  // Añade un pictograma al primer hueco libre de los 4 cuadrados
-  void _onPictogramPressed(ArasaacPictogram? picto) {
+  // Añade el pictograma y su string clave al primer hueco libre de los 4 cuadrados
+  void _onPictogramPressed(int index) {
+    final picto = _tecladoPictogramas[index];
     if (picto == null) return;
+
     final int nextEmptyIndex = _passwordSlots.indexWhere((slot) => slot == null);
     if (nextEmptyIndex != -1) {
       setState(() {
-        _passwordSlots[nextEmptyIndex] = picto;
+        _passwordSlots[nextEmptyIndex] = PasswordSlotEntry(
+          keyword: _keywordsTeclado[index],
+          pictogram: picto,
+        );
       });
     }
   }
 
-  // Borra el último pictograma introducido o reinicia si ya estaba vacío
+  // Borra el último pictograma introducido o vuelve atrás si ya estaba vacío
   void _clearLastOrBack() {
     final int lastFilledIndex =
     _passwordSlots.lastIndexWhere((slot) => slot != null);
@@ -124,8 +145,8 @@ class _AccessibleLoginPasswordPageState
     }
   }
 
-  // Valida que los 4 pictogramas estén puestos y entra al menú
-  void _submitAccessiblePassword() {
+  // Valida que los 4 pictogramas estén puestos, construye el string y entra al menú
+  Future<void> _submitAccessiblePassword() async {
     final bool isComplete = _passwordSlots.every((slot) => slot != null);
     if (!isComplete) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -138,12 +159,23 @@ class _AccessibleLoginPasswordPageState
       return;
     }
 
+    // String resultante: ej. "caracolhojatortugacactus"
+    final String passwordGenerada = _passwordString;
     final String userName =
-        widget.selectedUser?['name']?.toString() ?? 'Usuario';
+        widget.selectedUser?['name']?.toString() ??
+            widget.selectedUser?['username']?.toString() ??
+            'Usuario';
+
+    print('Contraseña accesible generada: $passwordGenerada');
+
+    // Si quieres autenticar contra tu API con ese usuario y contraseña concatenada:
+    // final loginOk = await _authService.login(userName, passwordGenerada);
+
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('¡Bienvenido/a, $userName!'),
+          content: Text('¡Bienvenido/a, $userName!'),
         backgroundColor: Colors.green,
         duration: const Duration(seconds: 1),
       ),
@@ -152,7 +184,7 @@ class _AccessibleLoginPasswordPageState
     final String? role = widget.selectedUser?['role']?.toString();
     final Widget menu;
     if (role == 'student') {
-      menu = const StudentMenu();
+      menu = const StudentSchedulePage();
     } else if (role == 'professional' || role == 'family-tutor') {
       menu = const ProfessionalMenu();
     } else {
@@ -162,7 +194,7 @@ class _AccessibleLoginPasswordPageState
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (context) => menu),
-      (route) => false,
+          (route) => false,
     );
   }
 
@@ -308,7 +340,6 @@ class _AccessibleLoginPasswordPageState
                   const Expanded(
                     child: SizedBox(),
                   ),
-                  // Espacio simétrico a la derecha para centrar "Meter contraseña"
                   const SizedBox(width: 52),
                 ],
               ),
@@ -321,9 +352,9 @@ class _AccessibleLoginPasswordPageState
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: List.generate(4, (index) {
-                    final picto = _passwordSlots[index];
+                    final slot = _passwordSlots[index];
                     return GestureDetector(
-                      onTap: picto != null
+                      onTap: slot != null
                           ? () {
                         setState(() {
                           _passwordSlots[index] = null;
@@ -337,13 +368,13 @@ class _AccessibleLoginPasswordPageState
                         decoration: BoxDecoration(
                           color: Colors.grey[400],
                           borderRadius: BorderRadius.circular(14),
-                          border: picto != null
+                          border: slot != null
                               ? Border.all(color: ICON_COLORS, width: 2.0)
                               : null,
                         ),
-                        child: picto != null
+                        child: slot != null
                             ? Image.network(
-                          picto.imageUrl,
+                          slot.pictogram.imageUrl,
                           fit: BoxFit.contain,
                         )
                             : const SizedBox.shrink(),
@@ -423,7 +454,7 @@ class _AccessibleLoginPasswordPageState
                         // Casillas 0..10: Los 11 pictogramas de ARASAAC
                         final picto = _tecladoPictogramas[index];
                         return GestureDetector(
-                          onTap: () => _onPictogramPressed(picto),
+                          onTap: () => _onPictogramPressed(index),
                           child: Container(
                             padding: const EdgeInsets.all(4),
                             color: Colors.transparent,

@@ -292,6 +292,15 @@ class _AddClassPageState extends State<AddClassPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
+        title: const Text(
+          'Dar de alta clase',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+          ),
+        ),
+        centerTitle: true,
         leadingWidth: 90,
         leading: Padding(
           padding: const EdgeInsets.only(left: 12.0, top: 6.0, bottom: 6.0),
@@ -317,15 +326,6 @@ class _AddClassPageState extends State<AddClassPage> {
               children: [
                 const SizedBox(height: 10),
 
-                const Text(
-                  'Dar de alta clase',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black,
-                  ),
-                ),
-                const SizedBox(height: 20),
 
                 // Campo: Nombre de la Clase
                 TextFormField(

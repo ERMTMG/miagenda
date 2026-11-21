@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/students/daily_student_schedule.dart';
 import 'package:frontend/users/AltaUsuario.dart';
 import 'package:frontend/classes/alta_clase.dart';
 import 'package:frontend/task/alta_tarea.dart';
 import 'package:frontend/professional/proffesional_menu.dart';
-import 'package:frontend/students/student_menu.dart';
+import 'package:frontend/students/daily_student_schedule.dart';
 import '../login.dart';
 import '../users/user_menu.dart';
 import '../classes/class_menu.dart';
 import '../api/auth_service.dart';
+
 
 //En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
 const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); //lila (y7.27.43)
@@ -138,7 +140,7 @@ class _AdminMenuState extends State<AdminMenu> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const StudentMenu(),
+                        builder: (context) => const StudentSchedulePage(),
                       ),
                     );
                   },
@@ -216,6 +218,30 @@ class _AdminMenuState extends State<AdminMenu> {
                   },
                   icon: const Icon(Icons.add_task),
                   label: const Text('Dar de alta tarea'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ICON_COLORS,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                //Horario del estudiante
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const StudentSchedulePage(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.add_task),
+                  label: const Text('Horario estudiante'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ICON_COLORS,
                     foregroundColor: Colors.white,
