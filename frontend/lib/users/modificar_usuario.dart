@@ -394,7 +394,7 @@ class _EditUserPageState extends State<EditUserPage> {
                     child: Column(
                       children: [
                         const Text(
-                          'Alérgenos/Necesidades dietéticas',
+                          'Necesidades dietéticas',
                           style: TextStyle(fontSize: 14, color: Colors.black),
                         ),
                         const SizedBox(height: 12),

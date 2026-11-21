@@ -222,6 +222,15 @@ class _AddUserPageState extends State<AddUserPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
+        title: Text(
+          'Dar de alta usuario',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+          )
+        ),
+        centerTitle: true,
         leading: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Image.asset(
@@ -405,7 +414,7 @@ class _AddUserPageState extends State<AddUserPage> {
                     child: Column(
                       children: [
                         const Text(
-                          'Alérgenos/Necesidades dietéticas',
+                          'Necesidades dietéticas',
                           style: TextStyle(fontSize: 14, color: Colors.black),
                         ),
                         const SizedBox(height: 12),
