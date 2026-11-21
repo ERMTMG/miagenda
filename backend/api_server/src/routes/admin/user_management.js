@@ -93,7 +93,7 @@ export default async function adminUserManagerRoutes(fastify) {
         }
     });
 
-    fastify.get('/users/lite', async (_, _) => { // GET /api/admin/users/lite, obtener lista de usuarios con menos información para autocomplete
+    fastify.get('/users/lite', async (_1, _2) => { // GET /api/admin/users/lite, obtener lista de usuarios con menos información para autocomplete
         const users = await getUserBasicList();
         return { users };
     });
