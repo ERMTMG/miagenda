@@ -69,8 +69,15 @@ export async function getStudentTasks(studentId, until) {
  * @returns {[string, string]} El primer elemento es la cadena de fecha `YYYY-MM-DD` y el segundo es la cadena de hora `HH:MM:SS`
  */
 export function separateDateTime(dateTime) {
-    const dateString = `${dateTime.getFullYear()}-${dateTime.getMonth() + 1}-${dateTime.getDate()}`;
-    const timeString = `${dateTime.getHours()}:${dateTime.getMinutes()}:${dateTime.getSeconds()}`;
+    const yyyy      = dateTime.getFullYear().toString().padStart(4, '0');
+    const mmonths   = dateTime.getMonth().toString().padStart(2, '0');
+    const dd        = dateTime.getDate().toString().padStart(2, '0');
+    const hh        = dateTime.getHours().toString().padStart(2, '0');
+    const mminutes  = dateTime.getMinutes().toString().padStart(2, '0');
+    const ss        = dateTime.getSeconds().toString().padStart(2, '0');
+
+    const dateString = `${yyyy}-${mmonths}-${dd}`;
+    const timeString = `${hh}:${mminutes}:${ss}`;
     return [dateString, timeString];
 }
 
@@ -265,7 +272,7 @@ async function doesTaskIntersectPreexisting(studentId, beginDateTime, durationMi
  * @param {number} studentId 
  * @param {number} authorId 
  * @param {TaskCreationData} taskCreationData 
- * @param {'offschool' | 'onschool'} timeRestriction Cambia la restricción: Si es `'offschool'`, la tarea debe estar fuera del horario escolar; si es `'onschool'`, debe estar dentro.
+ * @param {'offschool' | 'onschool' | null} timeRestriction Cambia la restricción: Si es `'offschool'`, la tarea debe estar fuera del horario escolar; si es `'onschool'`, debe estar dentro.
  * @returns {Promise<number | 'intersect' | 'schooltime'>}
  */
 export async function createNewStudentTask(studentId, authorId, taskCreationData, timeRestriction) {
