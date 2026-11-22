@@ -1,15 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'admin/admin_menu.dart';
 import 'api/admin_service.dart';
 import 'api/arasaac_service.dart';
-import 'api/auth_service.dart';
 import 'login.dart';
 import 'accesible_login_password.dart';
-
-// Colores Sikkens
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
-const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
+import 'components/app_colors.dart';
 
 class AccessibleLoginPage extends StatefulWidget {
   const AccessibleLoginPage({super.key});
@@ -19,7 +14,6 @@ class AccessibleLoginPage extends StatefulWidget {
 }
 
 class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
-  final AuthService _authService = AuthService();
   final ArasaacService _arasaacService = ArasaacService();
 
   // Pictogramas obtenidos desde tu API de ARASAAC
@@ -123,9 +117,9 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
     final int startIndex = _currentPage * _itemsPerPage;
 
     return Scaffold(
-      backgroundColor: BACKGROUND_COLORS,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: ICON_COLORS,
+        backgroundColor: AppColors.primaryLilac,
         foregroundColor: Colors.black,
         automaticallyImplyLeading: false,
         elevation: 0,
@@ -298,7 +292,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
               // CUADRÍCULA DE USUARIOS 4x5 CON CUADRADOS MÁS PEQUEÑOS Y CENTRADOS
               Expanded(
                 child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: ICON_COLORS))
+                    ? const Center(child: CircularProgressIndicator(color: AppColors.primaryLilac))
                     : Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 310),
@@ -399,7 +393,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                       );
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: ICON_COLORS,
+                      backgroundColor: AppColors.primaryLilac,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                       shape: RoundedRectangleBorder(
@@ -442,20 +436,6 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
       ),
 
       // PIE DE PÁGINA COPYRIGHT
-      bottomNavigationBar: Container(
-        color: Colors.grey[300],
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        child: const Row(
-          children: [
-            Icon(Icons.copyright, size: 14, color: Colors.black87),
-            SizedBox(width: 8),
-            Text(
-              'Copyright Seluvis, 2026',
-              style: TextStyle(color: Colors.black87, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

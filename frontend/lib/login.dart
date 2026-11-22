@@ -5,9 +5,8 @@ import 'admin/admin_menu.dart';
 import 'professional/proffesional_menu.dart';
 import 'api/auth_service.dart';
 import 'tutor/tutor_menu.dart';
+import 'components/app_colors.dart';
 
-// En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
 const int PASSWORD_MAX_LENGTH = 8;
 
 class LoginPage extends StatefulWidget {
@@ -37,7 +36,7 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  // Envia el formulario
+  // Envía el formulario
   void _submitForm() async {
     if (_formKey.currentState!.validate()) {
       // Muestra el SnackBar de información
@@ -93,7 +92,7 @@ class _LoginPageState extends State<LoginPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Usuarios'),
-        backgroundColor: ICON_COLORS,
+        backgroundColor: AppColors.primaryLilac,
         foregroundColor: Colors.white,
         automaticallyImplyLeading: false,
         leading: Padding(
@@ -129,7 +128,7 @@ class _LoginPageState extends State<LoginPage> {
                           const Icon(
                             Icons.lock_outline_rounded,
                             size: 64,
-                            color: ICON_COLORS,
+                            color: AppColors.primaryLilac,
                           ),
                           const SizedBox(height: 16),
 
@@ -220,7 +219,7 @@ class _LoginPageState extends State<LoginPage> {
                                   Icon(
                                     Icons.accessibility,
                                     size: 64,
-                                    color: ICON_COLORS,
+                                    color: AppColors.primaryLilac,
                                   ),
                                   SizedBox(height: 8),
                                   Text(
@@ -237,7 +236,7 @@ class _LoginPageState extends State<LoginPage> {
                           ElevatedButton(
                             onPressed: _submitForm,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: ICON_COLORS,
+                              backgroundColor: AppColors.primaryLilac,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 16),
                               shape: RoundedRectangleBorder(

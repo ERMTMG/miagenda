@@ -4,10 +4,8 @@ import 'admin/admin_menu.dart';
 import 'professional/proffesional_menu.dart';
 import 'api/arasaac_service.dart';
 import 'api/auth_service.dart';
+import 'components/app_colors.dart';
 
-// Colores Sikkens
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
-const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
 
 class PasswordSlotEntry {
   final String keyword;
@@ -59,7 +57,7 @@ class _AccessibleLoginPasswordPageState
     'guitarra',
   ];
 
-  List<ArasaacPictogram?> _tecladoPictogramas = List.filled(11, null);
+  final List<ArasaacPictogram?> _tecladoPictogramas = List.filled(11, null);
   bool _isLoading = true;
 
   // Contraseña de 4 pictogramas seleccionada por el usuario (guarda palabra + pictograma)
@@ -161,12 +159,11 @@ class _AccessibleLoginPasswordPageState
 
     // String resultante: ej. "caracolhojatortugacactus"
     final String passwordGenerada = _passwordString;
-    final String userName =
-        widget.selectedUser?['name']?.toString() ??
-            widget.selectedUser?['username']?.toString() ??
-            'Usuario';
+    final String userName = widget.selectedUser?['name']?.toString() ??
+        widget.selectedUser?['username']?.toString() ??
+        'Usuario';
 
-    print('Contraseña accesible generada: $passwordGenerada');
+    debugPrint('Contraseña accesible generada: $passwordGenerada');
 
     // Si quieres autenticar contra tu API con ese usuario y contraseña concatenada:
     // final loginOk = await _authService.login(userName, passwordGenerada);
@@ -175,7 +172,7 @@ class _AccessibleLoginPasswordPageState
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-          content: Text('¡Bienvenido/a, $userName!'),
+        content: Text('¡Bienvenido/a, $userName!'),
         backgroundColor: Colors.green,
         duration: const Duration(seconds: 1),
       ),
@@ -201,9 +198,9 @@ class _AccessibleLoginPasswordPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BACKGROUND_COLORS,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: ICON_COLORS,
+        backgroundColor: AppColors.primaryLilac,
         foregroundColor: Colors.black,
         automaticallyImplyLeading: false,
         elevation: 0,
@@ -369,7 +366,7 @@ class _AccessibleLoginPasswordPageState
                           color: Colors.grey[400],
                           borderRadius: BorderRadius.circular(14),
                           border: slot != null
-                              ? Border.all(color: ICON_COLORS, width: 2.0)
+                              ? Border.all(color: AppColors.primaryLilac, width: 2.0)
                               : null,
                         ),
                         child: slot != null
@@ -390,7 +387,7 @@ class _AccessibleLoginPasswordPageState
               Expanded(
                 child: _isLoading
                     ? const Center(
-                    child: CircularProgressIndicator(color: ICON_COLORS))
+                    child: CircularProgressIndicator(color: AppColors.primaryLilac))
                     : Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 340),
@@ -484,20 +481,6 @@ class _AccessibleLoginPasswordPageState
       ),
 
       // PIE DE PÁGINA COPYRIGHT
-      bottomNavigationBar: Container(
-        color: Colors.grey[300],
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        child: const Row(
-          children: [
-            Icon(Icons.copyright, size: 14, color: Colors.black87),
-            SizedBox(width: 8),
-            Text(
-              'Copyright Seluvis, 2026',
-              style: TextStyle(color: Colors.black87, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

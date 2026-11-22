@@ -3,13 +3,10 @@ import '../api/arasaac_service.dart';
 import '../task/alta_tarea.dart';
 import 'weekly_student_schedule.dart';
 import '../task/task_view.dart';
-
-// Colores Sikkens
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
-const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
-const SOFT_LILAC_PILL = Color.fromRGBO(201, 184, 194, 1.0);
-const TASK_CARD_BG = Color.fromRGBO(229, 224, 221, 1.0);
-const COMPLETED_GREEN = Color.fromRGBO(39, 189, 36, 1.0);
+import '../components/app_colors.dart';
+import '../components/custom_app_bar.dart';
+import '../components/pill_pagination.dart';
+import '../components/arasaac_pictogram_box.dart';
 
 class StudentTaskItem {
   final String title;
@@ -220,7 +217,6 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     return null;
   }
 
-  // Convierte la lista de pasos creada en AddTaskPage a TaskStepViewItem
   List<TaskStepViewItem> _parseStepsFromResult(
       List rawSteps, String fallbackKeyword) {
     return rawSteps.map((step) {
@@ -248,7 +244,6 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     }).toList();
   }
 
-  // Convierte los planes alternativos creados en AddTaskPage a AlternativePlanViewItem
   List<AlternativePlanViewItem> _parseAlternativePlansFromResult(
       List rawPlans, String fallbackKeyword) {
     return rawPlans.map((plan) {
@@ -257,8 +252,8 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
         (plan['name'] ?? plan['title'] ?? 'Plan alternativo').toString();
         final dynamic planPicId = plan['pictogramId'];
         final List rawPlanSteps = (plan['steps'] as List?) ?? [];
-        final parsedPlanSteps = _parseStepsFromResult(
-            rawPlanSteps, planName.toLowerCase());
+        final parsedPlanSteps =
+        _parseStepsFromResult(rawPlanSteps, planName.toLowerCase());
 
         return AlternativePlanViewItem(
           title: planName,
@@ -381,44 +376,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: ICON_COLORS,
-        foregroundColor: Colors.white,
-        automaticallyImplyLeading: false,
-        elevation: 0,
-        leadingWidth: 90,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12.0, top: 6.0, bottom: 6.0),
-          child: Image.asset(
-            'imgs/seluvis.png',
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) =>
-            const Icon(Icons.school, color: Colors.white, size: 32),
-          ),
-        ),
-        title: const Text(
-          'Mi horario diario',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 22,
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12.0),
-            child: IconButton(
-              icon: const Icon(
-                Icons.account_circle_outlined,
-                color: Colors.black,
-                size: 42,
-              ),
-              onPressed: () {},
-            ),
-          ),
-        ],
-      ),
+      appBar: const SeluvisAppBar(title: 'Mi horario diario'),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
@@ -430,7 +388,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                 padding:
                 const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 decoration: BoxDecoration(
-                  color: SOFT_LILAC_PILL,
+                  color: AppColors.softLilacPill,
                   borderRadius: BorderRadius.circular(28),
                 ),
                 child: Row(
@@ -488,7 +446,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                   padding:
                   const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                   decoration: BoxDecoration(
-                    color: SOFT_LILAC_PILL,
+                    color: AppColors.softLilacPill,
                     borderRadius: BorderRadius.circular(28),
                   ),
                   child: Row(
@@ -537,7 +495,8 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
               Expanded(
                 child: _isLoading
                     ? const Center(
-                  child: CircularProgressIndicator(color: ICON_COLORS),
+                  child: CircularProgressIndicator(
+                      color: AppColors.primaryLilac),
                 )
                     : ListView.separated(
                   physics: const NeverScrollableScrollPhysics(),
@@ -559,77 +518,11 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
               const SizedBox(height: 10),
 
               // 4. PAGINACIÓN: "<<  1 de 2  >>"
-              Container(
-                width: 280,
-                padding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                decoration: BoxDecoration(
-                  color: SOFT_LILAC_PILL,
-                  borderRadius: BorderRadius.circular(25),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _currentPage > 0
-                          ? () {
-                        setState(() {
-                          _currentPage--;
-                        });
-                      }
-                          : null,
-                      child: Container(
-                        width: 44,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Icon(
-                          Icons.keyboard_double_arrow_left_rounded,
-                          size: 26,
-                          color: _currentPage > 0
-                              ? Colors.black
-                              : Colors.black38,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '${_currentPage + 1} de $totalPages',
-                      style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w400,
-                        color: Colors.black,
-                      ),
-                    ),
-                    InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _currentPage < totalPages - 1
-                          ? () {
-                        setState(() {
-                          _currentPage++;
-                        });
-                      }
-                          : null,
-                      child: Container(
-                        width: 44,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Icon(
-                          Icons.keyboard_double_arrow_right_rounded,
-                          size: 26,
-                          color: _currentPage < totalPages - 1
-                              ? Colors.black
-                              : Colors.black38,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              PillPagination(
+                currentPage: _currentPage,
+                totalPages: totalPages,
+                onPrevious: () => setState(() => _currentPage--),
+                onNext: () => setState(() => _currentPage++),
               ),
 
               const SizedBox(height: 14),
@@ -640,7 +533,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                 child: ElevatedButton(
                   onPressed: _openAddTask,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: ICON_COLORS,
+                    backgroundColor: AppColors.primaryLilac,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                         horizontal: 20, vertical: 10),
@@ -672,20 +565,6 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
       ),
 
       // PIE DE PÁGINA COPYRIGHT
-      bottomNavigationBar: Container(
-        color: Colors.grey[300],
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        child: const Row(
-          children: [
-            Icon(Icons.copyright, size: 14, color: Colors.black87),
-            SizedBox(width: 8),
-            Text(
-              'Copyright Seluvis, 2026',
-              style: TextStyle(color: Colors.black87, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -707,10 +586,10 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
         height: 118,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: TASK_CARD_BG,
+          color: AppColors.taskCardBg,
           borderRadius: BorderRadius.circular(28),
           border: isCurrentActive
-              ? Border.all(color: COMPLETED_GREEN, width: 2.2)
+              ? Border.all(color: AppColors.completedGreen, width: 2.2)
               : null,
         ),
         child: Row(
@@ -787,30 +666,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                   : const SizedBox.shrink(),
             ),
 
-            Container(
-              width: 92,
-              height: 92,
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: task.resolvedImageUrl != null
-                  ? Image.network(
-                task.resolvedImageUrl!,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.image_outlined,
-                  size: 42,
-                  color: Colors.black54,
-                ),
-              )
-                  : const Icon(
-                Icons.image_outlined,
-                size: 42,
-                color: Colors.black38,
-              ),
-            ),
+            ArasaacPictogramBox(imageUrl: task.resolvedImageUrl),
 
             const SizedBox(width: 12),
 
@@ -859,7 +715,9 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                 height: 58,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: completed ? COMPLETED_GREEN : Colors.transparent,
+                  color: completed
+                      ? AppColors.completedGreen
+                      : Colors.transparent,
                   border: Border.all(color: Colors.black, width: 3.0),
                 ),
                 child: const Center(

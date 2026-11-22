@@ -1,16 +1,13 @@
-import 'dart:convert';
-
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'alta_clase.dart' show AddClassPage;
 import '../api/class_service.dart';
-import '../api/legacy_class_cache_importer.dart';
 import 'modificar_clase.dart';
-import '../api/arasaac_service.dart';
-import 'dart:async';
+import '../components/app_colors.dart';
+import '../components/custom_app_bar.dart';
+import '../components/back_buttons.dart';
 
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0);
-const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
 
 class ClassesMenu extends StatefulWidget {
   const ClassesMenu({super.key});
@@ -144,7 +141,7 @@ class _ClassesMenuState extends State<ClassesMenu> {
                         return ChoiceChip(
                           label: Text(entry.value),
                           selected: isSelected,
-                          selectedColor: ICON_COLORS,
+                          selectedColor: AppColors.primaryLilac,
                           backgroundColor: Colors.grey[200],
                           labelStyle: TextStyle(
                             color: isSelected ? Colors.white : Colors.black87,
@@ -170,7 +167,7 @@ class _ClassesMenuState extends State<ClassesMenu> {
                         return ChoiceChip(
                           label: Text(entry.value),
                           selected: isSelected,
-                          selectedColor: ICON_COLORS,
+                          selectedColor: AppColors.primaryLilac,
                           backgroundColor: Colors.grey[200],
                           labelStyle: TextStyle(
                             color: isSelected ? Colors.white : Colors.black87,
@@ -208,7 +205,7 @@ class _ClassesMenuState extends State<ClassesMenu> {
                             _loadClasses(page: 1);
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: ICON_COLORS,
+                            backgroundColor: AppColors.primaryLilac,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(20),
@@ -260,7 +257,7 @@ class _ClassesMenuState extends State<ClassesMenu> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Clase eliminada'), backgroundColor: Colors.green),
         );
-        await _loadClasses(); // Recargamos la lista
+        await _loadClasses();
       } else {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -272,7 +269,6 @@ class _ClassesMenuState extends State<ClassesMenu> {
 
   @override
   Widget build(BuildContext context) {
-    // Cálculo visual de páginas sobre la lista actual
     final int totalPages = (_classes.isEmpty) ? 1 : (_classes.length / _itemsPerPage).ceil();
     final int safeCurrentPage = _currentPage.clamp(1, totalPages);
     final int startIndex = (safeCurrentPage - 1) * _itemsPerPage;
@@ -283,36 +279,17 @@ class _ClassesMenuState extends State<ClassesMenu> {
         ? []
         : _classes.sublist(startIndex, endIndex);
 
-    final Color pillLilacColor = ICON_COLORS.withOpacity(0.35);
+    final Color pillLilacColor = AppColors.primaryLilac.withOpacity(0.35);
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text(
-          'Lista de clases',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
-        ),
-        centerTitle: true,
-        backgroundColor: ICON_COLORS,
-        automaticallyImplyLeading: false,
-        leadingWidth: 90,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12.0, top: 6.0, bottom: 6.0),
-          child: Image.asset(
-            'imgs/seluvis.png',
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Icon(Icons.school, color: Colors.white),
-          ),
-        ),
-        actions: [
+      appBar: SeluvisAppBar(
+        title: 'Lista de clases',
+        extraActions: [
           IconButton(
             tooltip: 'Actualizar desde el servidor',
             onPressed: _isLoading ? null : _loadClasses,
             icon: const Icon(Icons.refresh, color: Colors.black),
-          ),
-          const Padding(
-            padding: EdgeInsets.only(right: 12.0),
-            child: Icon(Icons.account_circle_outlined, color: Colors.black, size: 36),
           ),
         ],
       ),
@@ -406,7 +383,7 @@ class _ClassesMenuState extends State<ClassesMenu> {
                       height: 44,
                       decoration: BoxDecoration(
                         color: (_searchField != 'name' || _selectedOrder != 'default')
-                            ? ICON_COLORS
+                            ? AppColors.primaryLilac
                             : pillLilacColor,
                         borderRadius: BorderRadius.circular(20),
                       ),
@@ -432,7 +409,7 @@ class _ClassesMenuState extends State<ClassesMenu> {
               // LISTA DE CLASES CON DISEÑO DE CÁPSULAS Y BOTONES EXTERNOS
               Expanded(
                 child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: ICON_COLORS))
+                    ? const Center(child: CircularProgressIndicator(color: AppColors.primaryLilac))
                     : _classes.isEmpty
                     ? const Center(
                   child: Text(
@@ -637,21 +614,9 @@ class _ClassesMenuState extends State<ClassesMenu> {
               const SizedBox(height: 18),
 
               // BOTÓN VOLVER ABAJO A LA IZQUIERDA
-              Align(
+              const Align(
                 alignment: Alignment.centerLeft,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ICON_COLORS,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: const Text('Volver', style: TextStyle(fontSize: 14)),
-                ),
+                child: StandardBackButton(),
               ),
             ],
           ),
@@ -659,20 +624,6 @@ class _ClassesMenuState extends State<ClassesMenu> {
       ),
 
       // PIE DE PÁGINA COPYRIGHT
-      bottomNavigationBar: Container(
-        color: Colors.grey[300],
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        child: const Row(
-          children: [
-            Icon(Icons.copyright, size: 14, color: Colors.black87),
-            SizedBox(width: 8),
-            Text(
-              'Copyright Seluvis, 2026',
-              style: TextStyle(color: Colors.black87, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

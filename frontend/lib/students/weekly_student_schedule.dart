@@ -3,13 +3,11 @@ import '../api/arasaac_service.dart';
 import '../task/alta_tarea.dart';
 import 'daily_student_schedule.dart';
 import '../task/task_view.dart';
-
-// Colores Sikkens
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
-const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
-const SOFT_LILAC_PILL = Color.fromRGBO(201, 184, 194, 1.0);
-const TASK_CARD_BG = Color.fromRGBO(229, 224, 221, 1.0);
-const COMPLETED_GREEN = Color.fromRGBO(39, 189, 36, 1.0);
+import '../components/app_colors.dart';
+import '../components/custom_app_bar.dart';
+import '../components/pill_pagination.dart';
+import '../components/arasaac_pictogram_box.dart';
+import '../components/schedule_switch_pill.dart';
 
 class WeeklyTaskItem {
   final String title;
@@ -389,100 +387,17 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: ICON_COLORS,
-        foregroundColor: Colors.white,
-        automaticallyImplyLeading: false,
-        elevation: 0,
-        leadingWidth: 90,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12.0, top: 6.0, bottom: 6.0),
-          child: Image.asset(
-            'imgs/seluvis.png',
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) =>
-            const Icon(Icons.school, color: Colors.white, size: 32),
-          ),
-        ),
-        title: const Text(
-          'Mi horario semanal',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 22,
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12.0),
-            child: IconButton(
-              icon: const Icon(
-                Icons.account_circle_outlined,
-                color: Colors.black,
-                size: 42,
-              ),
-              onPressed: () {},
-            ),
-          ),
-        ],
-      ),
+      appBar: const SeluvisAppBar(title: 'Mi horario semanal'),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
           child: Column(
             children: [
               // 1. BOTÓN SUPERIOR "VER DÍA ACTUAL"
-              InkWell(
-                borderRadius: BorderRadius.circular(28),
+              ScheduleSwitchPill(
+                label: 'VER DÍA ACTUAL',
+                pictogramUrl: _pictoCalendario?.imageUrl,
                 onTap: _volverAHorarioDiarioHoy,
-                child: Container(
-                  width: double.infinity,
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: SOFT_LILAC_PILL,
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (_pictoCalendario != null)
-                        Image.network(
-                          _pictoCalendario!.imageUrl,
-                          width: 38,
-                          height: 38,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Icon(
-                            Icons.calendar_month,
-                            size: 34,
-                            color: Colors.black87,
-                          ),
-                        )
-                      else
-                        const Icon(
-                          Icons.calendar_month,
-                          size: 34,
-                          color: Colors.black87,
-                        ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'VER DÍA ACTUAL',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.black,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Icon(
-                        Icons.keyboard_double_arrow_right_rounded,
-                        size: 34,
-                        color: Colors.black,
-                      ),
-                    ],
-                  ),
-                ),
               ),
               const SizedBox(height: 16),
 
@@ -492,7 +407,7 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                 padding:
                 const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                 decoration: BoxDecoration(
-                  color: ICON_COLORS,
+                  color: AppColors.primaryLilac,
                   borderRadius: BorderRadius.circular(32),
                 ),
                 child: Row(
@@ -516,12 +431,14 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                           child: Container(
                             height: 68,
                             decoration: BoxDecoration(
-                              color:
-                              isSelected ? COMPLETED_GREEN : Colors.white,
+                              color: isSelected
+                                  ? AppColors.completedGreen
+                                  : Colors.white,
                               borderRadius: BorderRadius.circular(24),
                               border: isToday && !isSelected
                                   ? Border.all(
-                                  color: COMPLETED_GREEN, width: 2.2)
+                                  color: AppColors.completedGreen,
+                                  width: 2.2)
                                   : null,
                             ),
                             child: Column(
@@ -560,7 +477,7 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                 child: Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: TASK_CARD_BG,
+                    color: AppColors.taskCardBg,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Column(
@@ -571,7 +488,7 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 10),
                         decoration: const BoxDecoration(
-                          color: SOFT_LILAC_PILL,
+                          color: AppColors.softLilacPill,
                           borderRadius: BorderRadius.only(
                             topLeft: Radius.circular(24),
                             topRight: Radius.circular(24),
@@ -593,7 +510,7 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                         child: _isLoading
                             ? const Center(
                           child: CircularProgressIndicator(
-                              color: ICON_COLORS),
+                              color: AppColors.primaryLilac),
                         )
                             : pageTasks.isEmpty
                             ? const Center(
@@ -616,80 +533,16 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                         ),
                       ),
 
-                      // Barra inferior de paginación: "<< Pág 1 de 2 >>"
+                      // Barra inferior de paginación: "<< 1 de 2 >>"
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 10.0),
-                        child: Container(
-                          width: 265,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: SOFT_LILAC_PILL,
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: safePage > 0
-                                    ? () {
-                                  setState(() {
-                                    _currentPage = safePage - 1;
-                                  });
-                                }
-                                    : null,
-                                child: Container(
-                                  width: 42,
-                                  height: 28,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Icon(
-                                    Icons.keyboard_double_arrow_left_rounded,
-                                    size: 24,
-                                    color: safePage > 0
-                                        ? Colors.black
-                                        : Colors.black38,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                'Pág ${safePage + 1} de $totalPages',
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w400,
-                                  color: Colors.black,
-                                ),
-                              ),
-                              InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: safePage < totalPages - 1
-                                    ? () {
-                                  setState(() {
-                                    _currentPage = safePage + 1;
-                                  });
-                                }
-                                    : null,
-                                child: Container(
-                                  width: 42,
-                                  height: 28,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Icon(
-                                    Icons.keyboard_double_arrow_right_rounded,
-                                    size: 24,
-                                    color: safePage < totalPages - 1
-                                        ? Colors.black
-                                        : Colors.black38,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                        child: PillPagination(
+                          currentPage: safePage,
+                          totalPages: totalPages,
+                          onPrevious: () =>
+                              setState(() => _currentPage = safePage - 1),
+                          onNext: () =>
+                              setState(() => _currentPage = safePage + 1),
                         ),
                       ),
                     ],
@@ -705,7 +558,7 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                 child: ElevatedButton(
                   onPressed: _openAddTask,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: ICON_COLORS,
+                    backgroundColor: AppColors.primaryLilac,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                         horizontal: 20, vertical: 11),
@@ -737,20 +590,6 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
       ),
 
       // PIE DE PÁGINA COPYRIGHT
-      bottomNavigationBar: Container(
-        color: Colors.grey[300],
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        child: const Row(
-          children: [
-            Icon(Icons.copyright, size: 14, color: Colors.black87),
-            SizedBox(width: 8),
-            Text(
-              'Copyright Seluvis, 2026',
-              style: TextStyle(color: Colors.black87, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -806,24 +645,12 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                 padding: const EdgeInsets.symmetric(horizontal: 12.0),
                 child: Row(
                   children: [
-                    SizedBox(
-                      width: 64,
-                      height: 64,
-                      child: task.resolvedImageUrl != null
-                          ? Image.network(
-                        task.resolvedImageUrl!,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.image_outlined,
-                          size: 38,
-                          color: Colors.black54,
-                        ),
-                      )
-                          : const Icon(
-                        Icons.image_outlined,
-                        size: 38,
-                        color: Colors.black38,
-                      ),
+                    ArasaacPictogramBox(
+                      imageUrl: task.resolvedImageUrl,
+                      size: 64,
+                      borderRadius: 12,
+                      padding: 0,
+                      backgroundColor: Colors.transparent,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -855,7 +682,7 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: task.isCompleted
-                              ? COMPLETED_GREEN
+                              ? AppColors.completedGreen
                               : Colors.grey[400],
                         ),
                       ),
