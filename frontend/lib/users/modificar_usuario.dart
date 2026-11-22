@@ -3,10 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:convert';
 import 'package:frontend/api/admin_service.dart';
-
-// Colores Sikkens
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
-const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
+import '../components/app_colors.dart';
+import '../components/custom_app_bar.dart';
+import '../components/back_buttons.dart';
 
 class EditUserPage extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -32,7 +31,6 @@ class _EditUserPageState extends State<EditUserPage> {
   List<TextEditingController> _allergensControllers = [];
   List<TextEditingController> _studentsControllers = [];
 
-  @override
   List<dynamic> _estudiantesDisponibles = [];
   bool _isLoadingExtra = true;
 
@@ -47,9 +45,13 @@ class _EditUserPageState extends State<EditUserPage> {
     _lastNameController = TextEditingController(text: nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '');
 
     final String apiRole = widget.userData['role'] ?? 'student';
-    if (apiRole == 'professional') _selectedRole = 'Profesional';
-    else if (apiRole == 'family-tutor') _selectedRole = 'Tutor';
-    else _selectedRole = 'Alumno';
+    if (apiRole == 'professional') {
+      _selectedRole = 'Profesional';
+    } else if (apiRole == 'family-tutor') {
+      _selectedRole = 'Tutor';
+    } else {
+      _selectedRole = 'Alumno';
+    }
 
     _currentImagePath = widget.userData['imageBinary'];
 
@@ -149,7 +151,6 @@ class _EditUserPageState extends State<EditUserPage> {
 
   void _updateUser() async {
     if (_formKey.currentState!.validate()) {
-
       String apiRole = 'student';
       if (_selectedRole == 'Profesional') apiRole = 'professional';
       if (_selectedRole == 'Tutor') apiRole = 'family-tutor';
@@ -191,7 +192,6 @@ class _EditUserPageState extends State<EditUserPage> {
         nuevosDatos['userImgBlob'] = base64Encode(bytes);
       }
 
-      // Guardamos la referencia para la navegación segura
       final navigator = Navigator.of(context);
       final messenger = ScaffoldMessenger.of(context);
 
@@ -223,26 +223,8 @@ class _EditUserPageState extends State<EditUserPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Image.asset(
-            'imgs/seluvis.png',
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) => const CircleAvatar(
-              backgroundColor: ICON_COLORS,
-              child: Text('Logo', style: TextStyle(color: Colors.white, fontSize: 10)),
-            ),
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.account_circle_outlined, color: Colors.black, size: 36),
-            onPressed: () {},
-          ),
-        ],
-        backgroundColor: ICON_COLORS,
-        elevation: 0,
+      appBar: const SeluvisAppBar(
+        title: 'Modificar usuario',
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -300,7 +282,6 @@ class _EditUserPageState extends State<EditUserPage> {
                 const SizedBox(height: 20),
 
                 // Vista previa de la imagen
-                // Vista previa de la imagen
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -313,18 +294,15 @@ class _EditUserPageState extends State<EditUserPage> {
                         border: Border.all(color: Colors.grey[400]!),
                       ),
                       child: _selectedImage != null
-                      // 1. Si acaba de seleccionar una imagen nueva de la galería, usamos File
                           ? ClipRRect(
                         borderRadius: BorderRadius.circular(4),
                         child: Image.file(_selectedImage!, fit: BoxFit.cover),
                       )
                           : (_currentImagePath != null && _currentImagePath!.isNotEmpty)
-                      // 2. SOLUCIÓN: Si es la imagen que viene de la API, usamos base64Decode y MemoryImage
                           ? ClipRRect(
                         borderRadius: BorderRadius.circular(4),
                         child: Image.memory(base64Decode(_currentImagePath!), fit: BoxFit.cover),
                       )
-                      // 3. Si no tiene foto, mostramos el icono por defecto
                           : const Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -376,7 +354,7 @@ class _EditUserPageState extends State<EditUserPage> {
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black54, // Gris más oscuro para dar aspecto de bloqueado
+                      color: Colors.black54,
                     ),
                   ),
                 ),
@@ -428,7 +406,7 @@ class _EditUserPageState extends State<EditUserPage> {
                             style: TextStyle(color: Colors.white, fontSize: 14),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: ICON_COLORS.withOpacity(0.5),
+                            backgroundColor: AppColors.primaryLilac.withOpacity(0.5),
                             minimumSize: const Size.fromHeight(42),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                             elevation: 0,
@@ -438,7 +416,6 @@ class _EditUserPageState extends State<EditUserPage> {
                     ),
                   ),
 
-                // Bloque Condicional Tutor (Alumnos a cargo)
                 // Bloque Condicional Tutor / Profesional (Alumnos a cargo)
                 if (_selectedRole == 'Tutor' || _selectedRole == 'Profesional')
                   Container(
@@ -452,7 +429,7 @@ class _EditUserPageState extends State<EditUserPage> {
                         ? const Padding(
                       padding: EdgeInsets.all(16.0),
                       child: Center(
-                        child: CircularProgressIndicator(color: ICON_COLORS),
+                        child: CircularProgressIndicator(color: AppColors.primaryLilac),
                       ),
                     )
                         : Column(
@@ -516,7 +493,7 @@ class _EditUserPageState extends State<EditUserPage> {
                             style: TextStyle(color: Colors.white, fontSize: 14),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: ICON_COLORS.withOpacity(0.5),
+                            backgroundColor: AppColors.primaryLilac.withOpacity(0.5),
                             minimumSize: const Size.fromHeight(42),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                             elevation: 0,
@@ -551,26 +528,9 @@ class _EditUserPageState extends State<EditUserPage> {
 
       // Botón flotante Volver a la izquierda
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.pop(context);
-        },
-        backgroundColor: ICON_COLORS,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.arrow_back),
-        label: const Text('Volver'),
-      ),
+      floatingActionButton: const FloatingBackButton(),
 
       // Pie de página Copyright
-      bottomNavigationBar: Container(
-        color: Colors.grey[300],
-        padding: const EdgeInsets.all(10.0),
-        child: const Text(
-          '© Copyright Seluvis, 2026',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.black87, fontSize: 11),
-        ),
-      ),
     );
   }
 }

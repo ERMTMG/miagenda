@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
-import '../api/class_service.dart'; // Asegúrate de importar tu servicio
+import '../api/class_service.dart';
 import '../api/admin_service.dart';
-
-// Colores Sikkens
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
-const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
+import '../components/app_colors.dart';
+import '../components/custom_app_bar.dart';
+import '../components/back_buttons.dart';
 
 class AddClassPage extends StatefulWidget {
   const AddClassPage({super.key});
@@ -20,7 +19,7 @@ class _AddClassPageState extends State<AddClassPage> {
   // Controladores que coinciden con la API
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _pictogramIdController = TextEditingController();
-  final TextEditingController _classGradeController = TextEditingController(); // Nuevo campo
+  final TextEditingController _classGradeController = TextEditingController();
 
   // Estado para visualizar la vista previa de la imagen de ARASAAC
   String? _pictogramPreviewUrl;
@@ -41,7 +40,6 @@ class _AddClassPageState extends State<AddClassPage> {
   }
 
   Future<void> _cargarUsuarios() async {
-    // Importa y usa tu AdminService para sacar todos los usuarios
     final todosLosUsuarios = await AdminService().obtenerUsuarios();
     setState(() {
       _profesoresDisponibles = todosLosUsuarios.where((u) => u['userRole'] == 'professional').toList();
@@ -123,14 +121,14 @@ class _AddClassPageState extends State<AddClassPage> {
                         ),
                         const SizedBox(width: 8),
                         IconButton(
-                          icon: const Icon(Icons.search, color: ICON_COLORS, size: 30),
+                          icon: const Icon(Icons.search, color: AppColors.primaryLilac, size: 30),
                           onPressed: performSearch,
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
                     if (isLoading)
-                      const Expanded(child: Center(child: CircularProgressIndicator(color: ICON_COLORS)))
+                      const Expanded(child: Center(child: CircularProgressIndicator(color: AppColors.primaryLilac)))
                     else if (searchResults.isEmpty)
                       const Expanded(child: Center(child: Text('Escribe una palabra y pulsa buscar', style: TextStyle(color: Colors.grey))))
                     else
@@ -215,16 +213,13 @@ class _AddClassPageState extends State<AddClassPage> {
         'classGrade': grade.isEmpty ? null : grade,
       };
 
-      // Recogemos el ID numérico
       final int? newClassId = await ClassService().createClass(classData);
 
       if (!mounted) return;
 
-      // Si nos devuelve un ID, es que se creó con éxito
       if (newClassId != null) {
         List<int> miembrosAAnadir = [];
 
-        // Extraer IDs de Profesores
         for (var controller in _teachersControllers) {
           final nombreInput = controller.text.trim().toLowerCase();
           if (nombreInput.isNotEmpty) {
@@ -233,7 +228,6 @@ class _AddClassPageState extends State<AddClassPage> {
           }
         }
 
-        // Extraer IDs de Alumnos
         for (var controller in _studentsControllers) {
           final nombreInput = controller.text.trim().toLowerCase();
           if (nombreInput.isNotEmpty) {
@@ -242,7 +236,6 @@ class _AddClassPageState extends State<AddClassPage> {
           }
         }
 
-        // Usamos el newClassId en lugar del nombre
         for (int userId in miembrosAAnadir) {
           await ClassService().anadirMiembroClase(newClassId, userId);
         }
@@ -255,7 +248,6 @@ class _AddClassPageState extends State<AddClassPage> {
     }
   }
 
-  // Métodos para profesores
   void _addTeacherField() {
     setState(() {
       _teachersControllers.add(TextEditingController());
@@ -271,7 +263,6 @@ class _AddClassPageState extends State<AddClassPage> {
     }
   }
 
-  // Métodos para alumnos
   void _addStudentField() {
     setState(() {
       _studentsControllers.add(TextEditingController());
@@ -291,30 +282,9 @@ class _AddClassPageState extends State<AddClassPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text(
-          'Dar de alta clase',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        centerTitle: true,
-        leadingWidth: 90,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12.0, top: 6.0, bottom: 6.0),
-          child: Image.asset(
-            'imgs/seluvis.png',
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) => const CircleAvatar(
-              backgroundColor: ICON_COLORS,
-              child: Text('Logo', style: TextStyle(color: Colors.white, fontSize: 10)),
-            ),
-          ),
-        ),
-        backgroundColor: ICON_COLORS,
-        elevation: 0,
+      appBar: const SeluvisAppBar(
+        title: 'Dar de alta clase',
+        showUserIcon: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -325,7 +295,6 @@ class _AddClassPageState extends State<AddClassPage> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const SizedBox(height: 10),
-
 
                 // Campo: Nombre de la Clase
                 TextFormField(
@@ -407,7 +376,7 @@ class _AddClassPageState extends State<AddClassPage> {
                             borderSide: BorderSide.none,
                           ),
                           suffixIcon: IconButton(
-                            icon: const Icon(Icons.search, color: ICON_COLORS),
+                            icon: const Icon(Icons.search, color: AppColors.primaryLilac),
                             onPressed: _showPictogramSearchDialog,
                             tooltip: 'Buscar en ARASAAC',
                           ),
@@ -420,7 +389,7 @@ class _AddClassPageState extends State<AddClassPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // Bloque Profesores (Igual que AltaUsuario)
+                // Bloque Profesores
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
@@ -466,7 +435,7 @@ class _AddClassPageState extends State<AddClassPage> {
                                   ),
                                   suffixIcon: IconButton(
                                     icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
-                                    onPressed: () => _removeTeacherField(index), // Asegúrate de tener este método arriba
+                                    onPressed: () => _removeTeacherField(index),
                                   ),
                                 ),
                               );
@@ -479,14 +448,14 @@ class _AddClassPageState extends State<AddClassPage> {
                       }),
                       const SizedBox(height: 8),
                       ElevatedButton.icon(
-                        onPressed: _addTeacherField, // Asegúrate de tener este método arriba
+                        onPressed: _addTeacherField,
                         icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
                         label: const Text(
                           'Añadir más',
                           style: TextStyle(color: Colors.white, fontSize: 14),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: ICON_COLORS.withOpacity(0.5),
+                          backgroundColor: AppColors.primaryLilac.withOpacity(0.5),
                           minimumSize: const Size.fromHeight(42),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                           elevation: 0,
@@ -497,7 +466,7 @@ class _AddClassPageState extends State<AddClassPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // Bloque Alumnos (Igual que AltaUsuario)
+                // Bloque Alumnos
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
@@ -543,7 +512,7 @@ class _AddClassPageState extends State<AddClassPage> {
                                   ),
                                   suffixIcon: IconButton(
                                     icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
-                                    onPressed: () => _removeStudentField(index), // Asegúrate de tener este método arriba
+                                    onPressed: () => _removeStudentField(index),
                                   ),
                                 ),
                               );
@@ -556,14 +525,14 @@ class _AddClassPageState extends State<AddClassPage> {
                       }),
                       const SizedBox(height: 8),
                       ElevatedButton.icon(
-                        onPressed: _addStudentField, // Asegúrate de tener este método arriba
+                        onPressed: _addStudentField,
                         icon: const Icon(Icons.add_circle, color: Colors.white, size: 22),
                         label: const Text(
                           'Añadir más',
                           style: TextStyle(color: Colors.white, fontSize: 14),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: ICON_COLORS.withOpacity(0.5),
+                          backgroundColor: AppColors.primaryLilac.withOpacity(0.5),
                           minimumSize: const Size.fromHeight(42),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                           elevation: 0,
@@ -596,13 +565,7 @@ class _AddClassPageState extends State<AddClassPage> {
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.pop(context),
-        backgroundColor: ICON_COLORS,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.arrow_back),
-        label: const Text('Volver'),
-      ),
+      floatingActionButton: const FloatingBackButton(),
     );
   }
 }

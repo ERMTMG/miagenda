@@ -3,10 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:convert';
 import 'package:frontend/api/admin_service.dart';
-
-// Colores Sikkens
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
-const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
+import '../components/app_colors.dart';
+import '../components/custom_app_bar.dart';
+import '../components/back_buttons.dart';
 
 class AddUserPage extends StatefulWidget {
   const AddUserPage({super.key});
@@ -16,8 +15,6 @@ class AddUserPage extends StatefulWidget {
 }
 
 class _AddUserPageState extends State<AddUserPage> {
-
-
   List<dynamic> _estudiantesDisponibles = [];
 
   @override
@@ -25,9 +22,9 @@ class _AddUserPageState extends State<AddUserPage> {
     super.initState();
     _cargarEstudiantes();
   }
-//FUNCION DE LA API
+
+  // FUNCION DE LA API
   Future<void> _cargarEstudiantes() async {
-    
     final todosLosUsuarios = await AdminService().obtenerUsuarios();
 
     setState(() {
@@ -110,8 +107,6 @@ class _AddUserPageState extends State<AddUserPage> {
 
   void _saveUser() async {
     if (_formKey.currentState!.validate()) {
-
-      
       if (_selectedImage == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Debes subir una foto para el usuario'), backgroundColor: Colors.red),
@@ -119,12 +114,12 @@ class _AddUserPageState extends State<AddUserPage> {
         return;
       }
 
-      //gestiona roles
+      // gestiona roles
       String apiRole = 'student';
       if (_selectedRole == 'Profesional') apiRole = 'professional';
       if (_selectedRole == 'Tutor') apiRole = 'family-tutor';
 
-      //alergenos para alumnos
+      // alergenos para alumnos
       List<String> allergens = [];
       if (apiRole == 'student') {
         allergens = _allergensControllers
@@ -133,20 +128,15 @@ class _AddUserPageState extends State<AddUserPage> {
             .toList();
       }
 
-      
-
       List<int> studentIds = [];
-      if (apiRole == 'family-tutor' || apiRole== 'professional') {
+      if (apiRole == 'family-tutor' || apiRole == 'professional') {
         for (var controller in _studentsControllers) {
           final nombreIntroducido = controller.text.trim().toLowerCase();
 
           if (nombreIntroducido.isNotEmpty) {
-            
             Map<String, dynamic>? estudianteEncontrado;
 
-           
             for (var estudiante in _estudiantesDisponibles) {
-              
               final String nombreApi = (estudiante['username'] ?? '').toString().toLowerCase();
 
               if (nombreApi == nombreIntroducido) {
@@ -155,15 +145,14 @@ class _AddUserPageState extends State<AddUserPage> {
               }
             }
 
-          
             if (estudianteEncontrado != null) {
               // CAMBIO API: Leemos 'id' en lugar de 'user_id'
               studentIds.add(estudianteEncontrado['id']);
             } else {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                    content: Text('No se encontró ningún alumno llamado "${controller.text}"'),
-                    backgroundColor: Colors.red
+                  content: Text('No se encontró ningún alumno llamado "${controller.text}"'),
+                  backgroundColor: Colors.red,
                 ),
               );
               return;
@@ -187,12 +176,7 @@ class _AddUserPageState extends State<AddUserPage> {
       };
 
       if (allergens.isNotEmpty) userData['dietaryRestrictions'] = allergens;
-
-      
       if (studentIds.isNotEmpty) userData['monitoredStudentIds'] = studentIds;
-
-
-
 
       // Llamada a la API
       final bool exito = await AdminService().crearUsuario(userData);
@@ -204,7 +188,7 @@ class _AddUserPageState extends State<AddUserPage> {
             backgroundColor: Colors.green,
           ),
         );
-        
+
         Navigator.pop(context, true);
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -221,35 +205,8 @@ class _AddUserPageState extends State<AddUserPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: Text(
-          'Dar de alta usuario',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          )
-        ),
-        centerTitle: true,
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Image.asset(
-            'imgs/seluvis.png',
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) => const CircleAvatar(
-              backgroundColor: ICON_COLORS,
-              child: Text('Logo', style: TextStyle(color: Colors.white, fontSize: 10)),
-            ),
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.account_circle_outlined, color: Colors.black, size: 36),
-            onPressed: () {},
-          ),
-        ],
-        backgroundColor: ICON_COLORS,
-        elevation: 0,
+      appBar: const SeluvisAppBar(
+        title: 'Dar de alta usuario',
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -306,7 +263,7 @@ class _AddUserPageState extends State<AddUserPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // Recuadro de Subir Imagen (Idéntico a la imagen)
+                // Recuadro de Subir Imagen
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -448,7 +405,7 @@ class _AddUserPageState extends State<AddUserPage> {
                             style: TextStyle(color: Colors.white, fontSize: 14),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: ICON_COLORS.withOpacity(0.5),
+                            backgroundColor: AppColors.primaryLilac.withOpacity(0.5),
                             minimumSize: const Size.fromHeight(42),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                             elevation: 0,
@@ -458,8 +415,8 @@ class _AddUserPageState extends State<AddUserPage> {
                     ),
                   ),
 
-                // Bloque Condicional Tutor (Alumnos a cargo)
-                if (_selectedRole == 'Tutor' || _selectedRole=='Profesional')
+                // Bloque Condicional Tutor / Profesional (Alumnos a cargo)
+                if (_selectedRole == 'Tutor' || _selectedRole == 'Profesional')
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
@@ -478,7 +435,6 @@ class _AddUserPageState extends State<AddUserPage> {
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 8.0),
                             child: Autocomplete<String>(
-                              
                               optionsBuilder: (TextEditingValue textEditingValue) {
                                 if (textEditingValue.text.isEmpty) {
                                   return const Iterable<String>.empty();
@@ -489,40 +445,34 @@ class _AddUserPageState extends State<AddUserPage> {
                                     .map((e) => (e['username'] ?? '').toString())
                                     .where((nombre) => nombre.toLowerCase().contains(busqueda));
                               },
-
-                              // 2. Construcción visual del campo (mantenemos tu diseño original)
                               fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
-
-
                                 autoController.addListener(() {
                                   _studentsControllers[index].text = autoController.text;
                                 });
 
                                 return TextFormField(
                                   controller: autoController,
-                                  focusNode: focusNode, // Necesario para que el desplegable sepa cuándo abrirse
+                                  focusNode: focusNode,
                                   decoration: InputDecoration(
                                     hintText: 'Escribe el nombre del alumno...',
                                     filled: true,
-                                    fillColor: Colors.grey[400], 
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), 
+                                    fillColor: Colors.grey[400],
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(20), 
+                                      borderRadius: BorderRadius.circular(20),
                                       borderSide: BorderSide.none,
                                     ),
                                     suffixIcon: IconButton(
                                       icon: const Icon(Icons.delete_outline, color: Colors.black54, size: 20),
-                                      onPressed: () => _removeStudentField(index), 
+                                      onPressed: () => _removeStudentField(index),
                                     ),
                                   ),
                                 );
                               },
-
-                              
                               onSelected: (String selection) {
                                 _studentsControllers[index].text = selection;
                               },
-                            )
+                            ),
                           );
                         }),
                         const SizedBox(height: 8),
@@ -534,7 +484,7 @@ class _AddUserPageState extends State<AddUserPage> {
                             style: TextStyle(color: Colors.white, fontSize: 14),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: ICON_COLORS.withOpacity(0.5),
+                            backgroundColor: AppColors.primaryLilac.withOpacity(0.5),
                             minimumSize: const Size.fromHeight(42),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                             elevation: 0,
@@ -569,26 +519,9 @@ class _AddUserPageState extends State<AddUserPage> {
 
       // Botón flotante Volver a la izquierda
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.pop(context);
-        },
-        backgroundColor: ICON_COLORS,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.arrow_back),
-        label: const Text('Volver'),
-      ),
+      floatingActionButton: const FloatingBackButton(),
 
       // Pie de página Copyright
-      bottomNavigationBar: Container(
-        color: Colors.grey[300],
-        padding: const EdgeInsets.all(10.0),
-        child: const Text(
-          '© Copyright Seluvis, 2026',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.black87, fontSize: 11),
-        ),
-      ),
     );
   }
 }

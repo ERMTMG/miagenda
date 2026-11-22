@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
 import '../api/class_service.dart';
 import '../api/admin_service.dart';
-
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0);
+import '../components/app_colors.dart';
+import '../components/custom_app_bar.dart';
+import '../components/back_buttons.dart';
 
 class EditClassPage extends StatefulWidget {
   final Map<String, dynamic> classData;
@@ -39,10 +40,8 @@ class _EditClassPageState extends State<EditClassPage> {
   @override
   void initState() {
     super.initState();
-    // 1. Extraemos el ID numérico
     _classId = widget.classData['id'];
 
-    // 2. Ahora el nombre SÍ se puede meter en un controlador para editarlo
     _classNameController.text = (widget.classData['className'] ?? widget.classData['name'] ?? '').toString();
     _pictogramIdController.text = (widget.classData['pictogramId'] ?? '').toString();
     _classGradeController.text = (widget.classData['classGrade'] ?? '').toString();
@@ -55,7 +54,6 @@ class _EditClassPageState extends State<EditClassPage> {
   Future<void> _cargarDatos() async {
     final todosLosUsuarios = await AdminService().obtenerUsuarios();
 
-    // Usamos el _classId para buscar miembros
     final miembrosActuales = await ClassService().getMiembrosClase(_classId);
     _oldMemberIds = miembrosActuales;
 
@@ -97,22 +95,32 @@ class _EditClassPageState extends State<EditClassPage> {
     _classNameController.dispose();
     _pictogramIdController.dispose();
     _classGradeController.dispose();
-    for (var c in _teachersControllers) { c.dispose(); }
-    for (var c in _studentsControllers) { c.dispose(); }
+    for (var c in _teachersControllers) {
+      c.dispose();
+    }
+    for (var c in _studentsControllers) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   void _addTeacherField() => setState(() => _teachersControllers.add(TextEditingController()));
   void _removeTeacherField(int index) {
     if (_teachersControllers.length > 1) {
-      setState(() { _teachersControllers[index].dispose(); _teachersControllers.removeAt(index); });
+      setState(() {
+        _teachersControllers[index].dispose();
+        _teachersControllers.removeAt(index);
+      });
     }
   }
 
   void _addStudentField() => setState(() => _studentsControllers.add(TextEditingController()));
   void _removeStudentField(int index) {
     if (_studentsControllers.length > 1) {
-      setState(() { _studentsControllers[index].dispose(); _studentsControllers.removeAt(index); });
+      setState(() {
+        _studentsControllers[index].dispose();
+        _studentsControllers.removeAt(index);
+      });
     }
   }
 
@@ -140,23 +148,30 @@ class _EditClassPageState extends State<EditClassPage> {
                           controller: searchController,
                           decoration: InputDecoration(
                             hintText: 'Ej: colegio...',
-                            filled: true, fillColor: Colors.grey[200],
+                            filled: true,
+                            fillColor: Colors.grey[200],
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
                           ),
                           onFieldSubmitted: (_) async {
                             if (searchController.text.isEmpty) return;
                             setModalState(() => isSearching = true);
                             final res = await ArasaacService().searchPictograms(searchController.text.trim());
-                            setModalState(() { searchResults = res; isSearching = false; });
+                            setModalState(() {
+                              searchResults = res;
+                              isSearching = false;
+                            });
                           },
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 16),
-                  if (isSearching) const Expanded(child: Center(child: CircularProgressIndicator(color: ICON_COLORS)))
-                  else if (searchResults.isEmpty) const Expanded(child: Center(child: Text('Escribe para buscar')))
-                  else Expanded(
+                  if (isSearching)
+                    const Expanded(child: Center(child: CircularProgressIndicator(color: AppColors.primaryLilac)))
+                  else if (searchResults.isEmpty)
+                    const Expanded(child: Center(child: Text('Escribe para buscar')))
+                  else
+                    Expanded(
                       child: GridView.builder(
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 10, mainAxisSpacing: 10),
                         itemCount: searchResults.length,
@@ -197,7 +212,6 @@ class _EditClassPageState extends State<EditClassPage> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
 
-    // Mandamos también el className ahora que se puede editar
     final grade = _classGradeController.text.trim();
     final successPut = await ClassService().updateClass(_classId, {
       'className': _classNameController.text.trim(),
@@ -232,7 +246,6 @@ class _EditClassPageState extends State<EditClassPage> {
     List<int> toAdd = currentMemberIds.where((id) => !_oldMemberIds.contains(id)).toList();
     List<int> toRemove = _oldMemberIds.where((id) => !currentMemberIds.contains(id)).toList();
 
-    // Usamos el _classId para añadir o borrar miembros
     for (int id in toAdd) {
       await ClassService().anadirMiembroClase(_classId, id);
     }
@@ -249,23 +262,13 @@ class _EditClassPageState extends State<EditClassPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('Modificar clase'),
-        backgroundColor: ICON_COLORS,
-        foregroundColor: Colors.white,
-        automaticallyImplyLeading: false,
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Image.asset(
-            'imgs/seluvis.png',
-            fit: BoxFit.fill,
-            errorBuilder: (_, __, ___) => const Icon(Icons.school, color: Colors.white),
-          ),
-        ),
+      appBar: const SeluvisAppBar(
+        title: 'Modificar clase',
+        showUserIcon: false,
       ),
       body: SafeArea(
         child: _isLoading
-            ? const Center(child: CircularProgressIndicator(color: ICON_COLORS))
+            ? const Center(child: CircularProgressIndicator(color: AppColors.primaryLilac))
             : SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
           child: Form(
@@ -275,12 +278,13 @@ class _EditClassPageState extends State<EditClassPage> {
                 const Text('Modificar clase', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 20),
 
-                // Campo: Nombre (¡Ahora editable!)
+                // Campo: Nombre
                 TextFormField(
                   controller: _classNameController,
                   decoration: InputDecoration(
                     labelText: 'Nombre de la clase',
-                    filled: true, fillColor: Colors.grey[300],
+                    filled: true,
+                    fillColor: Colors.grey[300],
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
                   ),
                   validator: (value) =>
@@ -293,7 +297,8 @@ class _EditClassPageState extends State<EditClassPage> {
                   controller: _classGradeController,
                   decoration: InputDecoration(
                     labelText: 'Curso / Grado (Opcional)',
-                    filled: true, fillColor: Colors.grey[300],
+                    filled: true,
+                    fillColor: Colors.grey[300],
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
                   ),
                 ),
@@ -305,7 +310,8 @@ class _EditClassPageState extends State<EditClassPage> {
                     GestureDetector(
                       onTap: _showPictogramSearchDialog,
                       child: Container(
-                        width: 90, height: 90,
+                        width: 90,
+                        height: 90,
                         decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(12)),
                         child: _pictogramPreviewUrl != null
                             ? Padding(padding: const EdgeInsets.all(6.0), child: Image.network(_pictogramPreviewUrl!))
@@ -319,7 +325,8 @@ class _EditClassPageState extends State<EditClassPage> {
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
                           labelText: 'Pictograma ID',
-                          filled: true, fillColor: Colors.grey[300],
+                          filled: true,
+                          fillColor: Colors.grey[300],
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
                           suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: _showPictogramSearchDialog),
                         ),
@@ -352,11 +359,13 @@ class _EditClassPageState extends State<EditClassPage> {
                             onSelected: (selection) => _teachersControllers[index].text = selection,
                             fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
                               return TextFormField(
-                                controller: autoController, focusNode: focusNode,
+                                controller: autoController,
+                                focusNode: focusNode,
                                 onChanged: (texto) => _teachersControllers[index].text = texto,
                                 decoration: InputDecoration(
                                   hintText: 'Nombre del profesor...',
-                                  filled: true, fillColor: Colors.grey[400],
+                                  filled: true,
+                                  fillColor: Colors.grey[400],
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
                                   suffixIcon: IconButton(
                                     icon: const Icon(Icons.delete_outline, color: Colors.black54),
@@ -373,7 +382,10 @@ class _EditClassPageState extends State<EditClassPage> {
                         onPressed: _addTeacherField,
                         icon: const Icon(Icons.add_circle, color: Colors.white),
                         label: const Text('Añadir profesor', style: TextStyle(color: Colors.white)),
-                        style: ElevatedButton.styleFrom(backgroundColor: ICON_COLORS.withOpacity(0.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryLilac.withOpacity(0.5),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        ),
                       ),
                     ],
                   ),
@@ -403,11 +415,13 @@ class _EditClassPageState extends State<EditClassPage> {
                             onSelected: (selection) => _studentsControllers[index].text = selection,
                             fieldViewBuilder: (context, autoController, focusNode, onFieldSubmitted) {
                               return TextFormField(
-                                controller: autoController, focusNode: focusNode,
+                                controller: autoController,
+                                focusNode: focusNode,
                                 onChanged: (texto) => _studentsControllers[index].text = texto,
                                 decoration: InputDecoration(
                                   hintText: 'Nombre del alumno...',
-                                  filled: true, fillColor: Colors.grey[400],
+                                  filled: true,
+                                  fillColor: Colors.grey[400],
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
                                   suffixIcon: IconButton(
                                     icon: const Icon(Icons.delete_outline, color: Colors.black54),
@@ -424,7 +438,10 @@ class _EditClassPageState extends State<EditClassPage> {
                         onPressed: _addStudentField,
                         icon: const Icon(Icons.add_circle, color: Colors.white),
                         label: const Text('Añadir alumno', style: TextStyle(color: Colors.white)),
-                        style: ElevatedButton.styleFrom(backgroundColor: ICON_COLORS.withOpacity(0.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryLilac.withOpacity(0.5),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        ),
                       ),
                     ],
                   ),
@@ -435,7 +452,10 @@ class _EditClassPageState extends State<EditClassPage> {
                   alignment: Alignment.centerRight,
                   child: ElevatedButton(
                     onPressed: _isSaving ? null : _updateClass,
-                    style: ElevatedButton.styleFrom(backgroundColor: ICON_COLORS, padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryLilac,
+                      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
+                    ),
                     child: _isSaving
                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                         : const Text('Guardar cambios', style: TextStyle(color: Colors.white, fontSize: 16)),
@@ -447,13 +467,7 @@ class _EditClassPageState extends State<EditClassPage> {
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.pop(context),
-        backgroundColor: ICON_COLORS,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.arrow_back),
-        label: const Text('Volver'),
-      ),
+      floatingActionButton: const FloatingBackButton(),
     );
   }
 }

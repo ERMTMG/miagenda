@@ -4,10 +4,10 @@ import 'package:frontend/api/admin_service.dart';
 import 'dart:convert';
 import 'modificar_usuario.dart';
 import 'dart:async';
+import '../components/app_colors.dart';
+import '../components/custom_app_bar.dart';
+import '../components/back_buttons.dart';
 
-//En el documento de accesibilidad los colores no estan en rgb sino en paleta sikkens (o como se llame lo de la pintura)
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); //lila (y7.27.43)
-const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
 
 class UsersMenu extends StatefulWidget {
   const UsersMenu({super.key});
@@ -163,7 +163,7 @@ class _UsersMenuState extends State<UsersMenu> {
                         return ChoiceChip(
                           label: Text(entry.value),
                           selected: isSelected,
-                          selectedColor: ICON_COLORS,
+                          selectedColor: AppColors.primaryLilac,
                           backgroundColor: Colors.grey[200],
                           labelStyle: TextStyle(
                             color: isSelected ? Colors.white : Colors.black87,
@@ -189,7 +189,7 @@ class _UsersMenuState extends State<UsersMenu> {
                         return ChoiceChip(
                           label: Text(entry.value),
                           selected: isSelected,
-                          selectedColor: ICON_COLORS,
+                          selectedColor: AppColors.primaryLilac,
                           backgroundColor: Colors.grey[200],
                           labelStyle: TextStyle(
                             color: isSelected ? Colors.white : Colors.black87,
@@ -232,7 +232,7 @@ class _UsersMenuState extends State<UsersMenu> {
                             _cargarUsuarios(page: 1);
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: ICON_COLORS,
+                            backgroundColor: AppColors.primaryLilac,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(20),
@@ -254,39 +254,22 @@ class _UsersMenuState extends State<UsersMenu> {
 
   @override
   Widget build(BuildContext context) {
-    final Color pillLilacColor = ICON_COLORS.withOpacity(0.35);
+    final Color pillLilacColor = AppColors.primaryLilac.withOpacity(0.35);
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text(
-          'Lista de usuarios',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
-        ),
-        centerTitle: true,
-        backgroundColor: ICON_COLORS,
-        automaticallyImplyLeading: false,
-        leadingWidth: 90,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12.0, top: 6.0, bottom: 6.0),
-          child: Image.asset(
-            'imgs/seluvis.png',
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Icon(Icons.person, color: Colors.white),
-          ),
-        ),
-        actions: [
+      appBar: SeluvisAppBar(
+        title: 'Lista de usuarios',
+        extraActions: [
           IconButton(
             tooltip: 'Actualizar desde el servidor',
-            onPressed: _isLoading ? null : () {
+            onPressed: _isLoading
+                ? null
+                : () {
               setState(() => _isLoading = true);
               _cargarUsuarios();
             },
             icon: const Icon(Icons.refresh, color: Colors.black),
-          ),
-          const Padding(
-            padding: EdgeInsets.only(right: 12.0),
-            child: Icon(Icons.account_circle_outlined, color: Colors.black, size: 36),
           ),
         ],
       ),
@@ -378,7 +361,7 @@ class _UsersMenuState extends State<UsersMenu> {
                       height: 44,
                       decoration: BoxDecoration(
                         color: (_selectedFilter != 'none' || _selectedOrder != 'default')
-                            ? ICON_COLORS
+                            ? AppColors.primaryLilac
                             : pillLilacColor,
                         borderRadius: BorderRadius.circular(20),
                       ),
@@ -403,24 +386,24 @@ class _UsersMenuState extends State<UsersMenu> {
               // LISTA DE USUARIOS CON DISEÑO DE CÁPSULAS Y BOTONES EXTERNOS
               Expanded(
                 child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: ICON_COLORS))
+                    ? const Center(child: CircularProgressIndicator(color: AppColors.primaryLilac))
                     : _users.isEmpty
-              ? const Center(
-                child: Text(
-                  'No hay usuarios para mostrar',
-                  style: TextStyle(color: Colors.black54),
-                ),
-              )
-              : ListView.separated(
-                itemCount: _users.length,
-                separatorBuilder: (context, index) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final user = _users[index];
-                  // 1. Determinamos si está dado de alta
-                  final bool isUsable = user['usable'] == true || user['usable'] == 1;
-                  // 2. Definimos colores y opacidades según su estado
-                  final Color textColor = isUsable ? Colors.black87 : Colors.grey;
-                  final double imageOpacity = isUsable ? 1.0 : 0.4;
+                    ? const Center(
+                  child: Text(
+                    'No hay usuarios para mostrar',
+                    style: TextStyle(color: Colors.black54),
+                  ),
+                )
+                    : ListView.separated(
+                  itemCount: _users.length,
+                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final user = _users[index];
+                    // 1. Determinamos si está dado de alta
+                    final bool isUsable = user['usable'] == true || user['usable'] == 1;
+                    // 2. Definimos colores y opacidades según su estado
+                    final Color textColor = isUsable ? Colors.black87 : Colors.grey;
+                    final double imageOpacity = isUsable ? 1.0 : 0.4;
 
                     return Row(
                       children: [
@@ -438,7 +421,7 @@ class _UsersMenuState extends State<UsersMenu> {
                                   opacity: imageOpacity,
                                   child: CircleAvatar(
                                     radius: 18,
-                                    backgroundColor: ICON_COLORS.withOpacity(0.25),
+                                    backgroundColor: AppColors.primaryLilac.withOpacity(0.25),
                                     backgroundImage: (user['imageBinary'] != null &&
                                         user['imageBinary'].toString().isNotEmpty)
                                         ? MemoryImage(base64Decode(user['imageBinary']))
@@ -592,94 +575,81 @@ class _UsersMenuState extends State<UsersMenu> {
 
               const SizedBox(height: 12),
 
-    // CONTROLES DE PAGINACIÓN EN PÍLDORAS LILA SUAVE
-    Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-    // Flecha izquierda
-    InkWell(
-    borderRadius: BorderRadius.circular(20),
-    onTap: (_currentPage > 1 && !_isLoading)
-    ? () => _cargarUsuarios(page: _currentPage - 1)
-        : null,
-    child: Container(
-    width: 60,
-    height: 38,
-    decoration: BoxDecoration(
-    color: pillLilacColor,
-    borderRadius: BorderRadius.circular(20),
-    ),
-    child: Transform.flip(
-      flipX: true,
-      child: Icon(
-        Icons.play_arrow_outlined,
-        textDirection: TextDirection.rtl,
-        color: (_currentPage > 1 && !_isLoading) ? Colors.black87 : Colors.black26,
-      ),
-    )
+              // CONTROLES DE PAGINACIÓN EN PÍLDORAS LILA SUAVE
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Flecha izquierda
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: (_currentPage > 1 && !_isLoading)
+                        ? () => _cargarUsuarios(page: _currentPage - 1)
+                        : null,
+                    child: Container(
+                      width: 60,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Transform.flip(
+                        flipX: true,
+                        child: Icon(
+                          Icons.play_arrow_outlined,
+                          textDirection: TextDirection.rtl,
+                          color: (_currentPage > 1 && !_isLoading) ? Colors.black87 : Colors.black26,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
 
-    ),
-    ),
-    const SizedBox(width: 10),
+                  // Texto central de páginas y total real del servidor
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: pillLilacColor,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'Página $_currentPage-$_totalPages ($_totalUsers usuarios)',
+                      style: const TextStyle(
+                        color: Colors.black87,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
 
-    // Texto central de páginas y total real del servidor
-    Container(
-    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
-    decoration: BoxDecoration(
-    color: pillLilacColor,
-    borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-    'Página $_currentPage-$_totalPages ($_totalUsers usuarios)',
-    style: const TextStyle(
-    color: Colors.black87,
-    fontSize: 13,
-    fontWeight: FontWeight.w500,
-    ),
-    ),
-    ),
-    const SizedBox(width: 10),
-
-    // Flecha derecha
-    InkWell(
-    borderRadius: BorderRadius.circular(20),
-    onTap: (_currentPage < _totalPages && !_isLoading)
-    ? () => _cargarUsuarios(page: _currentPage + 1)
-        : null,
-    child: Container(
-    width: 60,
-    height: 38,
-    decoration: BoxDecoration(
-    color: pillLilacColor,
-    borderRadius: BorderRadius.circular(20),
-    ),
-    child: Icon(
-    Icons.play_arrow_outlined,
-    color: (_currentPage < _totalPages && !_isLoading) ? Colors.black87 : Colors.black26,
-    ),
-    ),
-    ),
-    ],
-    ),
+                  // Flecha derecha
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: (_currentPage < _totalPages && !_isLoading)
+                        ? () => _cargarUsuarios(page: _currentPage + 1)
+                        : null,
+                    child: Container(
+                      width: 60,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Icon(
+                        Icons.play_arrow_outlined,
+                        color: (_currentPage < _totalPages && !_isLoading) ? Colors.black87 : Colors.black26,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
 
               const SizedBox(height: 18),
 
               // BOTÓN VOLVER ABAJO A LA IZQUIERDA
-              Align(
+              const Align(
                 alignment: Alignment.centerLeft,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ICON_COLORS,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: const Text('Volver', style: TextStyle(fontSize: 14)),
-                ),
+                child: StandardBackButton(),
               ),
             ],
           ),
@@ -687,20 +657,6 @@ class _UsersMenuState extends State<UsersMenu> {
       ),
 
       // PIE DE PÁGINA COPYRIGHT
-      bottomNavigationBar: Container(
-        color: Colors.grey[300],
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        child: const Row(
-          children: [
-            Icon(Icons.copyright, size: 14, color: Colors.black87),
-            SizedBox(width: 8),
-            Text(
-              'Copyright Seluvis, 2026',
-              style: TextStyle(color: Colors.black87, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

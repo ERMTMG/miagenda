@@ -4,10 +4,10 @@ import '../api/arasaac_service.dart';
 import 'select_pictogram.dart';
 import 'fav_pictograms.dart';
 import 'recent_pictograms.dart';
-
-// Colores Sikkens
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
-const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
+import '../components/app_colors.dart';
+import '../components/custom_app_bar.dart';
+import '../components/back_buttons.dart';
+import '../components/pictogram_selector_block.dart';
 
 // Auxiliar para representar cada paso (soporta pictograma ARASAAC o imagen subida)
 class TaskStepItem {
@@ -54,10 +54,8 @@ class AddTaskPage extends StatefulWidget {
 class _AddTaskPageState extends State<AddTaskPage> {
   final _formKey = GlobalKey<FormState>();
 
-  // Controlador principal
   final TextEditingController _nameController = TextEditingController();
 
-  // Selector de tipo de tarea
   String _selectedType = 'Tarea común';
   final List<String> _taskTypes = [
     'Tarea común',
@@ -65,22 +63,16 @@ class _AddTaskPageState extends State<AddTaskPage> {
     'Tarea de comedor',
   ];
 
-  // Fecha y hora de inicio
   DateTime? _startDateTime;
-
-  // Duración en horas y minutos
   TimeOfDay? _durationTime;
 
-  // Pictograma principal (ARASAAC o imagen local)
   ArasaacPictogram? _mainPictogram;
   Uint8List? _mainCustomImageBytes;
 
-  // Lista dinámica: "Pasos a seguir"
   final List<TaskStepItem> _steps = [
     TaskStepItem(textController: TextEditingController()),
   ];
 
-  // Lista dinámica: "Planes alternativos" (cada uno con su secuencia de pasos)
   final List<AlternativePlanItem> _alternativePlans = [
     AlternativePlanItem(titleController: TextEditingController()),
   ];
@@ -97,7 +89,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
     super.dispose();
   }
 
-  // Aplica el pictograma o imagen devuelto por cualquiera de las 3 pantallas
   void _aplicarPictogramaSeleccionado(
       dynamic resultado, {
         TaskStepItem? targetStep,
@@ -134,7 +125,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
     });
   }
 
-  // Navega a la pantalla correspondiente (Selección, Favoritos o Recientes)
   Future<void> _navegarAPictogramas(
       Widget destino, {
         TaskStepItem? targetStep,
@@ -151,7 +141,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
     );
   }
 
-  // Selección encadenada de Fecha y Hora de inicio
   Future<void> _selectStartDateTime(BuildContext context) async {
     final DateTime initial = _startDateTime ?? DateTime.now();
 
@@ -164,7 +153,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: ICON_COLORS,
+              primary: AppColors.primaryLilac,
             ),
           ),
           child: child!,
@@ -181,7 +170,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: ICON_COLORS,
+              primary: AppColors.primaryLilac,
             ),
           ),
           child: child!,
@@ -204,7 +193,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
     });
   }
 
-  // Selección de Duración en horas y minutos
   Future<void> _selectDuration(BuildContext context) async {
     final TimeOfDay initial = _durationTime ?? const TimeOfDay(hour: 0, minute: 30);
 
@@ -220,7 +208,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
           child: Theme(
             data: Theme.of(context).copyWith(
               colorScheme: const ColorScheme.light(
-                primary: ICON_COLORS,
+                primary: AppColors.primaryLilac,
               ),
             ),
             child: child!,
@@ -244,14 +232,12 @@ class _AddTaskPageState extends State<AddTaskPage> {
     return '$day/$month/${dt.year} $hour:$minute';
   }
 
-  // Formato visual legible en la cápsula: "01h 30m"
   String _formatDurationLabel(TimeOfDay duration) {
     final String hh = duration.hour.toString().padLeft(2, '0');
     final String mm = duration.minute.toString().padLeft(2, '0');
     return '${hh}h ${mm}m';
   }
 
-  // Formato exacto para guardar en BD/API: "HH:MM:00"
   String _formatDurationSql(TimeOfDay duration) {
     final String hh = duration.hour.toString().padLeft(2, '0');
     final String mm = duration.minute.toString().padLeft(2, '0');
@@ -267,7 +253,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
         'name': _nameController.text.trim(),
         'type': _selectedType,
         'startDateTime': _startDateTime?.toIso8601String(),
-        'duration': formattedDuration, // Se guarda como "hora:minuto:00" (ej. "01:30:00")
+        'duration': formattedDuration,
         'mainPictogramId': _mainPictogram?.id,
         'steps': _steps
             .map((s) => {
@@ -304,36 +290,8 @@ class _AddTaskPageState extends State<AddTaskPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        leadingWidth: 90,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12.0, top: 6.0, bottom: 6.0),
-          child: Image.asset(
-            'imgs/seluvis.png',
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) => const CircleAvatar(
-              backgroundColor: ICON_COLORS,
-              child: Text('Logo', style: TextStyle(color: Colors.white, fontSize: 10)),
-            ),
-          ),
-        ),
-        title: const Text(
-          'Estamos viendo el menú de crear nueva tarea',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w400,
-          ),
-          maxLines: 2,
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.account_circle_outlined, color: Colors.black, size: 36),
-            onPressed: () {},
-          ),
-        ],
-        backgroundColor: ICON_COLORS,
-        elevation: 0,
+      appBar: const SeluvisAppBar(
+        title: 'Crear nueva tarea',
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -372,7 +330,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
                 const SizedBox(height: 16),
 
-                // Selector de Tipo (3 píldoras dentro del contenedor gris)
+                // Selector de Tipo
                 Container(
                   padding: const EdgeInsets.all(8.0),
                   decoration: BoxDecoration(
@@ -395,11 +353,11 @@ class _AddTaskPageState extends State<AddTaskPage> {
                               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? ICON_COLORS.withOpacity(0.55)
-                                    : ICON_COLORS.withOpacity(0.28),
+                                    ? AppColors.primaryLilac.withOpacity(0.55)
+                                    : AppColors.primaryLilac.withOpacity(0.28),
                                 borderRadius: BorderRadius.circular(25),
                                 border: isSelected
-                                    ? Border.all(color: ICON_COLORS, width: 1.5)
+                                    ? Border.all(color: AppColors.primaryLilac, width: 1.5)
                                     : null,
                               ),
                               child: Text(
@@ -420,10 +378,9 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
                 const SizedBox(height: 16),
 
-                // Selectores de Fecha y Hora de Inicio + Duración (Horas y Minutos)
+                // Selectores de Fecha y Hora de Inicio + Duración
                 Row(
                   children: [
-                    // Fecha y hora de inicio
                     Expanded(
                       flex: 3,
                       child: InkWell(
@@ -458,7 +415,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                     ),
                     const SizedBox(width: 12),
 
-                    // Duración (Horas y Minutos -> se guarda como HH:MM:00)
                     Expanded(
                       flex: 2,
                       child: InkWell(
@@ -495,57 +451,13 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
                 const SizedBox(height: 22),
 
-                // Recuadro Pictograma + 3 botones conectados con Navigator
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // Cuadrado gris para vista previa del pictograma
-                    GestureDetector(
-                      onTap: () => _navegarAPictogramas(const SelectPictogramPage()),
-                      child: Container(
-                        width: 115,
-                        height: 115,
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.grey[300],
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: _mainPictogram != null
-                            ? Image.network(_mainPictogram!.imageUrl, fit: BoxFit.contain)
-                            : _mainCustomImageBytes != null
-                            ? ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: Image.memory(_mainCustomImageBytes!, fit: BoxFit.cover),
-                        )
-                            : const SizedBox.shrink(),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-
-                    // 3 píldoras apiladas conectadas cada una a su pantalla
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _buildPictogramOptionButton(
-                            'Seleccionar pictograma',
-                            onTap: () => _navegarAPictogramas(const SelectPictogramPage()),
-                          ),
-                          const SizedBox(height: 8),
-                          _buildPictogramOptionButton(
-                            'Pictogramas favoritos',
-                            onTap: () => _navegarAPictogramas(const FavPictogramsPage()),
-                          ),
-                          const SizedBox(height: 8),
-                          _buildPictogramOptionButton(
-                            'Pictogramas recientes',
-                            onTap: () => _navegarAPictogramas(const RecentPictogramsPage()),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                // Bloque de Pictograma Principal reutilizable
+                PictogramSelectorBlock(
+                  pictogram: _mainPictogram,
+                  customImageBytes: _mainCustomImageBytes,
+                  onSelectTap: () => _navegarAPictogramas(const SelectPictogramPage()),
+                  onFavoritesTap: () => _navegarAPictogramas(const FavPictogramsPage()),
+                  onRecentTap: () => _navegarAPictogramas(const RecentPictogramsPage()),
                 ),
                 const SizedBox(height: 24),
 
@@ -569,7 +481,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // BLOQUE 2: Planes alternativos (cada plan con su propia secuencia de pasos)
+                // BLOQUE 2: Planes alternativos
                 _buildAlternativePlansSection(),
                 const SizedBox(height: 26),
 
@@ -588,7 +500,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                   ),
                 ),
 
-                // Espacio extra inferior para el botón flotante Volver
                 const SizedBox(height: 56),
               ],
             ),
@@ -598,61 +509,12 @@ class _AddTaskPageState extends State<AddTaskPage> {
 
       // Botón flotante Volver
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.pop(context);
-        },
-        backgroundColor: ICON_COLORS,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.arrow_back),
-        label: const Text('Volver'),
-      ),
+      floatingActionButton: const FloatingBackButton(),
 
       // Pie de página Copyright
-      bottomNavigationBar: Container(
-        color: Colors.grey[300],
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        child: const Row(
-          children: [
-            Icon(Icons.copyright, size: 14, color: Colors.black87),
-            SizedBox(width: 8),
-            Text(
-              'Copyright Seluvis, 2026',
-              style: TextStyle(color: Colors.black87, fontSize: 11),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
-  // Botón en forma de píldora para las opciones de pictograma
-  Widget _buildPictogramOptionButton(String label, {required VoidCallback onTap}) {
-    return ElevatedButton(
-      onPressed: onTap,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.grey[300],
-        foregroundColor: Colors.black87,
-        elevation: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        minimumSize: const Size(0, 32),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-      ),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-    );
-  }
-
-  // Render de una fila individual de paso (reutilizable en Pasos a seguir y en Planes alternativos)
   Widget _buildStepRow({
     required TaskStepItem item,
     required int index,
@@ -729,7 +591,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
     );
   }
 
-  // Render de la sección "Pasos a seguir"
   Widget _buildStepSection({
     required String title,
     required List<TaskStepItem> items,
@@ -771,7 +632,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                   style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w500),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: ICON_COLORS.withOpacity(0.45),
+                  backgroundColor: AppColors.primaryLilac.withOpacity(0.45),
                   minimumSize: const Size.fromHeight(40),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   elevation: 0,
@@ -784,7 +645,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
     );
   }
 
-  // Render de la sección "Planes alternativos", cada uno con su propia secuencia de pasos
   Widget _buildAlternativePlansSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -818,7 +678,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Cabecera del Plan Alternativo (pictograma + nombre del plan + eliminar plan)
                         Row(
                           children: [
                             IconButton(
@@ -900,8 +759,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                             ),
                           ),
                         ),
-
-                        // Lista de pasos dentro de este Plan Alternativo
                         ...List.generate(plan.steps.length, (stepIndex) {
                           return _buildStepRow(
                             item: plan.steps[stepIndex],
@@ -917,8 +774,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                             },
                           );
                         }),
-
-                        // Botón para añadir un paso más dentro de este Plan Alternativo
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton.icon(
@@ -965,7 +820,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                   style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w500),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: ICON_COLORS.withOpacity(0.45),
+                  backgroundColor: AppColors.primaryLilac.withOpacity(0.45),
                   minimumSize: const Size.fromHeight(40),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   elevation: 0,

@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
-
-// Colores Sikkens
-const ICON_COLORS = Color.fromRGBO(168, 101, 140, 1.0); // lila (y7.27.43)
-const BACKGROUND_COLORS = Color.fromRGBO(232, 227, 224, 1.0);
-const SOFT_LILAC_PILL = Color.fromRGBO(201, 184, 194, 1.0);
-const TASK_CARD_BG = Color.fromRGBO(229, 224, 221, 1.0);
-const COMPLETED_GREEN = Color.fromRGBO(39, 189, 36, 1.0);
+import '../components/app_colors.dart';
+import '../components/custom_app_bar.dart';
+import '../components/pill_pagination.dart';
+import '../components/arasaac_pictogram_box.dart';
 
 class TaskStepViewItem {
   final String text;
@@ -93,7 +90,6 @@ class _TaskViewPageState extends State<TaskViewPage> {
   void _initStepsAndPlans() {
     final lower = widget.taskTitle.toLowerCase();
 
-    // 1. Si la tarea trae pasos reales creados, usamos esos directamente
     if (widget.initialSteps != null && widget.initialSteps!.isNotEmpty) {
       _steps = widget.initialSteps!;
     } else if (lower.contains('dibujar')) {
@@ -120,18 +116,16 @@ class _TaskViewPageState extends State<TaskViewPage> {
       _steps = List.generate(
         count,
             (index) => TaskStepViewItem(
-          text: 'Paso ${index + 1} de${widget.taskTitle}.',
+          text: 'Paso ${index + 1} de ${widget.taskTitle}.',
           keyword: widget.taskKeyword,
           isCompleted: index < widget.initialCompletedSteps,
         ),
       );
     }
 
-    // 2. Si la tarea trae planes alternativos creados (even si es lista vacía []), los respetamos
     if (widget.alternativePlans != null) {
       _plans = widget.alternativePlans!;
     } else if (lower.contains('dibujar')) {
-      // Fallback solo para tareas precargadas de ejemplo
       _plans = [
         AlternativePlanViewItem(
           title: 'Colorear plantilla',
@@ -169,7 +163,6 @@ class _TaskViewPageState extends State<TaskViewPage> {
           ? _arasaacService.searchPictograms(widget.taskKeyword)
           : Future.value(<ArasaacPictogram>[]);
 
-      // Cargamos los pictogramas que falten de los pasos principales y de los planes alternativos creados
       final allSteps = [
         ..._steps,
         ..._plans.expand((plan) => plan.steps),
@@ -222,16 +215,15 @@ class _TaskViewPageState extends State<TaskViewPage> {
           children: [
             const Icon(Icons.volume_up, color: Colors.white),
             const SizedBox(width: 10),
-            Expanded(child: Text('$numeroPaso.${step.text}')),
+            Expanded(child: Text('$numeroPaso. ${step.text}')),
           ],
         ),
-        backgroundColor: ICON_COLORS,
+        backgroundColor: AppColors.primaryLilac,
         duration: const Duration(seconds: 2),
       ),
     );
   }
 
-  // Cambia al siguiente plan alternativo creado en la tarea
   void _onCannotDoTask() {
     final int nextPlanIndex = _activePlanIndex + 1;
 
@@ -255,9 +247,9 @@ class _TaskViewPageState extends State<TaskViewPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Plan alternativo ${nextPlanIndex + 1}:${nextPlan.title}',
+            'Plan alternativo ${nextPlanIndex + 1}: ${nextPlan.title}',
           ),
-          backgroundColor: ICON_COLORS,
+          backgroundColor: AppColors.primaryLilac,
           duration: const Duration(seconds: 2),
         ),
       );
@@ -275,8 +267,10 @@ class _TaskViewPageState extends State<TaskViewPage> {
               onPressed: () => Navigator.pop(ctx),
               child: const Text(
                 'Entendido',
-                style:
-                TextStyle(color: ICON_COLORS, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: AppColors.primaryLilac,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
@@ -303,7 +297,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
         : (widget.mainImageUrl ?? _mainPictogram?.imageUrl);
 
     final String sectionHeaderTitle = _activePlanIndex >= 0
-        ? 'Plan alt. ${_activePlanIndex + 1}:${_plans[_activePlanIndex].title}'
+        ? 'Plan alt. ${_activePlanIndex + 1}: ${_plans[_activePlanIndex].title}'
         : 'Pasos de tarea';
 
     return PopScope(
@@ -315,44 +309,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
       },
       child: Scaffold(
         backgroundColor: Colors.white,
-        appBar: AppBar(
-          backgroundColor: ICON_COLORS,
-          foregroundColor: Colors.white,
-          automaticallyImplyLeading: false,
-          elevation: 0,
-          leadingWidth: 90,
-          leading: Padding(
-            padding: const EdgeInsets.only(left: 12.0, top: 6.0, bottom: 6.0),
-            child: Image.asset(
-              'imgs/seluvis.png',
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) =>
-              const Icon(Icons.school, color: Colors.white, size: 32),
-            ),
-          ),
-          title: const Text(
-            'Vista de tarea',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-          centerTitle: true,
-          actions: [
-            Padding(
-              padding: const EdgeInsets.only(right: 12.0),
-              child: IconButton(
-                icon: const Icon(
-                  Icons.account_circle_outlined,
-                  color: Colors.black,
-                  size: 42,
-                ),
-                onPressed: () {},
-              ),
-            ),
-          ],
-        ),
+        appBar: const SeluvisAppBar(title: 'Vista de tarea'),
         body: SafeArea(
           child: Padding(
             padding:
@@ -404,24 +361,12 @@ class _TaskViewPageState extends State<TaskViewPage> {
                 const SizedBox(height: 4),
 
                 // 2. PICTOGRAMA PRINCIPAL DE LA TAREA O DEL PLAN ALTERNATIVO
-                SizedBox(
-                  height: 92,
-                  width: 110,
-                  child: resolvedMainImage != null
-                      ? Image.network(
-                    resolvedMainImage,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.image_outlined,
-                      size: 64,
-                      color: Colors.black45,
-                    ),
-                  )
-                      : const Icon(
-                    Icons.image_outlined,
-                    size: 64,
-                    color: Colors.black26,
-                  ),
+                ArasaacPictogramBox(
+                  imageUrl: resolvedMainImage,
+                  size: 96,
+                  borderRadius: 16,
+                  padding: 0,
+                  backgroundColor: Colors.transparent,
                 ),
 
                 const SizedBox(height: 6),
@@ -468,7 +413,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                   child: Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: TASK_CARD_BG,
+                      color: AppColors.taskCardBg,
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: Column(
@@ -479,7 +424,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 8),
                           decoration: const BoxDecoration(
-                            color: SOFT_LILAC_PILL,
+                            color: AppColors.softLilacPill,
                             borderRadius: BorderRadius.only(
                               topLeft: Radius.circular(14),
                               topRight: Radius.circular(14),
@@ -553,7 +498,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                           child: _isLoading
                               ? const Center(
                             child: CircularProgressIndicator(
-                                color: ICON_COLORS),
+                                color: AppColors.primaryLilac),
                           )
                               : Padding(
                             padding: const EdgeInsets.symmetric(
@@ -575,80 +520,16 @@ class _TaskViewPageState extends State<TaskViewPage> {
                           ),
                         ),
 
-                        // Paginación inferior dentro de la tarjeta: "<< 1 de 1 >>"
+                        // Paginación inferior dentro de la tarjeta
                         Padding(
                           padding: const EdgeInsets.only(bottom: 10.0, top: 4.0),
-                          child: Container(
-                            width: 265,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: SOFT_LILAC_PILL,
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                InkWell(
-                                  customBorder: const CircleBorder(),
-                                  onTap: safePage > 0
-                                      ? () {
-                                    setState(() {
-                                      _currentPage = safePage - 1;
-                                    });
-                                  }
-                                      : null,
-                                  child: Container(
-                                    width: 42,
-                                    height: 28,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Icon(
-                                      Icons.keyboard_double_arrow_left_rounded,
-                                      size: 24,
-                                      color: safePage > 0
-                                          ? Colors.black
-                                          : Colors.black38,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  '${safePage + 1} de$totalPages',
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w400,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                                InkWell(
-                                  customBorder: const CircleBorder(),
-                                  onTap: safePage < totalPages - 1
-                                      ? () {
-                                    setState(() {
-                                      _currentPage = safePage + 1;
-                                    });
-                                  }
-                                      : null,
-                                  child: Container(
-                                    width: 42,
-                                    height: 28,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Icon(
-                                      Icons.keyboard_double_arrow_right_rounded,
-                                      size: 24,
-                                      color: safePage < totalPages - 1
-                                          ? Colors.black
-                                          : Colors.black38,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                          child: PillPagination(
+                            currentPage: safePage,
+                            totalPages: totalPages,
+                            onPrevious: () =>
+                                setState(() => _currentPage = safePage - 1),
+                            onNext: () =>
+                                setState(() => _currentPage = safePage + 1),
                           ),
                         ),
                       ],
@@ -665,7 +546,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                   child: ElevatedButton(
                     onPressed: _onCannotDoTask,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: ICON_COLORS,
+                      backgroundColor: AppColors.primaryLilac,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -688,20 +569,6 @@ class _TaskViewPageState extends State<TaskViewPage> {
         ),
 
         // PIE DE PÁGINA COPYRIGHT
-        bottomNavigationBar: Container(
-          color: Colors.grey[300],
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-          child: const Row(
-            children: [
-              Icon(Icons.copyright, size: 14, color: Colors.black87),
-              SizedBox(width: 8),
-              Text(
-                'Copyright Seluvis, 2026',
-                style: TextStyle(color: Colors.black87, fontSize: 11),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -741,7 +608,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                     child: Icon(
                       Icons.check_rounded,
                       size: 46,
-                      color: COMPLETED_GREEN,
+                      color: AppColors.completedGreen,
                     ),
                   ),
               ],
@@ -751,31 +618,19 @@ class _TaskViewPageState extends State<TaskViewPage> {
 
         const SizedBox(width: 8),
 
-        SizedBox(
-          width: 64,
-          height: 60,
-          child: step.resolvedImageUrl != null
-              ? Image.network(
-            step.resolvedImageUrl!,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Icon(
-              Icons.image_outlined,
-              size: 36,
-              color: Colors.black54,
-            ),
-          )
-              : const Icon(
-            Icons.image_outlined,
-            size: 36,
-            color: Colors.black38,
-          ),
+        ArasaacPictogramBox(
+          imageUrl: step.resolvedImageUrl,
+          size: 62,
+          borderRadius: 12,
+          padding: 0,
+          backgroundColor: Colors.transparent,
         ),
 
         const SizedBox(width: 8),
 
         Expanded(
           child: Text(
-            '$stepNumber.${step.text}',
+            '$stepNumber. ${step.text}',
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w400,
@@ -795,7 +650,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
             width: 36,
             height: 36,
             decoration: const BoxDecoration(
-              color: ICON_COLORS,
+              color: AppColors.primaryLilac,
               shape: BoxShape.circle,
             ),
             child: const Center(
