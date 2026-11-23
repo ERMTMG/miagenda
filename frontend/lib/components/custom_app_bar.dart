@@ -1,25 +1,33 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
+import 'profile_button.dart';
 
+//INCLUIMOS EL BOTON DE PERFIL AL APPBAR
 class SeluvisAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
-  final bool isSubtitleStyle;
-  final bool showUserIcon;
-  final VoidCallback? onUserTap;
   final List<Widget>? extraActions;
+  final bool showProfileIcon;
 
   const SeluvisAppBar({
     super.key,
     required this.title,
-    this.isSubtitleStyle = false,
-    this.showUserIcon = true,
-    this.onUserTap,
     this.extraActions,
+    this.showProfileIcon = true,
   });
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
+      title: Text(
+        title,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 20,
+          fontWeight: FontWeight.w400,
+        ),
+        maxLines: 2,
+      ),
+      centerTitle: true,
       backgroundColor: AppColors.primaryLilac,
       foregroundColor: Colors.white,
       automaticallyImplyLeading: false,
@@ -30,37 +38,16 @@ class SeluvisAppBar extends StatelessWidget implements PreferredSizeWidget {
         child: Image.asset(
           'imgs/seluvis.png',
           fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => const CircleAvatar(
-            backgroundColor: AppColors.primaryLilac,
-            child: Text('Logo', style: TextStyle(color: Colors.white, fontSize: 10)),
-          ),
+          errorBuilder: (_, __, ___) =>
+          const Icon(Icons.school, color: Colors.white, size: 32),
         ),
       ),
-      title: Text(
-        title,
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: isSubtitleStyle ? 14 : 22,
-          fontWeight: isSubtitleStyle ? FontWeight.w400 : FontWeight.w500,
-        ),
-        maxLines: 2,
-      ),
-      centerTitle: !isSubtitleStyle,
       actions: [
         if (extraActions != null) ...extraActions!,
-        if (showUserIcon)
-          Padding(
-            padding: const EdgeInsets.only(right: 12.0),
-            child: IconButton(
-              icon: const Icon(
-                Icons.account_circle_outlined,
-                color: Colors.black,
-                size: 38,
-              ),
-              onPressed: onUserTap ?? () {
-                // Aquí puedes meter la navegación al perfil en un futuro
-              },
-            ),
+        if (showProfileIcon)
+          const Padding(
+            padding: EdgeInsets.only(right: 8.0),
+            child: ProfileButton(),
           ),
       ],
     );

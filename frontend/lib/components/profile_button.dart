@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-// Cuando tengas creada la pantalla de perfil, la importas aquí:
-// import '../ver_perfil.dart';
+import '../users/profile.dart';
 
+//SE VA A USAR DENTRO DEL APPBAR
 class ProfileButton extends StatelessWidget {
   final VoidCallback? onTap;
   final double size;
@@ -23,15 +23,13 @@ class ProfileButton extends StatelessWidget {
         color: color,
         size: size,
       ),
-      onPressed: onTap ?? () {
-        // Aquí metes la navegación por defecto a tu pantalla de perfil:
-        /*
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const VerPerfilPage()),
-        );
-        */
-      },
+      onPressed: onTap ??
+              () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const ProfilePage()),
+            );
+          },
     );
   }
 }

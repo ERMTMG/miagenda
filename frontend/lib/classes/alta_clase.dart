@@ -284,7 +284,7 @@ class _AddClassPageState extends State<AddClassPage> {
       backgroundColor: Colors.white,
       appBar: const SeluvisAppBar(
         title: 'Dar de alta clase',
-        showUserIcon: false,
+        showProfileIcon: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(

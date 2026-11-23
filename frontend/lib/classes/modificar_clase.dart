@@ -264,7 +264,7 @@ class _EditClassPageState extends State<EditClassPage> {
       backgroundColor: Colors.white,
       appBar: const SeluvisAppBar(
         title: 'Modificar clase',
-        showUserIcon: false,
+        showProfileIcon: false,
       ),
       body: SafeArea(
         child: _isLoading
