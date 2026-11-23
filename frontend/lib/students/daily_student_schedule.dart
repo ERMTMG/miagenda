@@ -1,5 +1,8 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
+import '../api/student_task_manager.dart';
 import '../task/alta_tarea.dart';
 import 'weekly_student_schedule.dart';
 import '../task/task_view.dart';
@@ -9,6 +12,7 @@ import '../components/pill_pagination.dart';
 import '../components/arasaac_pictogram_box.dart';
 
 class StudentTaskItem {
+  final int? id;
   final String title;
   final String keyword;
   final String? timeRange;
@@ -18,10 +22,12 @@ class StudentTaskItem {
   final int totalSteps;
   ArasaacPictogram? pictogram;
   String? directImageUrl;
+  final Uint8List? thumbnailBytes;
   final List<TaskStepViewItem>? customSteps;
   final List<AlternativePlanViewItem>? alternativePlans;
 
   StudentTaskItem({
+    this.id,
     required this.title,
     required this.keyword,
     this.timeRange,
@@ -31,6 +37,7 @@ class StudentTaskItem {
     required this.totalSteps,
     this.pictogram,
     this.directImageUrl,
+    this.thumbnailBytes,
     this.customSteps,
     this.alternativePlans,
   });
@@ -56,6 +63,7 @@ class StudentSchedulePage extends StatefulWidget {
 
 class _StudentSchedulePageState extends State<StudentSchedulePage> {
   final ArasaacService _arasaacService = ArasaacService();
+  final StudentTaskManager _taskManager = StudentTaskManager();
 
   ArasaacPictogram? _pictoHoja;
   ArasaacPictogram? _pictoCalendario;
@@ -65,46 +73,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
   int _currentPage = 0;
   static const int _itemsPerPage = 3;
 
-  final List<StudentTaskItem> _tasks = [
-    StudentTaskItem(
-      title: 'Dibujar',
-      keyword: 'dibujar',
-      timeRange: '9:30-10\n:00',
-      completedSteps: 3,
-      totalSteps: 3,
-    ),
-    StudentTaskItem(
-      title: 'Recoger',
-      keyword: 'recoger',
-      completedSteps: 3,
-      totalSteps: 3,
-    ),
-    StudentTaskItem(
-      title: 'Videojuego',
-      keyword: 'videojuego',
-      completedSteps: 0,
-      totalSteps: 1,
-    ),
-    StudentTaskItem(
-      title: 'Comer',
-      keyword: 'comer',
-      timeRange: '13:30-14\n:30',
-      completedSteps: 0,
-      totalSteps: 4,
-    ),
-    StudentTaskItem(
-      title: 'Lavarse las manos',
-      keyword: 'lavar manos',
-      completedSteps: 0,
-      totalSteps: 3,
-    ),
-    StudentTaskItem(
-      title: 'Leer',
-      keyword: 'leer',
-      completedSteps: 0,
-      totalSteps: 2,
-    ),
-  ];
+  List<StudentTaskItem> _tasks = [];
 
   String get _resolvedDateLabel {
     if (widget.dateLabel != null && widget.dateLabel!.isNotEmpty) {
@@ -140,43 +109,138 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
   @override
   void initState() {
     super.initState();
-    _loadArasaacPictograms();
+    _loadTodayTasks();
   }
 
-  Future<void> _loadArasaacPictograms() async {
+  Future<void> _loadTodayTasks() async {
+    setState(() => _isLoading = true);
+
     try {
-      final fixedFutures = [
+      final results = await Future.wait([
         _arasaacService.searchPictograms('hoja'),
         _arasaacService.searchPictograms('calendario'),
         _arasaacService.searchPictograms('reloj'),
-      ];
+        _taskManager.getTodayTasks(),
+      ]);
 
-      final taskFutures = _tasks
-          .map((t) => _arasaacService.searchPictograms(t.keyword))
-          .toList();
+      final List<ArasaacPictogram> hojaRes = results[0] as List<ArasaacPictogram>;
+      final List<ArasaacPictogram> calRes = results[1] as List<ArasaacPictogram>;
+      final List<ArasaacPictogram> relojRes = results[2] as List<ArasaacPictogram>;
+      final List<dynamic> apiTasks = results[3] as List<dynamic>;
 
-      final results = await Future.wait([...fixedFutures, ...taskFutures]);
+      final now = DateTime.now();
+      final List<StudentTaskItem> loadedTasks = [];
 
-      if (!mounted) return;
-      setState(() {
-        if (results[0].isNotEmpty) _pictoHoja = results[0].first;
-        if (results[1].isNotEmpty) _pictoCalendario = results[1].first;
-        if (results[2].isNotEmpty) _pictoReloj = results[2].first;
+      for (final raw in apiTasks) {
+        if (raw is! Map) continue;
+        final map = Map<String, dynamic>.from(raw);
 
-        for (int i = 0; i < _tasks.length; i++) {
-          final list = results[3 + i];
-          if (list.isNotEmpty) {
-            _tasks[i].pictogram = list.first;
+        final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
+        if (rawBegin != null) {
+          final DateTime? beginDt = DateTime.tryParse(rawBegin.toString())?.toLocal();
+          if (beginDt != null &&
+              (beginDt.year != now.year ||
+                  beginDt.month != now.month ||
+                  beginDt.day != now.day)) {
+            continue;
           }
         }
-        _isLoading = false;
-      });
-    } catch (_) {
+
+        loadedTasks.add(_mapApiTaskToItem(map));
+      }
+
+      await Future.wait(
+        loadedTasks.map((task) async {
+          if (task.thumbnailBytes == null && task.directImageUrl == null) {
+            try {
+              final pictos = await _arasaacService.searchPictograms(task.keyword);
+              if (pictos.isNotEmpty) {
+                task.pictogram = pictos.first;
+              }
+            } catch (_) {}
+          }
+        }),
+      );
+
       if (!mounted) return;
       setState(() {
+        if (hojaRes.isNotEmpty) _pictoHoja = hojaRes.first;
+        if (calRes.isNotEmpty) _pictoCalendario = calRes.first;
+        if (relojRes.isNotEmpty) _pictoReloj = relojRes.first;
+        _tasks = loadedTasks;
+        _currentPage = 0;
         _isLoading = false;
       });
+    } catch (e) {
+      print('Error cargando horario diario: $e');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
     }
+  }
+
+  StudentTaskItem _mapApiTaskToItem(Map<String, dynamic> map) {
+    final int? id = int.tryParse((map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString());
+    final String title = (map['title'] ?? map['name'] ?? 'Sin título').toString();
+
+    final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
+    final String? timeRange = _buildTimeRange(rawBegin, map['duration']);
+    final String? durationLabel = _formatDuration(map);
+
+    final List rawSteps = (map['steps'] is List) ? map['steps'] : [];
+    final List<TaskStepViewItem> parsedSteps = rawSteps.isNotEmpty
+        ? _parseStepsFromResult(rawSteps, title.toLowerCase())
+        : [];
+
+    final bool isCompletedApi = map['completed'] == true || map['completed'] == 1;
+    final int totalSteps = parsedSteps.isNotEmpty ? parsedSteps.length : 1;
+    final int completedSteps = map['completedSteps'] is int
+        ? map['completedSteps']
+        : (isCompletedApi ? totalSteps : 0);
+
+    Uint8List? thumbBytes;
+    final dynamic rawThumb = map['thumbnail'];
+    if (rawThumb is String && rawThumb.isNotEmpty) {
+      try {
+        thumbBytes = base64Decode(rawThumb);
+      } catch (_) {}
+    } else if (rawThumb is Map && rawThumb['data'] is List) {
+      thumbBytes = Uint8List.fromList(List<int>.from(rawThumb['data']));
+    }
+
+    return StudentTaskItem(
+      id: id,
+      title: title,
+      keyword: title.toLowerCase(),
+      timeRange: timeRange,
+      durationLabel: durationLabel,
+      completedSteps: completedSteps,
+      totalSteps: totalSteps,
+      thumbnailBytes: thumbBytes,
+      customSteps: parsedSteps.isNotEmpty ? parsedSteps : null,
+    );
+  }
+
+  String? _buildTimeRange(dynamic rawBegin, dynamic rawDuration) {
+    if (rawBegin == null) return null;
+    final DateTime? start = DateTime.tryParse(rawBegin.toString())?.toLocal();
+    if (start == null) return null;
+
+    final String startStr =
+        '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
+
+    if (rawDuration != null) {
+      final parts = rawDuration.toString().split(':');
+      if (parts.length >= 2) {
+        final int h = int.tryParse(parts[0]) ?? 0;
+        final int m = int.tryParse(parts[1]) ?? 0;
+        final int s = parts.length >= 3 ? (int.tryParse(parts[2]) ?? 0) : 0;
+        final end = start.add(Duration(hours: h, minutes: m, seconds: s));
+        final String endStr =
+            '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
+        return '$startStr-\n$endStr';
+      }
+    }
+    return startStr;
   }
 
   String? _formatStartDateTime(dynamic rawStart) {
@@ -498,10 +562,20 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                   child: CircularProgressIndicator(
                       color: AppColors.primaryLilac),
                 )
+                    : _tasks.isEmpty
+                    ? const Center(
+                  child: Text(
+                    'No tienes tareas para hoy',
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: Colors.black54,
+                    ),
+                  ),
+                )
                     : ListView.separated(
-                  physics: const NeverScrollableScrollPhysics(),
                   itemCount: pageTasks.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 16),
+                  separatorBuilder: (_, __) =>
+                  const SizedBox(height: 16),
                   itemBuilder: (context, index) {
                     final task = pageTasks[index];
                     final bool isCurrentActive =
@@ -563,8 +637,6 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
           ),
         ),
       ),
-
-      // PIE DE PÁGINA COPYRIGHT
     );
   }
 
@@ -583,7 +655,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     return GestureDetector(
       onTap: () => _openTaskDetail(task),
       child: Container(
-        height: 118,
+        constraints: const BoxConstraints(minHeight: 118),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: AppColors.taskCardBg,
@@ -665,11 +737,19 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
               )
                   : const SizedBox.shrink(),
             ),
-
-            ArasaacPictogramBox(imageUrl: task.resolvedImageUrl),
-
+            if (task.thumbnailBytes != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.memory(
+                  task.thumbnailBytes!,
+                  width: 74,
+                  height: 74,
+                  fit: BoxFit.cover,
+                ),
+              )
+            else
+              ArasaacPictogramBox(imageUrl: task.resolvedImageUrl),
             const SizedBox(width: 12),
-
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -697,9 +777,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                 ],
               ),
             ),
-
             const SizedBox(width: 8),
-
             GestureDetector(
               onTap: () {
                 setState(() {
