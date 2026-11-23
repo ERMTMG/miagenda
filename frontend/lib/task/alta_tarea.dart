@@ -510,8 +510,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
       // Botón flotante Volver
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: const FloatingBackButton(),
-
-      // Pie de página Copyright
     );
   }
 
@@ -521,69 +519,81 @@ class _AddTaskPageState extends State<AddTaskPage> {
     required VoidCallback onRemove,
     Color? rowColor,
   }) {
+    final bool hasMedia = item.pictogram != null || item.customImageBytes != null;
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0),
+      padding: const EdgeInsets.only(bottom: 12.0),
       child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 6, 8, 12),
         decoration: BoxDecoration(
           color: rowColor ?? Colors.grey[400],
           borderRadius: BorderRadius.circular(20),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IconButton(
-              icon: item.pictogram != null
-                  ? ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Image.network(
-                  item.pictogram!.imageUrl,
-                  width: 24,
-                  height: 24,
-                  fit: BoxFit.contain,
+            Row(
+              children: [
+                Text(
+                  '${index + 1}. ',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.black87,
+                  ),
                 ),
-              )
-                  : item.customImageBytes != null
-                  ? ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Image.memory(
-                  item.customImageBytes!,
-                  width: 24,
-                  height: 24,
-                  fit: BoxFit.cover,
+                Expanded(
+                  child: TextFormField(
+                    controller: item.textController,
+                    decoration: const InputDecoration(
+                      hintText: 'Escribir paso...',
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(vertical: 10),
+                    ),
+                    style: const TextStyle(fontSize: 14, color: Colors.black87),
+                  ),
                 ),
-              )
-                  : const Icon(
-                Icons.add_photo_alternate_outlined,
-                color: Colors.black87,
-                size: 22,
-              ),
-              onPressed: () => _navegarAPictogramas(
-                const SelectPictogramPage(),
-                targetStep: item,
-              ),
-            ),
-            Text(
-              '${index + 1}. ',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: Colors.black87,
-              ),
-            ),
-            Expanded(
-              child: TextFormField(
-                controller: item.textController,
-                decoration: const InputDecoration(
-                  hintText: 'Escribir paso...',
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: EdgeInsets.symmetric(vertical: 10),
+                if (hasMedia)
+                  IconButton(
+                    tooltip: 'Quitar pictograma',
+                    icon: const Icon(Icons.close, color: Colors.black54, size: 18),
+                    onPressed: () {
+                      setState(() {
+                        item.pictogram = null;
+                        item.customImageBytes = null;
+                      });
+                    },
+                  ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, color: Colors.black87, size: 20),
+                  onPressed: onRemove,
                 ),
-                style: const TextStyle(fontSize: 14, color: Colors.black87),
-              ),
+              ],
             ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.black87, size: 20),
-              onPressed: onRemove,
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: PictogramSelectorBlock(
+                pictogram: item.pictogram,
+                customImageBytes: item.customImageBytes,
+                onSelectTap: () => _navegarAPictogramas(
+                  const SelectPictogramPage(),
+                  targetStep: item,
+                ),
+                onFavoritesTap: () => _navegarAPictogramas(
+                  const FavPictogramsPage(),
+                  targetStep: item,
+                ),
+                onRecentTap: () => _navegarAPictogramas(
+                  const RecentPictogramsPage(),
+                  targetStep: item,
+                ),
+              ),
             ),
           ],
         ),
@@ -667,10 +677,13 @@ class _AddTaskPageState extends State<AddTaskPage> {
             children: [
               ...List.generate(_alternativePlans.length, (planIndex) {
                 final plan = _alternativePlans[planIndex];
+                final bool planHasMedia =
+                    plan.pictogram != null || plan.customImageBytes != null;
+
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12.0),
                   child: Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: Colors.grey[400],
                       borderRadius: BorderRadius.circular(20),
@@ -680,37 +693,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                       children: [
                         Row(
                           children: [
-                            IconButton(
-                              icon: plan.pictogram != null
-                                  ? ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: Image.network(
-                                  plan.pictogram!.imageUrl,
-                                  width: 24,
-                                  height: 24,
-                                  fit: BoxFit.contain,
-                                ),
-                              )
-                                  : plan.customImageBytes != null
-                                  ? ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: Image.memory(
-                                  plan.customImageBytes!,
-                                  width: 24,
-                                  height: 24,
-                                  fit: BoxFit.cover,
-                                ),
-                              )
-                                  : const Icon(
-                                Icons.add_photo_alternate_outlined,
-                                color: Colors.black87,
-                                size: 22,
-                              ),
-                              onPressed: () => _navegarAPictogramas(
-                                const SelectPictogramPage(),
-                                targetPlan: plan,
-                              ),
-                            ),
+                            const SizedBox(width: 4),
                             Text(
                               'Plan ${planIndex + 1}: ',
                               style: const TextStyle(
@@ -735,6 +718,17 @@ class _AddTaskPageState extends State<AddTaskPage> {
                                 ),
                               ),
                             ),
+                            if (planHasMedia)
+                              IconButton(
+                                tooltip: 'Quitar pictograma del plan',
+                                icon: const Icon(Icons.close, color: Colors.black54, size: 18),
+                                onPressed: () {
+                                  setState(() {
+                                    plan.pictogram = null;
+                                    plan.customImageBytes = null;
+                                  });
+                                },
+                              ),
                             if (_alternativePlans.length > 1)
                               IconButton(
                                 icon: const Icon(Icons.delete_outline, color: Colors.black87, size: 20),
@@ -747,9 +741,34 @@ class _AddTaskPageState extends State<AddTaskPage> {
                               ),
                           ],
                         ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: PictogramSelectorBlock(
+                            pictogram: plan.pictogram,
+                            customImageBytes: plan.customImageBytes,
+                            onSelectTap: () => _navegarAPictogramas(
+                              const SelectPictogramPage(),
+                              targetPlan: plan,
+                            ),
+                            onFavoritesTap: () => _navegarAPictogramas(
+                              const FavPictogramsPage(),
+                              targetPlan: plan,
+                            ),
+                            onRecentTap: () => _navegarAPictogramas(
+                              const RecentPictogramsPage(),
+                              targetPlan: plan,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
                         const Divider(height: 8, thickness: 1, color: Colors.black12),
                         const Padding(
-                          padding: EdgeInsets.only(left: 8.0, bottom: 6.0, top: 2.0),
+                          padding: EdgeInsets.only(left: 8.0, bottom: 6.0, top: 4.0),
                           child: Text(
                             'Secuencia de pasos del plan:',
                             style: TextStyle(

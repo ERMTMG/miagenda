@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../components/custom_app_bar.dart';
 import '../components/menu_option_pill.dart';
 import '../components/logout_button.dart';
+import 'view_child.dart';
 
 class TutorMenu extends StatelessWidget {
   const TutorMenu({super.key});
@@ -36,7 +37,12 @@ class TutorMenu extends StatelessWidget {
                     icon: Icons.people_alt_outlined,
                     label: 'Ver mis tutelados',
                     onTap: () {
-                      // TODO: Conectar con la pantalla de tutelados
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ViewChildPage(),
+                        ),
+                      );
                     },
                   ),
 

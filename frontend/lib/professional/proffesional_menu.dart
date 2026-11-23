@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/professional/view_class_and_students.dart';
 import '../components/custom_app_bar.dart';
 import '../components/menu_option_pill.dart';
 import '../components/logout_button.dart';
@@ -47,7 +48,12 @@ class ProfessionalMenu extends StatelessWidget {
                     icon: Icons.people_alt_outlined,
                     label: 'Ver mis alumnos',
                     onTap: () {
-                      // TODO: Conectar con la pantalla de mis alumnos
+                      Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => const ViewClassAndStudentsPage(),
+                          ),
+                      );
                     },
                   ),
 
