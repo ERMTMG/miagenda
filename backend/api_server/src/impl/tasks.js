@@ -105,8 +105,6 @@ export function separateDateTime(dateTime) {
  * @param {{
  *  title: string,
  *  thumbnail: Buffer | null,
- *  descriptionMode: 'txt' | 'pictogram' | 'audio',
- *  description: Buffer | null,
  *  beginTime: string,
  *  duration: string
  * }} genericTaskCreationData 
@@ -115,15 +113,13 @@ export function separateDateTime(dateTime) {
 async function createNewGenericTask(studentId, authorId, genericTaskCreationData) {
     const QUERY = `
     INSERT INTO ma_tasks 
-        (assigned_student_id, author_user_id, title, thumbnail, description_mode, task_description, begin_time, duration)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?);`;
+        (assigned_student_id, author_user_id, title, thumbnail, begin_time, duration)
+    VALUES (?, ?, ?, ?, ?, ?);`;
     const [result, _] = await getDbPool().execute(QUERY, [
         studentId, 
         authorId, 
         genericTaskCreationData.title, 
         genericTaskCreationData.thumbnail, 
-        genericTaskCreationData.descriptionMode,
-        genericTaskCreationData.description,
         genericTaskCreationData.beginTime,
         genericTaskCreationData.duration
     ]);
@@ -388,8 +384,6 @@ async function getTaskSteps(taskId) {
  *  forStudent: number,
  *  by: number,
  *  thumbnail: Buffer | null,
- *  descriptionMode: 'txt' | 'pictogram' | 'audio',
- *  description: Buffer | null,
  *  beginTime: Date,
  *  duration: string,
  *  steps: Array<{ step: string, beginTime: string, endTime: string }>
@@ -404,8 +398,6 @@ export async function getTaskData(taskId) {
             t.author_user_id,
             t.title,
             t.thumbnail,
-            t.description_mode,
-            t.task_description,
             ADDTIME(CAST(o.begin_date AS DATETIME), t.begin_time) begin_timestamp,
             t.duration
     FROM ma_tasks t JOIN ma_oneshot_tasks o ON t.task_id = o.task_id
@@ -421,8 +413,6 @@ export async function getTaskData(taskId) {
         forStudent: taskDataRow.assigned_student_id,
         by: taskDataRow.author_user_id,
         thumbnail: (taskDataRow.thumbnail === null ? null : taskDataRow.thumbnail.toString('base64')),
-        descriptionMode: taskDataRow.description_mode,
-        description: (taskDataRow.task_description === null ? null : taskDataRow.task_description.toString('base64')),
         beginTime: taskDataRow.begin_timestamp,
         duration: taskDataRow.duration,
         steps: taskSteps
@@ -548,8 +538,6 @@ export async function setTaskData(taskId, taskChanges) {
     const updateData = {
         title: taskChanges.name,
         thumbnail: taskChanges.thumbnail,
-        description_mode: taskChanges.descriptionMode,
-        task_description: taskChanges.description
     };
     const updatedFields = Object.keys(updateData).filter((k) => updateData[k] !== undefined);
     const updateValues = updatedFields.map((k) => updateData[k]);

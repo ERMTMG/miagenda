@@ -7,8 +7,6 @@ import * as fastify from 'fastify';
  * @typedef {{
  *  name?: string,
  *  thumbnail?: Buffer?,
- *  descriptionMode?: 'txt' | 'pictogram' | 'audio',
- *  description?: Buffer?,
  * }} TaskChanges
  */
 export let TaskChanges = {};
@@ -214,15 +212,6 @@ export default async function userGeneralTaskRoutes(fastify) {
                         nullable: true,
                         contentEncoding: 'base64',
                     },
-                    descriptionMode: {
-                        type: 'string',
-                        enum: ['txt', 'pictogram', 'audio']
-                    },
-                    description: {
-                        type: 'string',
-                        nullable: true,
-                        contentEncoding: 'base64',
-                    },
                 }
             }
         }
@@ -256,8 +245,6 @@ export default async function userGeneralTaskRoutes(fastify) {
         /** @type {TaskChanges} */ const taskChanges = {
             name: taskChangesRaw.name,
             thumbnail: (typeof taskChangesRaw.thumbnail !== 'string' ? taskChangesRaw.thumbnail : Buffer.from(taskChangesRaw.thumbnail)),
-            descriptionMode: taskChangesRaw.descriptionMode,
-            description: (typeof taskChangesRaw.description !== 'string' ? taskChangesRaw.description : Buffer.from(taskChangesRaw.description)),
         };
         const result = await setTaskData(taskId, taskChanges);
         return { modified: result };

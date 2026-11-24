@@ -36,7 +36,7 @@ export default async function professionalClassTaskRoutes(fastify) {
             },
             body: {
                 type: 'object',
-                required: ['name', 'thumbnail', 'descriptionTxt', 'descriptionPictograms', 'descriptionAudio', 'beginTime', 'duration'],
+                required: ['name', 'thumbnail', 'beginTime', 'duration'],
                 additionalProperties: false,
                 properties: {
                     name: {
@@ -45,21 +45,6 @@ export default async function professionalClassTaskRoutes(fastify) {
                         maxLength: 255,
                     },
                     thumbnail: {
-                        type: 'string',
-                        nullable: true,
-                        contentEncoding: 'base64',
-                    },
-                    descriptionTxt: {
-                        type: 'string',
-                        nullable: true,
-                        contentEncoding: 'base64',
-                    },
-                    descriptionPictograms: {
-                        type: 'string',
-                        nullable: true,
-                        contentEncoding: 'base64',
-                    },
-                    descriptionAudio: {
                         type: 'string',
                         nullable: true,
                         contentEncoding: 'base64',
@@ -97,16 +82,11 @@ export default async function professionalClassTaskRoutes(fastify) {
          *  duration: string,
          * }} */
         const { 
-            name, thumbnail: thumbnailRaw, 
-            descriptionTxt: txtRaw, descriptionPictograms: pictogramsRaw, descriptionAudio: audioRaw, 
-            beginTime: beginTimeRaw, duration 
+            name, 
+            thumbnail: thumbnailRaw, 
+            beginTime: beginTimeRaw, 
+            duration 
         } = request.body; 
-        const allBlobs = [txtRaw, pictogramsRaw, audioRaw];
-        if(!(allBlobs.every(blob => blob === null) || allBlobs.every(blob => blob !== null))) { // O sea, solo es válido si los tres son nulos o los tres son no nulos
-            return reply.code(400).send({
-                error: "All three descriptions must be either present or absent at the same time"
-            });
-        }
         /** @type {number[]} */ const createdTaskIds = [];
         for(const studentId of finalStudentIdList) {
             const { representationMode } = await getStudentConfig(studentId);
@@ -114,20 +94,8 @@ export default async function professionalClassTaskRoutes(fastify) {
             const taskCreationData = {
                 title: name,
                 thumbnail: (thumbnailRaw === null ? null : Buffer.from(thumbnailRaw, 'base64')),
-                descriptionMode: representationMode,
                 beginTime: new Date(beginTimeRaw),
                 duration
-            }
-            switch (representationMode) {
-                case "txt": {
-                    taskCreationData.description = (txtRaw === null ? null : Buffer.from(txtRaw, 'base64'));
-                } break;
-                case "pictogram": {
-                    taskCreationData.description = (pictogramsRaw === null ? null : Buffer.from(pictogramsRaw, 'base64'));
-                } break;
-                case "audio": {
-                    taskCreationData.description = (audioRaw === null ? null : Buffer.from(audioRaw, 'base64'));
-                } break;
             }
             const taskId = await createNewStudentTask(studentId, profId, taskCreationData, 'onschool');
             if(taskId === null) {

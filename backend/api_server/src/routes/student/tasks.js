@@ -7,8 +7,6 @@ import * as fastify from 'fastify';
  * @typedef {{
  *  title: string,
  *  thumbnail: Buffer | null,
- *  descriptionMode: 'txt' | 'pictogram' | 'audio',
- *  description: Buffer | null,
  *  beginTime: Date,
  *  duration: string
  * }} TaskCreationData
@@ -53,7 +51,7 @@ export default async function studentTaskRoutes(fastify) {
         schema: {
             body: {
                 type: 'object',
-                required: ['name', 'thumbnail', 'descriptionMode', 'description', 'beginTime', 'duration'],
+                required: ['name', 'thumbnail', 'beginTime', 'duration'],
                 additionalProperties: false,
                 properties: {
                     name: {
@@ -62,15 +60,6 @@ export default async function studentTaskRoutes(fastify) {
                         maxLength: 255,
                     },
                     thumbnail: {
-                        type: 'string',
-                        nullable: true,
-                        contentEncoding: 'base64',
-                    },
-                    descriptionMode: {
-                        type: 'string',
-                        enum: ['txt', 'pictogram', 'audio']
-                    },
-                    description: {
                         type: 'string',
                         nullable: true,
                         contentEncoding: 'base64',
@@ -101,8 +90,6 @@ export default async function studentTaskRoutes(fastify) {
         /** @type {TaskCreationData} */ const taskCreationData = {
             title: body.name,
             thumbnail: (body.thumbnail === null) ? null : Buffer.from(body.thumbnail, 'base64'),
-            descriptionMode: body.descriptionMode,
-            description: (body.description === null) ? null : Buffer.from(body.description, 'base64'),
             beginTime: new Date(body.beginTime),
             duration: body.duration
         }
