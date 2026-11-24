@@ -53,4 +53,57 @@ class StudentTaskManager {
     final endOfToday = DateTime(now.year, now.month, now.day, 23, 59, 59);
     return getTasks(until: endOfToday);
   }
+
+  String? lastError;
+
+  /// Crea una tarea personal para el alumno logueado (POST /api/student/tasks).
+  /// Devuelve el taskId creado o null si ha fallado (el motivo queda en [lastError]).
+  Future<int?> createTask(Map<String, dynamic> taskData) async {
+    final String? cookie = _auth.cookie;
+    lastError = null;
+
+    if (cookie == null) {
+      lastError = 'No hay sesión activa.';
+      return null;
+    }
+
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/student/tasks'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+        body: jsonEncode(taskData),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        return data['taskId'];
+      } else {
+        try {
+          final errData = jsonDecode(response.body);
+          final String errMsg = (errData['error'] ?? '').toString();
+          if (errMsg == 'Task must be outside school time') {
+            lastError = 'La tarea debe estar fuera del horario escolar.';
+          } else if (errMsg == 'Task must not intersect others') {
+            lastError = 'Esa hora se solapa con otra tarea que ya tienes.';
+          } else {
+            lastError = errMsg.isNotEmpty
+                ? errMsg
+                : 'Error al crear la tarea (${response.statusCode})';
+          }
+        } catch (_) {
+          lastError = 'Error al crear la tarea (${response.statusCode})';
+        }
+        print('Error en createTask: ${response.statusCode} - ${response.body}');
+        return null;
+      }
+    } catch (e) {
+      lastError = 'No se pudo conectar con el servidor.';
+      print('Excepción en createTask: $e');
+      return null;
+    }
+  }
 }
+

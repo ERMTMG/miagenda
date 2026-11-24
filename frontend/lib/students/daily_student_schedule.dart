@@ -116,17 +116,23 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     setState(() => _isLoading = true);
 
     try {
-      final results = await Future.wait([
-        _arasaacService.searchPictograms('hoja'),
-        _arasaacService.searchPictograms('calendario'),
-        _arasaacService.searchPictograms('reloj'),
-        _taskManager.getTodayTasks(),
-      ]);
+      // 1. Pedimos las tareas por separado para que ARASAAC no pueda romper la carga
+      final List<dynamic> apiTasks = await _taskManager.getTodayTasks();
+      print('[DAILY] Tareas recibidas de la API: ${apiTasks.length}');
 
-      final List<ArasaacPictogram> hojaRes = results[0] as List<ArasaacPictogram>;
-      final List<ArasaacPictogram> calRes = results[1] as List<ArasaacPictogram>;
-      final List<ArasaacPictogram> relojRes = results[2] as List<ArasaacPictogram>;
-      final List<dynamic> apiTasks = results[3] as List<dynamic>;
+      // 2. Pictogramas fijos aislados en su propio try
+      try {
+        final fixedResults = await Future.wait([
+          _arasaacService.searchPictograms('hoja'),
+          _arasaacService.searchPictograms('calendario'),
+          _arasaacService.searchPictograms('reloj'),
+        ]);
+        if (fixedResults[0].isNotEmpty) _pictoHoja = fixedResults[0].first;
+        if (fixedResults[1].isNotEmpty) _pictoCalendario = fixedResults[1].first;
+        if (fixedResults[2].isNotEmpty) _pictoReloj = fixedResults[2].first;
+      } catch (e) {
+        print('[DAILY] Error en pictogramas fijos: $e');
+      }
 
       final now = DateTime.now();
       final List<StudentTaskItem> loadedTasks = [];
@@ -142,6 +148,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
               (beginDt.year != now.year ||
                   beginDt.month != now.month ||
                   beginDt.day != now.day)) {
+            print('[DAILY] Descartada por fecha -> tarea: $beginDt | hoy (emulador): $now');
             continue;
           }
         }
@@ -164,9 +171,6 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
 
       if (!mounted) return;
       setState(() {
-        if (hojaRes.isNotEmpty) _pictoHoja = hojaRes.first;
-        if (calRes.isNotEmpty) _pictoCalendario = calRes.first;
-        if (relojRes.isNotEmpty) _pictoReloj = relojRes.first;
         _tasks = loadedTasks;
         _currentPage = 0;
         _isLoading = false;
@@ -374,53 +378,13 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
   Future<void> _openAddTask() async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const AddTaskPage()),
+      MaterialPageRoute(
+        builder: (context) => const AddTaskPage(userRole: 'student'),
+      ),
     );
 
-    if (result != null && result is Map<String, dynamic> && mounted) {
-      final String name = (result['name'] ?? 'Nueva tarea').toString();
-      final List rawSteps = (result['steps'] as List?) ?? [];
-      final List rawAltPlans = (result['alternativePlans'] as List?) ?? [];
-
-      final parsedSteps =
-      _parseStepsFromResult(rawSteps, name.toLowerCase());
-      final parsedAltPlans =
-      _parseAlternativePlansFromResult(rawAltPlans, name.toLowerCase());
-
-      final int total = parsedSteps.isNotEmpty ? parsedSteps.length : 1;
-      final String? startLabel = _formatStartDateTime(result['startDateTime']);
-      final String? durationLabel = _formatDuration(result);
-      final dynamic mainPictoId = result['mainPictogramId'];
-
-      final nuevaTarea = StudentTaskItem(
-        title: name,
-        keyword: name.toLowerCase(),
-        startDateTimeLabel: startLabel,
-        durationLabel: durationLabel,
-        completedSteps: 0,
-        totalSteps: total,
-        directImageUrl: mainPictoId != null
-            ? 'https://static.arasaac.org/pictograms/$mainPictoId/${mainPictoId}_500.png'
-            : null,
-        customSteps: parsedSteps.isNotEmpty ? parsedSteps : null,
-        alternativePlans: parsedAltPlans,
-      );
-
-      if (nuevaTarea.directImageUrl == null) {
-        try {
-          final pictos =
-          await _arasaacService.searchPictograms(nuevaTarea.keyword);
-          if (pictos.isNotEmpty) {
-            nuevaTarea.pictogram = pictos.first;
-          }
-        } catch (_) {}
-      }
-
-      if (!mounted) return;
-      setState(() {
-        _tasks.add(nuevaTarea);
-        _currentPage = (_tasks.length - 1) ~/ _itemsPerPage;
-      });
+    if (result == true && mounted) {
+      await _loadTodayTasks();
     }
   }
 

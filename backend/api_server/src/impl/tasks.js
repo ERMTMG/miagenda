@@ -40,6 +40,23 @@ function convertTaskRow(row) {
  * @param {Date} until 
  */
 export async function getStudentTasks(studentId, until) {
+    const [debugRows] = await getDbPool().query(`
+        SELECT 
+            t.task_id,
+            t.assigned_student_id,
+            t.title,
+            o.begin_date,
+            t.begin_time,
+            t.duration,
+            ADDTIME(CAST(o.begin_date AS DATETIME), t.begin_time) AS begin_timestamp,
+            ADDTIME(ADDTIME(CAST(o.begin_date AS DATETIME), t.begin_time), t.duration) AS end_timestamp,
+            CURRENT_TIMESTAMP() AS db_now
+        FROM ma_tasks t
+        LEFT JOIN ma_oneshot_tasks o ON o.task_id = t.task_id
+        WHERE t.assigned_student_id = ?;
+    `, [studentId]);
+
+    console.log('[DEBUG getStudentTasks]', { studentId, until, debugRows });
     const QUERY = `
     WITH tasks AS (
         SELECT
@@ -70,7 +87,7 @@ export async function getStudentTasks(studentId, until) {
  */
 export function separateDateTime(dateTime) {
     const yyyy      = dateTime.getFullYear().toString().padStart(4, '0');
-    const mmonths   = dateTime.getMonth().toString().padStart(2, '0');
+    const mmonths   = (dateTime.getMonth()+1).toString().padStart(2, '0');
     const dd        = dateTime.getDate().toString().padStart(2, '0');
     const hh        = dateTime.getHours().toString().padStart(2, '0');
     const mminutes  = dateTime.getMinutes().toString().padStart(2, '0');
