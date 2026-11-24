@@ -2,7 +2,7 @@ import { getDbPool } from "../db_pool.js";
 import { TaskCreationData } from "../routes/student/tasks.js";
 import Holidays from 'date-holidays';
 import { TaskChanges } from "../routes/user/tasks_general.js";
-import { getTaskSteps } from "task_steps.js";
+import { getTaskSteps } from "./task_steps.js";
 
 /**
  * Transforma una fila de salida de la base de datos correspondiente a una tarea a formato JSON estándar.
