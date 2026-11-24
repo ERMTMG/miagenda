@@ -1,7 +1,10 @@
-import { addTaskStep, getTaskData, getTaskUserInfo, removeTask, removeTaskStep, separateDateTime, setTaskData } from "../../impl/tasks.js";
+import { getTaskData, getTaskType, getTaskUserInfo, removeTask, setTaskData } from "../../impl/tasks.js";
+import { addTaskStep, removeTaskStep } from "../../impl/task_steps.js"; 
 import { getUserRole } from "../../impl/user_management.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
+import { addTaskAlternative, getTaskAlternativeId, removeTaskAlternativeAssociation, replaceTaskAlternative } from "../../impl/task_alternatives.js";
+import { request } from "node:http";
 
 /**
  * @typedef {{
@@ -181,6 +184,231 @@ export default async function userGeneralTaskRoutes(fastify) {
         }
 
         const result = await removeTaskStep(taskId, stepName);
+        return { removed: result };
+    });
+
+    fastify.post('/:taskId/alternative', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            },
+            body: {
+                type: 'object',
+                required: ['alternativeId'],
+                additionalProperties: false,
+                properties: {
+                    alternativeId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const userId = request.userId;
+        /** @type {number} */ const taskId = request.params.taskId;
+        if(Number.isNaN(taskId)) {
+            return reply.code(400).send({
+                error: 'Invalid task ID'
+            });
+        }
+        const taskUserInfo = await getTaskUserInfo(taskId);
+        if(taskUserInfo === null) {
+            return reply.code(400).send({
+                error: 'Task does not exist'
+            });
+        } else if(userId !== taskUserInfo.authorId) {
+            return reply.code(400).send({
+                error: 'Task not owned'
+            });
+        }
+
+        /** @type {{ alternativeId: number }} */ const { alternativeId } = request.body;
+        if(Number.isNaN(alternativeId)) {
+            return reply.code(400).send({
+                error: 'Invalid alternative ID'
+            });
+        }
+        const alternativeUserInfo = await getTaskUserInfo(alternativeId);
+        if(alternativeUserInfo === null) {
+            return reply.code(400).send({
+                error: 'Alternative task does not exist'
+            });
+        } else if(userId !== taskUserInfo.authorId) {
+            return reply.code(400).send({
+                error: 'Alternative task not owned'
+            });
+        }
+
+        if(await getTaskType(taskId) !== 'oneshot'
+        || await getTaskType(alternativeId) !== 'oneshot') {
+            return reply.code(400).send({
+                error: 'Tasks with alternatives must be oneshot'
+            });
+        }
+
+        const result = await addTaskAlternative(taskId, alternativeId);
+        return { added: result };
+    });
+
+    fastify.get('/:taskId/alternative', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            },
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const userId = request.userId;
+        /** @type {number} */ const taskId = request.params.taskId;
+        if(Number.isNaN(taskId)) {
+            return reply.code(400).send({
+                error: 'Invalid task ID'
+            });
+        }
+        const taskUserInfo = await getTaskUserInfo(taskId);
+        if(taskUserInfo === null) {
+            return reply.code(400).send({
+                error: 'Task does not exist'
+            });
+        } else if(userId !== taskUserInfo.authorId) {
+            return reply.code(400).send({
+                error: 'Task not owned'
+            });
+        }
+
+        const alternativeId = await getTaskAlternativeId(taskId);
+        if(alternativeId === null) {
+            return { id: null };
+        }
+        const alternativeTaskData = await getTaskData(alternativeId);
+        return {
+            id: alternativeId,
+            ...alternativeTaskData
+        };
+    });
+
+    fastify.put('/:taskId/alternative', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            },
+            body: {
+                type: 'object',
+                required: ['alternativeId'],
+                additionalProperties: false,
+                properties: {
+                    alternativeId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const userId = request.userId;
+        /** @type {number} */ const taskId = request.params.taskId;
+        if(Number.isNaN(taskId)) {
+            return reply.code(400).send({
+                error: 'Invalid task ID'
+            });
+        }
+        const taskUserInfo = await getTaskUserInfo(taskId);
+        if(taskUserInfo === null) {
+            return reply.code(400).send({
+                error: 'Task does not exist'
+            });
+        } else if(userId !== taskUserInfo.authorId) {
+            return reply.code(400).send({
+                error: 'Task not owned'
+            });
+        }
+
+        /** @type {{ alternativeId: number }} */ const { alternativeId } = request.body;
+        if(Number.isNaN(alternativeId)) {
+            return reply.code(400).send({
+                error: 'Invalid alternative ID'
+            });
+        }
+        const alternativeUserInfo = await getTaskUserInfo(alternativeId);
+        if(alternativeUserInfo === null) {
+            return reply.code(400).send({
+                error: 'Alternative task does not exist'
+            });
+        } else if(userId !== taskUserInfo.authorId) {
+            return reply.code(400).send({
+                error: 'Alternative task not owned'
+            });
+        }
+
+        if(await getTaskType(taskId) !== 'oneshot'
+        || await getTaskType(alternativeId) !== 'oneshot') {
+            return reply.code(400).send({
+                error: 'Tasks with alternatives must be oneshot'
+            });
+        }
+
+        const result = await replaceTaskAlternative(taskId, alternativeId);
+        return { modified: result };
+    });
+
+    fastify.delete('/:taskId/alternative', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            },
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const userId = request.userId;
+        /** @type {number} */ const taskId = request.params.taskId;
+        if(Number.isNaN(taskId)) {
+            return reply.code(400).send({
+                error: 'Invalid task ID'
+            });
+        }
+        const taskUserInfo = await getTaskUserInfo(taskId);
+        if(taskUserInfo === null) {
+            return reply.code(400).send({
+                error: 'Task does not exist'
+            });
+        } else if(userId !== taskUserInfo.authorId) {
+            return reply.code(400).send({
+                error: 'Task not owned'
+            });
+        }
+
+        const result = await removeTaskAlternativeAssociation(taskId);
         return { removed: result };
     });
 
