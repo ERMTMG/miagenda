@@ -135,7 +135,7 @@ export default async function studentTaskRoutes(fastify) {
                 error: 'Invalid task type'
             });
         }
-        const [result, _] = await toggleTaskCompletion(taskId);
+        const result = await toggleTaskCompletion(taskId);
         return { completed: result };
     })
 }
