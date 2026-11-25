@@ -1,5 +1,7 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
+import '../api/student_task_manager.dart';
 import '../components/app_colors.dart';
 import '../components/custom_app_bar.dart';
 import '../components/pill_pagination.dart';
@@ -38,25 +40,35 @@ class AlternativePlanViewItem {
 }
 
 class TaskViewPage extends StatefulWidget {
+  final int? taskId;
   final String taskTitle;
   final String taskKeyword;
   final String? timeRange;
+  final DateTime? beginDateTime;
+  final DateTime? endDateTime;
   final String? mainImageUrl;
+  final Uint8List? mainThumbnailBytes;
   final List<TaskStepViewItem>? initialSteps;
   final List<AlternativePlanViewItem>? alternativePlans;
   final int initialCompletedSteps;
   final int totalStepsCount;
+  final bool initialIsCompletedInApi;
 
   const TaskViewPage({
     super.key,
+    this.taskId,
     required this.taskTitle,
     required this.taskKeyword,
     this.timeRange,
+    this.beginDateTime,
+    this.endDateTime,
     this.mainImageUrl,
+    this.mainThumbnailBytes,
     this.initialSteps,
     this.alternativePlans,
     this.initialCompletedSteps = 0,
-    this.totalStepsCount = 3,
+    this.totalStepsCount = 0,
+    this.initialIsCompletedInApi = false,
   });
 
   @override
@@ -65,6 +77,7 @@ class TaskViewPage extends StatefulWidget {
 
 class _TaskViewPageState extends State<TaskViewPage> {
   final ArasaacService _arasaacService = ArasaacService();
+  final StudentTaskManager _taskManager = StudentTaskManager();
 
   ArasaacPictogram? _mainPictogram;
   ArasaacPictogram? _pictoReloj;
@@ -72,83 +85,73 @@ class _TaskViewPageState extends State<TaskViewPage> {
 
   late List<TaskStepViewItem> _steps;
   late List<AlternativePlanViewItem> _plans;
+  late bool _isCompletedInApi;
 
-  // -1 = Pasos originales de la tarea; 0, 1, 2... = Índice del plan alternativo activo
   int _activePlanIndex = -1;
-
   bool _isLoading = true;
+  bool _isUpdatingApi = false;
   int _currentPage = 0;
   static const int _itemsPerPage = 3;
+
+  /// Solo editable si la hora actual está dentro de la franja [beginDateTime, endDateTime].
+  bool get _isInProgress {
+    if (widget.beginDateTime == null || widget.endDateTime == null) {
+      return false;
+    }
+    final now = DateTime.now();
+    return !now.isBefore(widget.beginDateTime!) &&
+        !now.isAfter(widget.endDateTime!);
+  }
+
+  String? get _readOnlyNotice {
+    if (widget.beginDateTime == null || widget.endDateTime == null) {
+      return 'Sin franja horaria activa (solo lectura)';
+    }
+    final now = DateTime.now();
+    if (now.isBefore(widget.beginDateTime!)) {
+      return 'Esta tarea aún no ha empezado';
+    }
+    if (now.isAfter(widget.endDateTime!)) {
+      return 'Esta tarea ya ha finalizado';
+    }
+    return null;
+  }
 
   @override
   void initState() {
     super.initState();
-    _initStepsAndPlans();
-    _loadArasaacPictograms();
+    _isCompletedInApi = widget.initialIsCompletedInApi;
+    _steps = [];
+    _plans = widget.alternativePlans ?? [];
+    _initializeData();
   }
 
-  void _initStepsAndPlans() {
-    final lower = widget.taskTitle.toLowerCase();
-
+  Future<void> _initializeData() async {
     if (widget.initialSteps != null && widget.initialSteps!.isNotEmpty) {
       _steps = widget.initialSteps!;
-    } else if (lower.contains('dibujar')) {
-      _steps = [
-        TaskStepViewItem(
-          text: 'Hacer un círculo.',
-          keyword: 'papel',
-          isCompleted: widget.initialCompletedSteps >= 1,
-        ),
-        TaskStepViewItem(
-          text: 'Dibujar un palo.',
-          keyword: 'círculo',
-          isCompleted: widget.initialCompletedSteps >= 2,
-        ),
-        TaskStepViewItem(
-          text: 'Hacer más palos.',
-          keyword: 'línea',
-          isCompleted: widget.initialCompletedSteps >= 3,
-        ),
-      ];
-    } else {
-      final int count =
-      widget.totalStepsCount > 0 ? widget.totalStepsCount : 1;
-      _steps = List.generate(
-        count,
-            (index) => TaskStepViewItem(
-          text: 'Paso ${index + 1} de ${widget.taskTitle}.',
-          keyword: widget.taskKeyword,
-          isCompleted: index < widget.initialCompletedSteps,
-        ),
-      );
+      if (_isCompletedInApi) {
+        for (final step in _steps) {
+          step.isCompleted = true;
+        }
+      }
+    } else if (widget.taskId != null) {
+      // Si no llegaron precargados, los pedimos a GET /api/tasks/:taskId
+      final bool ok = await _taskManager.getTaskDetails(widget.taskId!);
+      if (ok && _taskManager.tareaActual['steps'] is List) {
+        final List rawSteps = _taskManager.tareaActual['steps'];
+        _steps = rawSteps.map((s) {
+          final String text =
+          s is Map ? (s['step'] ?? 'Paso').toString() : s.toString();
+          return TaskStepViewItem(
+            text: text,
+            keyword: text.toLowerCase(),
+            isCompleted: _isCompletedInApi,
+          );
+        }).toList();
+      }
     }
 
-    if (widget.alternativePlans != null) {
-      _plans = widget.alternativePlans!;
-    } else if (lower.contains('dibujar')) {
-      _plans = [
-        AlternativePlanViewItem(
-          title: 'Colorear plantilla',
-          keyword: 'colorear',
-          steps: [
-            TaskStepViewItem(
-              text: 'Coger una plantilla impresa.',
-              keyword: 'papel',
-            ),
-            TaskStepViewItem(
-              text: 'Elegir lápices de colores.',
-              keyword: 'lápiz',
-            ),
-            TaskStepViewItem(
-              text: 'Colorear dentro del dibujo.',
-              keyword: 'colorear',
-            ),
-          ],
-        ),
-      ];
-    } else {
-      _plans = [];
-    }
+    await _loadArasaacPictograms();
   }
 
   Future<void> _loadArasaacPictograms() async {
@@ -158,7 +161,8 @@ class _TaskViewPageState extends State<TaskViewPage> {
         _arasaacService.searchPictograms('vídeo'),
       ];
 
-      final bool needMainPicto = widget.mainImageUrl == null;
+      final bool needMainPicto =
+          widget.mainThumbnailBytes == null && widget.mainImageUrl == null;
       final mainFuture = needMainPicto
           ? _arasaacService.searchPictograms(widget.taskKeyword)
           : Future.value(<ArasaacPictogram>[]);
@@ -201,10 +205,122 @@ class _TaskViewPageState extends State<TaskViewPage> {
     }
   }
 
-  int get _completedCount => _steps.where((s) => s.isCompleted).length;
+  int get _completedCount => _steps.isEmpty
+      ? (_isCompletedInApi ? 1 : 0)
+      : _steps.where((s) => s.isCompleted).length;
+
+  Future<bool> _syncCompletionWithApi(bool targetCompleted) async {
+    if (widget.taskId == null || targetCompleted == _isCompletedInApi) {
+      return true;
+    }
+
+    setState(() => _isUpdatingApi = true);
+    final bool ok = await _taskManager.toggleTaskCompletion(widget.taskId!);
+    if (!mounted) return false;
+
+    setState(() {
+      _isUpdatingApi = false;
+      if (ok) {
+        _isCompletedInApi = targetCompleted;
+      }
+    });
+
+    return ok;
+  }
+
+  Future<void> _onToggleStep(TaskStepViewItem step) async {
+    if (_isUpdatingApi) return;
+
+    if (!_isInProgress) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Solo puedes cambiar el estado de los pasos mientras la tarea está en curso',
+          ),
+          backgroundColor: Colors.orange,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    final bool previousValue = step.isCompleted;
+    setState(() {
+      step.isCompleted = !previousValue;
+    });
+
+    final bool allStepsCompleted =
+        _steps.isNotEmpty && _steps.every((s) => s.isCompleted);
+
+    // Sincronizamos el estado final de la tarea en la API cuando cambia
+    if (allStepsCompleted != _isCompletedInApi) {
+      final bool synced = await _syncCompletionWithApi(allStepsCompleted);
+      if (!mounted) return;
+
+      if (!synced) {
+        setState(() {
+          step.isCompleted = previousValue;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _taskManager.lastError ?? 'No se pudo guardar el estado en el servidor',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      } else if (allStepsCompleted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('¡Tarea completada!'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _onToggleWholeTaskWithoutSteps() async {
+    if (_isUpdatingApi) return;
+
+    if (!_isInProgress) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Solo puedes cambiar el estado mientras la tarea está en curso',
+          ),
+          backgroundColor: Colors.orange,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    final bool target = !_isCompletedInApi;
+    final bool synced = await _syncCompletionWithApi(target);
+    if (!mounted) return;
+
+    if (!synced) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _taskManager.lastError ?? 'No se pudo actualizar la tarea',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
 
   void _volverAtras() {
-    Navigator.pop(context, _completedCount);
+    Navigator.pop(context, {
+      'completedSteps': _completedCount,
+      'isCompletedInApi': _isCompletedInApi,
+    });
   }
 
   void _reproducirAudioPaso(TaskStepViewItem step, int numeroPaso) {
@@ -300,6 +416,8 @@ class _TaskViewPageState extends State<TaskViewPage> {
         ? 'Plan alt. ${_activePlanIndex + 1}: ${_plans[_activePlanIndex].title}'
         : 'Pasos de tarea';
 
+    final String? notice = _readOnlyNotice;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -316,7 +434,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
             const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
             child: Column(
               children: [
-                // 1. CABECERA SUPERIOR: Botón circular volver a la izq + Título de tarea centrado
+                // 1. CABECERA SUPERIOR
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -332,8 +450,8 @@ class _TaskViewPageState extends State<TaskViewPage> {
                         ),
                         child: const Center(
                           child: Icon(
-                            Icons.refresh_rounded,
-                            size: 32,
+                            Icons.arrow_back_rounded,
+                            size: 30,
                             color: Colors.black,
                           ),
                         ),
@@ -360,14 +478,25 @@ class _TaskViewPageState extends State<TaskViewPage> {
 
                 const SizedBox(height: 4),
 
-                // 2. PICTOGRAMA PRINCIPAL DE LA TAREA O DEL PLAN ALTERNATIVO
-                ArasaacPictogramBox(
-                  imageUrl: resolvedMainImage,
-                  size: 96,
-                  borderRadius: 16,
-                  padding: 0,
-                  backgroundColor: Colors.transparent,
-                ),
+                // 2. MINIATURA O PICTOGRAMA PRINCIPAL
+                if (_activePlanIndex < 0 && widget.mainThumbnailBytes != null)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Image.memory(
+                      widget.mainThumbnailBytes!,
+                      width: 96,
+                      height: 96,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                else
+                  ArasaacPictogramBox(
+                    imageUrl: resolvedMainImage,
+                    size: 96,
+                    borderRadius: 16,
+                    padding: 0,
+                    backgroundColor: Colors.transparent,
+                  ),
 
                 const SizedBox(height: 6),
 
@@ -406,9 +535,38 @@ class _TaskViewPageState extends State<TaskViewPage> {
                     ],
                   ),
 
+                // Aviso visual si la tarea no está en curso
+                if (notice != null) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withOpacity(0.16),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.lock_clock,
+                            size: 16, color: Colors.deepOrange),
+                        const SizedBox(width: 6),
+                        Text(
+                          notice,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.deepOrange,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
                 const SizedBox(height: 10),
 
-                // 4. CONTENEDOR GRIS DE "PASOS DE TAREA" / "PLAN ALTERNATIVO"
+                // 4. CONTENEDOR GRIS DE "PASOS DE TAREA"
                 Expanded(
                   child: Container(
                     width: double.infinity,
@@ -493,12 +651,57 @@ class _TaskViewPageState extends State<TaskViewPage> {
                           ),
                         ),
 
-                        // Lista de pasos de la página actual
+                        // Lista de pasos o estado sin pasos
                         Expanded(
                           child: _isLoading
                               ? const Center(
                             child: CircularProgressIndicator(
                                 color: AppColors.primaryLilac),
+                          )
+                              : _steps.isEmpty
+                              ? Center(
+                            child: Column(
+                              mainAxisAlignment:
+                              MainAxisAlignment.center,
+                              children: [
+                                const Text(
+                                  'Esta tarea no tiene pasos definidos',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    color: Colors.black54,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                ElevatedButton.icon(
+                                  onPressed: _isUpdatingApi
+                                      ? null
+                                      : _onToggleWholeTaskWithoutSteps,
+                                  icon: Icon(
+                                    _isCompletedInApi
+                                        ? Icons.check_circle
+                                        : Icons.check_circle_outline,
+                                  ),
+                                  label: Text(
+                                    _isCompletedInApi
+                                        ? 'Tarea completada'
+                                        : 'Marcar como completada',
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: _isCompletedInApi
+                                        ? AppColors.completedGreen
+                                        : (_isInProgress
+                                        ? AppColors.primaryLilac
+                                        : Colors.grey),
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius:
+                                      BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           )
                               : Padding(
                             padding: const EdgeInsets.symmetric(
@@ -509,7 +712,8 @@ class _TaskViewPageState extends State<TaskViewPage> {
                               children: List.generate(
                                 pageSteps.length,
                                     (index) {
-                                  final globalIndex = startIndex + index;
+                                  final globalIndex =
+                                      startIndex + index;
                                   return _buildStepRow(
                                     step: pageSteps[index],
                                     stepNumber: globalIndex + 1,
@@ -521,17 +725,19 @@ class _TaskViewPageState extends State<TaskViewPage> {
                         ),
 
                         // Paginación inferior dentro de la tarjeta
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10.0, top: 4.0),
-                          child: PillPagination(
-                            currentPage: safePage,
-                            totalPages: totalPages,
-                            onPrevious: () =>
-                                setState(() => _currentPage = safePage - 1),
-                            onNext: () =>
-                                setState(() => _currentPage = safePage + 1),
+                        if (_steps.isNotEmpty)
+                          Padding(
+                            padding:
+                            const EdgeInsets.only(bottom: 10.0, top: 4.0),
+                            child: PillPagination(
+                              currentPage: safePage,
+                              totalPages: totalPages,
+                              onPrevious: () =>
+                                  setState(() => _currentPage = safePage - 1),
+                              onNext: () =>
+                                  setState(() => _currentPage = safePage + 1),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -567,57 +773,56 @@ class _TaskViewPageState extends State<TaskViewPage> {
             ),
           ),
         ),
-
-        // PIE DE PÁGINA COPYRIGHT
       ),
     );
   }
 
-  // Fila individual de cada paso
   Widget _buildStepRow({
     required TaskStepViewItem step,
     required int stepNumber,
   }) {
+    final bool editable = _isInProgress;
+
     return Row(
       children: [
         GestureDetector(
-          onTap: () {
-            setState(() {
-              step.isCompleted = !step.isCompleted;
-            });
-          },
-          child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.black, width: 2.2),
-                  ),
-                ),
-                if (step.isCompleted)
-                  const Positioned(
-                    top: -4,
-                    child: Icon(
-                      Icons.check_rounded,
-                      size: 46,
-                      color: AppColors.completedGreen,
+          onTap: () => _onToggleStep(step),
+          child: Opacity(
+            opacity: editable ? 1.0 : 0.45,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: editable ? Colors.black : Colors.black54,
+                        width: 2.2,
+                      ),
                     ),
                   ),
-              ],
+                  if (step.isCompleted)
+                    const Positioned(
+                      top: -4,
+                      child: Icon(
+                        Icons.check_rounded,
+                        size: 46,
+                        color: AppColors.completedGreen,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
-
         const SizedBox(width: 8),
-
         ArasaacPictogramBox(
           imageUrl: step.resolvedImageUrl,
           size: 62,
@@ -625,9 +830,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
           padding: 0,
           backgroundColor: Colors.transparent,
         ),
-
         const SizedBox(width: 8),
-
         Expanded(
           child: Text(
             '$stepNumber. ${step.text}',
@@ -640,9 +843,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-
         const SizedBox(width: 6),
-
         InkWell(
           customBorder: const CircleBorder(),
           onTap: () => _reproducirAudioPaso(step, stepNumber),

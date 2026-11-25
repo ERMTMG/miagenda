@@ -2,7 +2,7 @@ import { getDbPool } from "../db_pool.js";
 import { TaskCreationData } from "../routes/student/tasks.js";
 import Holidays from 'date-holidays';
 import { TaskChanges } from "../routes/user/tasks_general.js";
-import { getTaskSteps } from "./task_steps.js";
+import { getTaskSteps, clearTaskSteps } from "./task_steps.js";
 
 /**
  * Transforma una fila de salida de la base de datos correspondiente a una tarea a formato JSON estándar.
@@ -31,7 +31,8 @@ function convertTaskRow(row) {
         authorId: row.author_user_id,
         thumbnail: row.thumbnail !== null ? row.thumbnail.toString('base64') : null,
         beginTime: row.begin_timestamp.toISOString(),
-        duration: row.duration
+        duration: row.duration,
+        completed: Boolean(row.completed)
     };
 }
 
@@ -41,23 +42,6 @@ function convertTaskRow(row) {
  * @param {Date} until 
  */
 export async function getStudentTasks(studentId, until) {
-    const [debugRows] = await getDbPool().query(`
-        SELECT 
-            t.task_id,
-            t.assigned_student_id,
-            t.title,
-            o.begin_date,
-            t.begin_time,
-            t.duration,
-            ADDTIME(CAST(o.begin_date AS DATETIME), t.begin_time) AS begin_timestamp,
-            ADDTIME(ADDTIME(CAST(o.begin_date AS DATETIME), t.begin_time), t.duration) AS end_timestamp,
-            CURRENT_TIMESTAMP() AS db_now
-        FROM ma_tasks t
-        LEFT JOIN ma_oneshot_tasks o ON o.task_id = t.task_id
-        WHERE t.assigned_student_id = ?;
-    `, [studentId]);
-
-    console.log('[DEBUG getStudentTasks]', { studentId, until, debugRows });
     const QUERY = `
     WITH tasks AS (
         SELECT
@@ -66,7 +50,8 @@ export async function getStudentTasks(studentId, until) {
             t.title,
             t.thumbnail,
             ADDTIME(CAST(o.begin_date AS DATETIME), t.begin_time) begin_timestamp,
-            t.duration
+            t.duration,
+            o.completed
         FROM 
             ma_tasks t
             LEFT JOIN ma_students s ON s.user_id = t.assigned_student_id

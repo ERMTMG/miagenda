@@ -472,7 +472,7 @@ export default async function userGeneralTaskRoutes(fastify) {
         const taskChangesRaw = request.body;
         /** @type {TaskChanges} */ const taskChanges = {
             name: taskChangesRaw.name,
-            thumbnail: (typeof taskChangesRaw.thumbnail !== 'string' ? taskChangesRaw.thumbnail : Buffer.from(taskChangesRaw.thumbnail)),
+            thumbnail: (typeof taskChangesRaw.thumbnail !== 'string' ? taskChangesRaw.thumbnail : Buffer.from(taskChangesRaw.thumbnail, 'base64')),
         };
         const result = await setTaskData(taskId, taskChanges);
         return { modified: result };
