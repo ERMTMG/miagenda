@@ -141,7 +141,6 @@ export async function generateTasksFromRecurrents() {
     topDate.setDate(topDate.getDate() + 8);
     const allRecurrentTasks = await getRecurrentTasksData();
 
-    // Procesamiento concurrente por cada tarea
     for(const recurrentTask of allRecurrentTasks) {
         const { id: recurrentTaskId, weekdays, ...taskData } = recurrentTask;
         const daysToGenerate = getDaysForWeekdaysUntil(weekdays, topDate);

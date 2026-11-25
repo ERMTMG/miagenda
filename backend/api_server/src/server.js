@@ -1,7 +1,9 @@
 import fastify from "fastify";
 import { buildApp } from "./app.js";
+import { runTaskGeneratorWorker } from "./task_generator_worker.js";
 
 const app = await buildApp();
+await runTaskGeneratorWorker();
 
 try {
     app.listen({
