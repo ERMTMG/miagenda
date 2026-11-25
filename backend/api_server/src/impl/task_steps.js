@@ -91,6 +91,26 @@ export async function addTaskStep(taskId, step, beginTime, endTime) {
 }
 
 /**
+ * Añade todos los pasos dados a la tarea en un _bulk insert_. 
+ * **NO COMPRUEBA QUE LOS PASOS NO SE SOLAPEN NI QUE ESTÉN DENTRO DEL HORARIO**.
+ * @param {number} taskId 
+ * @param {Array<{
+ *  step: string,
+ *  beginTime: string,
+ *  endTime: string
+ * }>} steps 
+ */
+export async function addTaskStepsUnchecked(taskId, steps) {
+    if(steps.length === 0) {
+        return true;
+    }
+    const QUERY = `INSERT INTO ma_task_steps (task_id, step_name, relative_begin_time, relative_end_time) VALUES ?;`;
+    const stepInsertValues = steps.map(step => [taskId, step.step, step.beginTime, step.endTime]);
+    const [result, _] = await getDbPool().execute(QUERY, stepInsertValues);
+    return (result.affectedRows > 0);
+}
+
+/**
  * Elimina un paso existente de una tarea
  * @param {number} taskId 
  * @param {string} stepName 

@@ -1,4 +1,5 @@
 import { getDbPool } from "../db_pool.js";
+import { addTaskStepsUnchecked, getTaskSteps } from "./task_steps.js";
 import { createNewStudentTask } from "./tasks.js";
 
 /**
@@ -69,6 +70,10 @@ async function generateNewTaskFromRecurrent(recurrentTaskId, onDate, taskData) {
     const [result, _] = await getDbPool().execute(QUERY, [recurrentTaskId, newTaskId]);
     if(result.affectedRows === 0) {
         // Esto no debería pasar
+        return null;
+    }
+    const steps = await getTaskSteps(recurrentTaskId);
+    if(!(await addTaskStepsUnchecked(newTaskId, steps))) { // Los pasos obtenidos de la tarea recurrente deben ser correctos para la tarea también generada
         return null;
     }
     return newTaskId;
