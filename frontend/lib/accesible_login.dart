@@ -84,6 +84,13 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
     }
   }
 
+  void _goToPage(int newPage) {
+    setState(() {
+      _currentPage = newPage;
+      _selectedUserIndex = null;
+    });
+  }
+
   void _confirmSelection() {
     if (_selectedUserIndex == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -114,7 +121,9 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
   @override
   Widget build(BuildContext context) {
     final int totalPages = _users.isEmpty ? 1 : (_users.length / _itemsPerPage).ceil();
-    final int startIndex = _currentPage * _itemsPerPage;
+    final int safeCurrentPage = _currentPage.clamp(0, totalPages - 1);
+    final int startIndex = safeCurrentPage * _itemsPerPage;
+    final Color pillLilacColor = AppColors.primaryLilac.withOpacity(0.35);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -191,13 +200,8 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                   // Botón << página anterior
                   InkWell(
                     borderRadius: BorderRadius.circular(20),
-                    onTap: _currentPage > 0
-                        ? () {
-                      setState(() {
-                        _currentPage--;
-                        _selectedUserIndex = null;
-                      });
-                    }
+                    onTap: safeCurrentPage > 0
+                        ? () => _goToPage(safeCurrentPage - 1)
                         : null,
                     child: Container(
                       width: 50,
@@ -208,7 +212,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                       ),
                       child: Icon(
                         Icons.keyboard_double_arrow_left,
-                        color: _currentPage > 0 ? Colors.black87 : Colors.black38,
+                        color: safeCurrentPage > 0 ? Colors.black87 : Colors.black38,
                         size: 22,
                       ),
                     ),
@@ -262,13 +266,8 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                   // Botón >> página siguiente
                   InkWell(
                     borderRadius: BorderRadius.circular(20),
-                    onTap: _currentPage < totalPages - 1
-                        ? () {
-                      setState(() {
-                        _currentPage++;
-                        _selectedUserIndex = null;
-                      });
-                    }
+                    onTap: safeCurrentPage < totalPages - 1
+                        ? () => _goToPage(safeCurrentPage + 1)
                         : null,
                     child: Container(
                       width: 50,
@@ -279,7 +278,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                       ),
                       child: Icon(
                         Icons.keyboard_double_arrow_right,
-                        color: _currentPage < totalPages - 1 ? Colors.black87 : Colors.black38,
+                        color: safeCurrentPage < totalPages - 1 ? Colors.black87 : Colors.black38,
                         size: 22,
                       ),
                     ),
@@ -316,11 +315,13 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                         final String? userName = user?['name']?.toString();
 
                         return GestureDetector(
-                          onTap: () {
+                          onTap: hasUserData
+                              ? () {
                             setState(() {
                               _selectedUserIndex = globalIndex;
                             });
-                          },
+                          }
+                              : null,
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 150),
                             decoration: BoxDecoration(
@@ -376,7 +377,81 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                 ),
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
+
+              // CONTROLES DE PAGINACIÓN EN PÍLDORAS LILA SUAVE
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Flecha izquierda
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: (safeCurrentPage > 0 && !_isLoading)
+                        ? () => _goToPage(safeCurrentPage - 1)
+                        : null,
+                    child: Container(
+                      width: 60,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Transform.flip(
+                        flipX: true,
+                        child: Icon(
+                          Icons.play_arrow_outlined,
+                          color: (safeCurrentPage > 0 && !_isLoading)
+                              ? Colors.black87
+                              : Colors.black26,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+
+                  // Texto central de páginas
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: pillLilacColor,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'Página ${safeCurrentPage + 1}-$totalPages (${_users.length} usuarios)',
+                      style: const TextStyle(
+                        color: Colors.black87,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+
+                  // Flecha derecha
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: (safeCurrentPage < totalPages - 1 && !_isLoading)
+                        ? () => _goToPage(safeCurrentPage + 1)
+                        : null,
+                    child: Container(
+                      width: 60,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: pillLilacColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Icon(
+                        Icons.play_arrow_outlined,
+                        color: (safeCurrentPage < totalPages - 1 && !_isLoading)
+                            ? Colors.black87
+                            : Colors.black26,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12),
 
               // FILA INFERIOR: Botón "Ir a login normal" a la izquierda + Flecha grande confirmar a la derecha
               Row(
@@ -434,8 +509,6 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
           ),
         ),
       ),
-
-      // PIE DE PÁGINA COPYRIGHT
     );
   }
 }
