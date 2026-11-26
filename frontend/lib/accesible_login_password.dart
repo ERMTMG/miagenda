@@ -59,6 +59,7 @@ class _AccessibleLoginPasswordPageState
 
   final List<ArasaacPictogram?> _tecladoPictogramas = List.filled(11, null);
   bool _isLoading = true;
+  bool _isSubmitting = false;
 
   // Contraseña de 4 pictogramas seleccionada por el usuario (guarda palabra + pictograma)
   final List<PasswordSlotEntry?> _passwordSlots = List.filled(4, null);
@@ -145,6 +146,8 @@ class _AccessibleLoginPasswordPageState
 
   // Valida que los 4 pictogramas estén puestos, construye el string y entra al menú
   Future<void> _submitAccessiblePassword() async {
+    if (_isSubmitting) return;
+
     final bool isComplete = _passwordSlots.every((slot) => slot != null);
     if (!isComplete) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -157,22 +160,55 @@ class _AccessibleLoginPasswordPageState
       return;
     }
 
-    // String resultante: ej. "caracolhojatortugacactus"
     final String passwordGenerada = _passwordString;
-    final String userName = widget.selectedUser?['name']?.toString() ??
-        widget.selectedUser?['username']?.toString() ??
-        'Usuario';
+    final String loginUsername = (widget.selectedUser?['username'] ??
+        widget.selectedUser?['name'] ??
+        widget.selectedUser?['user'] ??
+        '')
+        .toString()
+        .trim();
+    final String displayName = (widget.selectedUser?['name'] ??
+        widget.selectedUser?['username'] ??
+        'Alumno')
+        .toString();
 
-    debugPrint('Contraseña accesible generada: $passwordGenerada');
+    if (loginUsername.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo identificar al alumno seleccionado'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
-    // Si quieres autenticar contra tu API con ese usuario y contraseña concatenada:
-    // final loginOk = await _authService.login(userName, passwordGenerada);
+    setState(() => _isSubmitting = true);
+    debugPrint('[ACCESIBLE LOGIN] usuario=$loginUsername | pass=$passwordGenerada');
+
+    final bool loginOk = await _authService.login(loginUsername, passwordGenerada);
 
     if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (!loginOk) {
+      setState(() {
+        for (int i = 0; i < _passwordSlots.length; i++) {
+          _passwordSlots[i] = null;
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Contraseña incorrecta. Inténtalo de nuevo.'),
+          backgroundColor: Colors.red,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('¡Bienvenido/a, $userName!'),
+        content: Text('¡Bienvenido/a, $displayName!'),
         backgroundColor: Colors.green,
         duration: const Duration(seconds: 1),
       ),
@@ -180,12 +216,12 @@ class _AccessibleLoginPasswordPageState
 
     final String? role = widget.selectedUser?['role']?.toString();
     final Widget menu;
-    if (role == 'student') {
-      menu = const StudentSchedulePage();
-    } else if (role == 'professional' || role == 'family-tutor') {
+    if (role == 'professional' || role == 'family-tutor') {
       menu = const ProfessionalMenu();
-    } else {
+    } else if (role == 'admin') {
       menu = const AdminMenu();
+    } else {
+      menu = const StudentSchedulePage();
     }
 
     Navigator.pushAndRemoveUntil(
@@ -406,14 +442,20 @@ class _AccessibleLoginPasswordPageState
                         // Casilla 12 (índice 11): Botón blanco redondeado "Acabar"
                         if (index == 11) {
                           return GestureDetector(
-                            onTap: _submitAccessiblePassword,
+                            onTap: _isSubmitting ? null : _submitAccessiblePassword,
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(18),
                               ),
-                              child: Column(
+                              child: _isSubmitting
+                                  ? const Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.primaryLilac,
+                                ),
+                              )
+                                  : Column(
                                 mainAxisAlignment:
                                 MainAxisAlignment.center,
                                 children: [

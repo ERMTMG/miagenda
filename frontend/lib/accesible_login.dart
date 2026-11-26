@@ -1,6 +1,7 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'api/admin_service.dart';
+import 'api/auth_service.dart';
 import 'api/arasaac_service.dart';
 import 'login.dart';
 import 'accesible_login_password.dart';
@@ -15,6 +16,7 @@ class AccessibleLoginPage extends StatefulWidget {
 
 class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
   final ArasaacService _arasaacService = ArasaacService();
+  final AuthService _authService = AuthService();
 
   // Pictogramas obtenidos desde tu API de ARASAAC
   ArasaacPictogram? _pictoEntrar;
@@ -26,8 +28,9 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
   bool _isLoading = true;
   int? _selectedUserIndex;
 
-  // Paginación de 4 columnas x 5 filas = 20 usuarios por página
-  int _currentPage = 0;
+  // Paginación de servidor: 4 columnas x 5 filas = 20 estudiantes por página (empieza en 1)
+  int _currentPage = 1;
+  int _totalPages = 1;
   static const int _itemsPerPage = 20;
 
   @override
@@ -37,10 +40,9 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
   }
 
   Future<void> _initPageData() async {
-    // Cargamos en paralelo los 4 pictogramas desde tu ArasaacService y los usuarios
     await Future.wait([
       _loadArasaacHeaderPictograms(),
-      _loadAccessibleUsers(),
+      _loadAccessibleUsers(page: 1),
     ]);
   }
 
@@ -60,42 +62,104 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
         if (results[2].isNotEmpty) _pictoElegir = results[2].first;
         if (results[3].isNotEmpty) _pictoUsuarios = results[3].first;
       });
-    } catch (_) {
-      // Si falla la red, los fallbacks visuales de los widgets cubren los iconos
-    }
+    } catch (_) {}
   }
 
-  Future<void> _loadAccessibleUsers() async {
-    try {
-      final usuariosApi = await AdminService().obtenerUsuarios();
-      if (!mounted) return;
-      setState(() {
-        _users = usuariosApi
-            .where((u) => u['usable'] == null || u['usable'] == true || u['usable'] == 1)
-            .toList();
-        _isLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _users = [];
-        _isLoading = false;
-      });
-    }
-  }
-
-  void _goToPage(int newPage) {
+  Future<void> _loadAccessibleUsers({int page = 1}) async {
     setState(() {
-      _currentPage = newPage;
+      _isLoading = true;
       _selectedUserIndex = null;
+    });
+
+    final bool ok = await _authService.obtenerUsuariosPublicos(
+      page: page,
+      pageSize: _itemsPerPage,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      if (ok) {
+        _users = List<dynamic>.from(_authService.usuariosPublicos);
+        _currentPage = _authService.paginaActualPublica;
+        _totalPages = _authService.totalPaginasPublicas;
+      } else {
+        _users = [];
+      }
+      _isLoading = false;
     });
   }
 
+  Uint8List? _decodeUserImage(dynamic user) {
+    if (user is! Map) return null;
+    final dynamic rawImage = user['imgBlob'] ??
+        user['imageBinary'] ??
+        user['image'] ??
+        user['pfp'] ??
+        user['avatar'];
+
+    if (rawImage == null || (rawImage is String && rawImage.isEmpty)) {
+      debugPrint('[IMG DEBUG] ${user['name']}: sin imagen (null o vacía). Claves=${user.keys.toList()}');
+      return null;
+    }
+
+    Uint8List? bytes;
+    if (rawImage is String) {
+      try {
+        final String clean = (rawImage.contains(',')
+            ? rawImage.split(',').last
+            : rawImage)
+            .replaceAll(RegExp(r'\s+'), '');
+        bytes = base64Decode(base64.normalize(clean));
+      } catch (e) {
+        debugPrint('[IMG DEBUG] ${user['name']}: error base64Decode -> $e');
+        return null;
+      }
+    } else if (rawImage is Map && rawImage['data'] is List) {
+      bytes = Uint8List.fromList(List<int>.from(rawImage['data']));
+    }
+
+    if (bytes == null || bytes.isEmpty) return null;
+
+    // Comprobamos cabecera real de imagen (PNG, JPG, GIF o WEBP)
+    final bool isPng = bytes.length >= 4 &&
+        bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
+    final bool isJpg = bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8;
+    final bool isGif = bytes.length >= 3 &&
+        bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46;
+    final bool isWebp = bytes.length >= 4 &&
+        bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46;
+
+    // Si en el backend se guardó con Buffer.from(str) sin 'base64', llega doblemente codificado
+    if (!isPng && !isJpg && !isGif && !isWebp) {
+      try {
+        final String asText = utf8.decode(bytes).trim();
+        final String clean2 = (asText.contains(',')
+            ? asText.split(',').last
+            : asText)
+            .replaceAll(RegExp(r'\s+'), '');
+        final decoded2 = base64Decode(base64.normalize(clean2));
+        debugPrint('[IMG DEBUG] ${user['name']}: doble Base64 corregido (${decoded2.length} bytes)');
+        return decoded2;
+      } catch (_) {
+        debugPrint('[IMG DEBUG] ${user['name']}: formato no reconocido, primeros bytes=${bytes.take(12).toList()}');
+      }
+    }
+
+    return bytes;
+  }
+
+  String _resolveUserDisplayName(dynamic user) {
+    if (user is! Map) return '';
+    return (user['name'] ?? user['username'] ?? user['user'] ?? '')
+        .toString()
+        .trim();
+  }
+
   void _confirmSelection() {
-    if (_selectedUserIndex == null) {
+    if (_selectedUserIndex == null || _selectedUserIndex! >= _users.length) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Por favor, selecciona un usuario primero'),
+          content: Text('Por favor, selecciona un alumno primero'),
           backgroundColor: Colors.orange,
           duration: Duration(seconds: 2),
         ),
@@ -103,10 +167,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
       return;
     }
 
-    final dynamic selectedUser =
-    (_users.isNotEmpty && _selectedUserIndex! < _users.length)
-        ? _users[_selectedUserIndex!]
-        : null;
+    final dynamic selectedUser = _users[_selectedUserIndex!];
 
     Navigator.push(
       context,
@@ -120,10 +181,8 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final int totalPages = _users.isEmpty ? 1 : (_users.length / _itemsPerPage).ceil();
-    final int safeCurrentPage = _currentPage.clamp(0, totalPages - 1);
-    final int startIndex = safeCurrentPage * _itemsPerPage;
-    final Color pillLilacColor = AppColors.primaryLilac.withOpacity(0.35);
+    final bool canGoPrev = _currentPage > 1 && !_isLoading;
+    final bool canGoNext = _currentPage < _totalPages && !_isLoading;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -138,28 +197,28 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
           child: Image.asset(
             'imgs/seluvis.png',
             fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Icon(Icons.school, color: Colors.white),
+            errorBuilder: (_, __, ___) =>
+            const Icon(Icons.school, color: Colors.white),
           ),
         ),
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Pictograma "entrar" de ArasaacService
             if (_pictoEntrar != null)
               Image.network(
                 _pictoEntrar!.imageUrl,
                 width: 34,
                 height: 34,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) =>
-                const Icon(Icons.door_front_door_outlined, size: 30, color: Colors.black),
+                errorBuilder: (_, __, ___) => const Icon(
+                    Icons.door_front_door_outlined,
+                    size: 30,
+                    color: Colors.black),
               )
             else
-              const Icon(Icons.door_front_door_outlined, size: 30, color: Colors.black),
-
+              const Icon(Icons.door_front_door_outlined,
+                  size: 30, color: Colors.black),
             const SizedBox(width: 4),
-
-            // Pictograma "llave" de ArasaacService
             if (_pictoLlave != null)
               Image.network(
                 _pictoLlave!.imageUrl,
@@ -171,7 +230,6 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
               )
             else
               const Icon(Icons.vpn_key, size: 24, color: Colors.amber),
-
             const SizedBox(width: 10),
             const Text(
               'Iniciar sesión',
@@ -197,11 +255,10 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Botón << página anterior
                   InkWell(
                     borderRadius: BorderRadius.circular(20),
-                    onTap: safeCurrentPage > 0
-                        ? () => _goToPage(safeCurrentPage - 1)
+                    onTap: canGoPrev
+                        ? () => _loadAccessibleUsers(page: _currentPage - 1)
                         : null,
                     child: Container(
                       width: 50,
@@ -212,13 +269,12 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                       ),
                       child: Icon(
                         Icons.keyboard_double_arrow_left,
-                        color: safeCurrentPage > 0 ? Colors.black87 : Colors.black38,
+                        color: canGoPrev ? Colors.black87 : Colors.black38,
                         size: 22,
                       ),
                     ),
                   ),
 
-                  // Pictogramas centrales ("elegir" y "usuarios") + Texto "Seleccionar usuario"
                   Column(
                     children: [
                       Row(
@@ -230,31 +286,37 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                               width: 50,
                               height: 50,
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) =>
-                              const Icon(Icons.touch_app_outlined, size: 42, color: Colors.black87),
+                              errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.touch_app_outlined,
+                                  size: 42,
+                                  color: Colors.black87),
                             )
                           else
-                            const Icon(Icons.touch_app_outlined, size: 42, color: Colors.black87),
-
+                            const Icon(Icons.touch_app_outlined,
+                                size: 42, color: Colors.black87),
                           const SizedBox(width: 10),
-
                           if (_pictoUsuarios != null)
                             Image.network(
                               _pictoUsuarios!.imageUrl,
                               width: 50,
                               height: 50,
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) =>
-                              const Icon(Icons.groups_outlined, size: 42, color: Colors.black87),
+                              errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.groups_outlined,
+                                  size: 42,
+                                  color: Colors.black87),
                             )
                           else
-                            const Icon(Icons.groups_outlined, size: 42, color: Colors.black87),
+                            const Icon(Icons.groups_outlined,
+                                size: 42, color: Colors.black87),
                         ],
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        'Seleccionar usuario',
-                        style: TextStyle(
+                      Text(
+                        _totalPages > 1
+                            ? 'Seleccionar usuario ($_currentPage/$_totalPages)'
+                            : 'Seleccionar usuario',
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: Colors.black87,
@@ -263,11 +325,10 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                     ],
                   ),
 
-                  // Botón >> página siguiente
                   InkWell(
                     borderRadius: BorderRadius.circular(20),
-                    onTap: safeCurrentPage < totalPages - 1
-                        ? () => _goToPage(safeCurrentPage + 1)
+                    onTap: canGoNext
+                        ? () => _loadAccessibleUsers(page: _currentPage + 1)
                         : null,
                     child: Container(
                       width: 50,
@@ -278,7 +339,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                       ),
                       child: Icon(
                         Icons.keyboard_double_arrow_right,
-                        color: safeCurrentPage < totalPages - 1 ? Colors.black87 : Colors.black38,
+                        color: canGoNext ? Colors.black87 : Colors.black38,
                         size: 22,
                       ),
                     ),
@@ -288,10 +349,22 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
 
               const SizedBox(height: 16),
 
-              // CUADRÍCULA DE USUARIOS 4x5 CON CUADRADOS MÁS PEQUEÑOS Y CENTRADOS
+              // CUADRÍCULA DE 4x5 (MÁXIMO 20 ESTUDIANTES POR PÁGINA)
               Expanded(
                 child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: AppColors.primaryLilac))
+                    ? const Center(
+                    child: CircularProgressIndicator(
+                        color: AppColors.primaryLilac))
+                    : _users.isEmpty
+                    ? const Center(
+                  child: Text(
+                    'No hay alumnos dados de alta',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.black54,
+                    ),
+                  ),
+                )
                     : Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 310),
@@ -299,70 +372,88 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: _itemsPerPage,
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 4,
                         crossAxisSpacing: 16,
                         mainAxisSpacing: 14,
                         childAspectRatio: 1.15,
                       ),
                       itemBuilder: (context, index) {
-                        final int globalIndex = startIndex + index;
-                        final bool hasUserData = globalIndex < _users.length;
-                        final bool isSelected = _selectedUserIndex == globalIndex;
+                        final bool hasUserData = index < _users.length;
+                        final bool isSelected =
+                            hasUserData && _selectedUserIndex == index;
 
-                        final dynamic user = hasUserData ? _users[globalIndex] : null;
-                        final String? imageBinary = user?['imageBinary']?.toString();
-                        final String? userName = user?['name']?.toString();
+                        final dynamic user =
+                        hasUserData ? _users[index] : null;
+                        final Uint8List? imageBytes =
+                        hasUserData ? _decodeUserImage(user) : null;
+                        final String userName = hasUserData
+                            ? _resolveUserDisplayName(user)
+                            : '';
 
                         return GestureDetector(
                           onTap: hasUserData
                               ? () {
                             setState(() {
-                              _selectedUserIndex = globalIndex;
+                              _selectedUserIndex = index;
                             });
                           }
                               : null,
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
+                            duration:
+                            const Duration(milliseconds: 150),
                             decoration: BoxDecoration(
-                              color: Colors.grey[400],
+                              color: hasUserData
+                                  ? Colors.grey[400]
+                                  : Colors.grey[300],
                               borderRadius: BorderRadius.circular(12),
                               border: isSelected
-                                  ? Border.all(color: Colors.green, width: 2.5)
-                                  : Border.all(color: Colors.transparent, width: 2.5),
+                                  ? Border.all(
+                                  color: Colors.green, width: 2.5)
+                                  : Border.all(
+                                  color: Colors.transparent,
+                                  width: 2.5),
                             ),
                             child: hasUserData
                                 ? Padding(
-                              padding: const EdgeInsets.all(3.0),
+                              padding:
+                              const EdgeInsets.all(3.0),
                               child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisAlignment:
+                                MainAxisAlignment.center,
                                 children: [
                                   Expanded(
-                                    child: (imageBinary != null && imageBinary.isNotEmpty)
+                                    child: imageBytes != null
                                         ? ClipRRect(
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius:
+                                      BorderRadius
+                                          .circular(8),
                                       child: Image.memory(
-                                        base64Decode(imageBinary),
+                                        imageBytes,
                                         fit: BoxFit.cover,
                                       ),
                                     )
                                         : const Icon(
                                       Icons.person,
                                       size: 24,
-                                      color: Colors.black87,
+                                      color:
+                                      Colors.black87,
                                     ),
                                   ),
-                                  if (userName != null && userName.isNotEmpty) ...[
+                                  if (userName.isNotEmpty) ...[
                                     const SizedBox(height: 1),
                                     Text(
                                       userName,
                                       style: const TextStyle(
                                         fontSize: 9,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight:
+                                        FontWeight.w600,
                                         color: Colors.black87,
                                       ),
                                       maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                      overflow:
+                                      TextOverflow.ellipsis,
                                     ),
                                   ],
                                 ],
@@ -377,83 +468,9 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                 ),
               ),
 
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
 
-              // CONTROLES DE PAGINACIÓN EN PÍLDORAS LILA SUAVE
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Flecha izquierda
-                  InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: (safeCurrentPage > 0 && !_isLoading)
-                        ? () => _goToPage(safeCurrentPage - 1)
-                        : null,
-                    child: Container(
-                      width: 60,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: pillLilacColor,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Transform.flip(
-                        flipX: true,
-                        child: Icon(
-                          Icons.play_arrow_outlined,
-                          color: (safeCurrentPage > 0 && !_isLoading)
-                              ? Colors.black87
-                              : Colors.black26,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-
-                  // Texto central de páginas
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: pillLilacColor,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'Página ${safeCurrentPage + 1}-$totalPages (${_users.length} usuarios)',
-                      style: const TextStyle(
-                        color: Colors.black87,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-
-                  // Flecha derecha
-                  InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: (safeCurrentPage < totalPages - 1 && !_isLoading)
-                        ? () => _goToPage(safeCurrentPage + 1)
-                        : null,
-                    child: Container(
-                      width: 60,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: pillLilacColor,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Icon(
-                        Icons.play_arrow_outlined,
-                        color: (safeCurrentPage < totalPages - 1 && !_isLoading)
-                            ? Colors.black87
-                            : Colors.black26,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 12),
-
-              // FILA INFERIOR: Botón "Ir a login normal" a la izquierda + Flecha grande confirmar a la derecha
+              // FILA INFERIOR: Botón "Ir a login normal" + Flecha grande confirmar
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -470,7 +487,8 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryLilac,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 10),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(25),
                       ),
@@ -478,11 +496,11 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                     ),
                     child: const Text(
                       'Ir a login normal',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
+                      style:
+                      TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
                     ),
                   ),
 
-                  // Círculo grande con borde negro y flecha gruesa hacia la derecha
                   InkWell(
                     customBorder: const CircleBorder(),
                     onTap: _confirmSelection,
