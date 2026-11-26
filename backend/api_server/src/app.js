@@ -12,6 +12,7 @@ import studentConfigRoutes from './routes/student/config.js';
 import professionalStudentConfigRoutes from './routes/professional/student_config.js';
 import professionalClassTaskRoutes from './routes/professional/class_tasks.js';
 import userGeneralTaskRoutes from './routes/user/tasks_general.js';
+import publicUserRoutes from './routes/public/users.js';
 
 /**
  * Construye la instancia de Fastify con las rutas, la gestión de _cookies_ y el _middleware_ de autenticación.
@@ -33,6 +34,10 @@ export async function buildApp() {
         prefix: '/api'
     });
 
+    await fastify.register(publicUserRoutes, {
+        prefix: '/api'
+    });
+    
     await fastify.register(userProfileManagementRoutes, {
         prefix: '/api/user'
     });
