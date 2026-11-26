@@ -1,21 +1,38 @@
 import { getDbPool } from "../db_pool.js";
+import { getTaskType } from "./tasks.js";
 
 /**
  * Obtiene un _array_ con los pasos de una tarea, en orden de hora.
  * @param {number} taskId 
+ * @returns {Promise<Array<{
+ *  step: string,
+ *  beginTime: string,
+ *  endTime: string,
+ *  completed?: boolean
+ * }>>}
  */
 export async function getTaskSteps(taskId) {
+    const taskType = await getTaskType(taskId);
     const QUERY = `SELECT
         s.step_name,
         s.relative_begin_time,
         s.relative_end_time
+        ${taskType === 'oneshot' ? ', s.completed' : ''}
     FROM ma_task_steps s
     WHERE s.task_id = ?
     ORDER BY s.relative_begin_time;`;
-    /** @type {[{ step_name: string, relative_begin_time: string, relative_end_time: string }[], _]} */
+    /** @type {[{ step_name: string, relative_begin_time: string, relative_end_time: string, completed?: boolean }[], _]} */
     const [rows, _] = await getDbPool().query(QUERY, [taskId]);
     return rows.map(row => {
-        return { step: row.step_name, beginTime: row.relative_begin_time, endTime: row.relative_end_time };
+        const transformedRow = { 
+            step: row.step_name, 
+            beginTime: row.relative_begin_time, 
+            endTime: row.relative_end_time,
+        };
+        if(row.completed !== undefined) {
+            transformedRow.completed = row.completed
+        }
+        return transformedRow;
     });
 }
 
@@ -129,4 +146,15 @@ export async function clearTaskSteps(taskId) {
     const QUERY = `DELETE from ma_task_steps WHERE task_id = ?;`;
 
     const _ = await getDbPool().execute(QUERY, [taskId]);
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ * @param {string} stepName 
+ */
+export async function toggleTaskStepCompletion(taskId, stepName) {
+    const QUERY = `UPDATE ma_task_steps SET completed = NOT completed WHERE task_id = ? AND step_name = ?;`;
+    const [result, _] = await getDbPool().execute(QUERY, [taskId, stepName]);
+    return (result.affectedRows > 0);
 }

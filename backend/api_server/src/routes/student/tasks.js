@@ -2,6 +2,7 @@ import { error } from "node:console";
 import { createNewStudentTask, getStudentTasks, getTaskType, getTaskUserInfo, toggleTaskCompletion } from "../../impl/tasks.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
+import { toggleTaskStepCompletion } from "../../impl/task_steps.js";
 
 /** 
  * @typedef {{
@@ -138,4 +139,50 @@ export default async function studentTaskRoutes(fastify) {
         const result = await toggleTaskCompletion(taskId);
         return { completed: result };
     })
+    
+    fastify.post('/:taskId/steps/:stepName/complete', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId', 'stepName'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    },
+                    stepName: {
+                        type: 'string',
+                        minLength: 4,
+                        maxLength: 64,
+                    }
+                }
+            },
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const studentId = request.userId;
+        /** @type {{ taskId: number, stepName: string }} */ 
+        const { taskId, stepName } = request.params;
+        if(Number.isNaN(taskId)) {
+            return reply.code(400).send({
+                error: 'Invalid task ID'
+            });
+        }
+        const taskUserCheck = await getTaskUserInfo(taskId);
+        if(taskUserCheck === null || taskUserCheck.studentId !== studentId) {
+            return reply.code(400).send({
+                error: 'Task does not exist or not assigned'
+            });
+        }
+
+        const taskType = await getTaskType(taskId);
+        if(taskType !== 'oneshot') {
+            return reply.code(400).send({
+                error: 'Task not oneshot'
+            });
+        }
+        
+        const result = await toggleTaskStepCompletion(taskId, stepName);
+        return { completed: result }
+    });
 }
