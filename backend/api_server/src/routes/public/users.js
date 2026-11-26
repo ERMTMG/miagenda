@@ -1,13 +1,12 @@
 import * as fastify from 'fastify';
-import mysql from 'mysql2/promise';
-import { getUserImgsList } from '../../impl/user_management';
+import { getUserImgsList } from '../../impl/user_management.js';
 
 /**
  * Añade las rutas públicas de la API para funciones genéricas de comprobación de estado.
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function publicUserRoutes(fastify) {
-    fastify.get('users', {
+    fastify.get('/users', {
         schema: {
             querystring: {
                 type: 'object',

@@ -310,16 +310,17 @@ export async function getUserBasicList() {
 export async function getUserImgsList(pageNumber, pageSize) {
     const QUERY = `SELECT
         s.user_id,
-        u.user_img,
-    FROM ma_students s LEFT JOIN ma_users u on u.user_id = s.user_id
+        u.user_img
+    FROM ma_students s LEFT JOIN ma_users u ON u.user_id = s.user_id
     WHERE u.usable = TRUE
+    ORDER BY s.user_id
     LIMIT ? OFFSET ?;
     `;
     const offset = (pageNumber - 1) * pageSize;
     /** @type {[Array<{ user_id: number, user_img: Buffer? }>, _]} */
     const [rows, _l] = await getDbPool().query(QUERY, [pageSize, offset]);
     const COUNT_QUERY = `SELECT COUNT(*) AS count FROM ma_students s LEFT JOIN ma_users u on u.user_id = s.user_id WHERE u.usable = TRUE;`;
-    const [countRows, _c] = await getDbPool().query(QUERY);
+    const [countRows, _c] = await getDbPool().query(COUNT_QUERY);
     const usersList = rows.map(row => { 
         return { 
             id: row.user_id, 
