@@ -5,6 +5,7 @@ import '../components/app_colors.dart';
 import '../components/custom_app_bar.dart';
 import '../components/logout_button.dart';
 import '../components/back_buttons.dart';
+import './accesibilty_menu.dart';
 
 class ProfilePage extends StatelessWidget {
   final String? userName;
@@ -90,7 +91,12 @@ class ProfilePage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(28),
                 onTap: onAccessibilityTap ??
                         () {
-                      // TODO: Conectar con la pantalla de configuración de accesibilidad
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const AccessibilityMenuPage(),
+                            ),
+                          );
                     },
                 child: Container(
                   width: double.infinity,
