@@ -295,7 +295,8 @@ export async function getUserBasicList() {
     LEFT JOIN ma_admins a ON a.user_id = u.user_id
     LEFT JOIN ma_professionals p ON p.user_id = u.user_id
     LEFT JOIN ma_family_tutors f ON f.user_id = u.user_id
-    LEFT JOIN ma_students s on s.user_id = u.user_id;`;
+    LEFT JOIN ma_students s on s.user_id = u.user_id
+    WHERE u.usable = TRUE;`;
     /** @type {[Array<{ user_id: number, user_name: string, user_role: 'administrator' | 'professional' | 'family-tutor' | 'student' }, _]>} */
     const [rows, _] = await getDbPool().query(QUERY);
     return rows.map(row => { return { id: row.user_id, username: row.user_name, userRole: row.user_role }; });
