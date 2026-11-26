@@ -75,4 +75,37 @@ class AuthService {
     _sessionCookie = null;
     print('Sesión cerrada y cookie eliminada');
   }
+
+  List<dynamic> usuariosPublicos = [];
+  int paginaActualPublica = 1;
+  int totalPaginasPublicas = 1;
+  int totalUsuariosPublicos = 0;
+
+  Future<bool> obtenerUsuariosPublicos({int page = 1, int pageSize = 20}) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/users?page=$page&pageSize=$pageSize'),
+        headers: {'Content-Type': 'application/json'},
+      );
+
+      print('[PUBLIC USERS p$page] Status: ${response.statusCode} \vert{} Body:${response.body}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        usuariosPublicos = (data['users'] is List) ? List<dynamic>.from(data['users']) : [];
+        paginaActualPublica = (data['page'] is int) ? data['page'] : page;
+        totalUsuariosPublicos = (data['totalUsers'] is int) ? data['totalUsers'] : usuariosPublicos.length;
+        final int parsedTotalPages = (data['totalPages'] is int) ? data['totalPages'] : 1;
+        totalPaginasPublicas = parsedTotalPages > 0 ? parsedTotalPages : 1;
+        return true;
+      } else {
+        usuariosPublicos = [];
+        return false;
+      }
+    } catch (e) {
+      print('Excepción en obtenerUsuariosPublicos: $e');
+      usuariosPublicos = [];
+      return false;
+    }
+  }
 }
