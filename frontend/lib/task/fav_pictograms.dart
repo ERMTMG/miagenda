@@ -16,7 +16,7 @@ class FavPictogramsPage extends StatefulWidget {
 
 class _FavPictogramsPageState extends State<FavPictogramsPage> {
   final PictogramStorageService _storageService = PictogramStorageService();
-  List<ArasaacPictogram> _favorites = [];
+  List _favorites = [];
   bool _isLoading = true;
 
   @override
@@ -100,17 +100,38 @@ class _FavPictogramsPageState extends State<FavPictogramsPage> {
               ),
               const SizedBox(height: 32),
 
-              // Cuadrícula de 3x3
+              // Contenido central sin cajas grises vacías por defecto
               if (_isLoading)
                 const SizedBox(
-                  height: 260,
+                  height: 220,
                   child: Center(
-                    child: CircularProgressIndicator(color: AppColors.primaryLilac),
+                    child: CircularProgressIndicator(
+                        color: AppColors.primaryLilac),
+                  ),
+                )
+              else if (_favorites.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 54.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.star_border_rounded,
+                        size: 56,
+                        color: Colors.black26,
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'Aún no tienes pictogramas favoritos guardados.\nPulsa «Añadir pictograma» o marca la estrella en uno para guardarlo.',
+                        style: TextStyle(color: Colors.black54, fontSize: 14),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
                 )
               else
                 PictogramStorageGrid(
-                  pictograms: _favorites,
+                  pictograms: _favorites.cast<ArasaacPictogram>(),
                   onSelect: _selectPictogram,
                   onToggleFavorite: _removeFavorite,
                 ),
@@ -129,7 +150,8 @@ class _FavPictogramsPageState extends State<FavPictogramsPage> {
                     );
 
                     if (resultado is ArasaacPictogram) {
-                      final yaExiste = _favorites.any((f) => f.id == resultado.id);
+                      final yaExiste =
+                      _favorites.any((f) => f.id == resultado.id);
                       if (!yaExiste) {
                         await _storageService.toggleFavorite(resultado);
                       }
@@ -139,7 +161,8 @@ class _FavPictogramsPageState extends State<FavPictogramsPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryLilac,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 14, horizontal: 20),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(25),
                     ),
@@ -161,8 +184,6 @@ class _FavPictogramsPageState extends State<FavPictogramsPage> {
       // Botón flotante Volver
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: const FloatingBackButton(),
-
-      // Pie de página Copyright
     );
   }
 }

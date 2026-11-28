@@ -28,8 +28,8 @@ class _SelectPictogramPageState extends State<SelectPictogramPage> {
   final PictogramStorageService _storageService = PictogramStorageService();
 
   late PictogramSelectionMode _currentMode;
-  List<ArasaacPictogram> _pictograms = [];
-  Set<int> _favoriteIds = {};
+  List _pictograms = [];
+  Set _favoriteIds = {};
   bool _isLoading = false;
   bool _hasSearched = false;
 
@@ -186,9 +186,11 @@ class _SelectPictogramPageState extends State<SelectPictogramPage> {
                   onSubmitted: (_) => _buscarPictogramas(),
                   decoration: InputDecoration(
                     hintText: 'Buscar pictograma...',
-                    hintStyle: const TextStyle(color: Colors.black87, fontSize: 14),
+                    hintStyle:
+                    const TextStyle(color: Colors.black87, fontSize: 14),
                     prefixIcon: IconButton(
-                      icon: const Icon(Icons.search, color: Colors.black87, size: 22),
+                      icon: const Icon(Icons.search,
+                          color: Colors.black87, size: 22),
                       onPressed: _buscarPictogramas,
                     ),
                     border: InputBorder.none,
@@ -198,36 +200,58 @@ class _SelectPictogramPageState extends State<SelectPictogramPage> {
               ),
               const SizedBox(height: 28),
 
-              // Cuadrícula de 3x3
+              // Contenido central sin cajas grises vacías por defecto
               if (_isLoading)
                 const SizedBox(
-                  height: 260,
+                  height: 220,
                   child: Center(
-                    child: CircularProgressIndicator(color: AppColors.primaryLilac),
+                    child: CircularProgressIndicator(
+                        color: AppColors.primaryLilac),
                   ),
                 )
-              else if (!mostrarPlaceholderInicial && _pictograms.isEmpty)
-                SizedBox(
-                  height: 260,
-                  child: Center(
-                    child: Text(
-                      _currentMode == PictogramSelectionMode.favorites
-                          ? 'Aún no tienes pictogramas favoritos guardados.\nPulsa la estrella en cualquier pictograma para añadirlo.'
-                          : _currentMode == PictogramSelectionMode.recents
-                          ? 'Aún no has usado ningún pictograma recientemente.'
-                          : 'No se encontraron pictogramas con esa palabra.',
-                      style: const TextStyle(color: Colors.black54, fontSize: 14),
-                      textAlign: TextAlign.center,
+              else if (mostrarPlaceholderInicial)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 54.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.image_search_rounded,
+                        size: 56,
+                        color: Colors.black26,
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'Escribe una palabra arriba para buscar pictogramas de ARASAAC',
+                        style: TextStyle(color: Colors.black54, fontSize: 14),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                )
+              else if (_pictograms.isEmpty)
+                  SizedBox(
+                    height: 220,
+                    child: Center(
+                      child: Text(
+                        _currentMode == PictogramSelectionMode.favorites
+                            ? 'Aún no tienes pictogramas favoritos guardados.\nPulsa la estrella en cualquier pictograma para añadirlo.'
+                            : _currentMode == PictogramSelectionMode.recents
+                            ? 'Aún no has usado ningún pictograma recientemente.'
+                            : 'No se encontraron pictogramas con esa palabra.',
+                        style:
+                        const TextStyle(color: Colors.black54, fontSize: 14),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
+                  )
+                else
+                  PictogramStorageGrid(
+                    pictograms: _pictograms.cast<ArasaacPictogram>(),
+                    favoriteIds: _favoriteIds.cast<int>(),
+                    onSelect: _seleccionarPictograma,
+                    onToggleFavorite: _toggleFavorito,
                   ),
-                )
-              else
-                PictogramStorageGrid(
-                  pictograms: mostrarPlaceholderInicial ? const [] : _pictograms,
-                  favoriteIds: _favoriteIds,
-                  onSelect: _seleccionarPictograma,
-                  onToggleFavorite: _toggleFavorito,
-                ),
               const SizedBox(height: 30),
 
               // Botón gris: + Añadir una imagen
@@ -246,7 +270,8 @@ class _SelectPictogramPageState extends State<SelectPictogramPage> {
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey[400],
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 12, horizontal: 20),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(25),
                     ),
@@ -264,7 +289,8 @@ class _SelectPictogramPageState extends State<SelectPictogramPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryLilac,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 14, horizontal: 20),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(25),
                     ),
@@ -285,8 +311,6 @@ class _SelectPictogramPageState extends State<SelectPictogramPage> {
 
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: const FloatingBackButton(),
-
-
     );
   }
 }

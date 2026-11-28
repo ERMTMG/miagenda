@@ -15,13 +15,11 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
   final ArasaacService _arasaacService = ArasaacService();
   final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
 
-  // 5 niveles predefinidos de tamaño para botón y letra
+  // 3 niveles escalonados (pequeño, mediano, grande) con pills más marcados
   static const List _sizeLevels = [
-  {'label': 'XS', 'scale': 0.85},
-  {'label': 'S', 'scale': 0.92},
-  {'label': 'N', 'scale': 1.0},
-  {'label': 'L', 'scale': 1.15},
-  {'label': 'XL', 'scale': 1.3},
+    {'scale': 0.88, 'pillWidth': 48.0, 'pillHeight': 40.0, 'iconSize': 22.0},
+    {'scale': 1.0, 'pillWidth': 60.0, 'pillHeight': 46.0, 'iconSize': 32.0},
+    {'scale': 1.22, 'pillWidth': 72.0, 'pillHeight': 52.0, 'iconSize': 42.0},
   ];
 
   // Pictogramas de ARASAAC para los bloques de personalización
@@ -30,14 +28,14 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
   ArasaacPictogram? _pictoLetra;
   ArasaacPictogram? _pictoColores;
 
-  // Pictogramas de los 8 huecos de temas de colores (los 4 primeros del wireframe + 4 huecos extra)
-  final List<String> _themeKeywords = [
+  // Pictogramas de los 8 huecos de temas de colores
+  final List _themeKeywords = [
     'hada',   // Índice 0: Seluvis Lila (por defecto)
     'playa',  // Índice 1: Playa / Mar
     'volcán', // Índice 2: Volcán / Cálido
     'prado',  // Índice 3: Prado / Naturaleza
   ];
-  final List<ArasaacPictogram?> _themePictograms = List.filled(8, null);
+  final List _themePictograms = List.filled(8, null);
 
   @override
   void initState() {
@@ -55,7 +53,7 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
       ];
 
       final themeFutures = _themeKeywords
-          .map((word) => _arasaacService.searchPictograms(word))
+          .map((word) => _arasaacService.searchPictograms(word.toString()))
           .toList();
 
       final results = await Future.wait([...headerFutures, ...themeFutures]);
@@ -97,13 +95,13 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
           ),
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
+              padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 14.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. BLOQUE: TAMAÑO DE BOTÓN (5 opciones)
+                  // 1. BLOQUE: TAMAÑO DE BOTÓN (cápsula izquierda + 3 botones escalonados)
                   _buildScaleControlCard(
-                    title: 'Tamaño de botón',
+                    title: 'Tamaño de boton',
                     secondPictogram: _pictoBoton,
                     fallbackSecondIcon: Icons.radio_button_checked,
                     currentScale: _accessibilityInfo.buttonScale,
@@ -116,7 +114,7 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
 
                   const SizedBox(height: 16),
 
-                  // 2. BLOQUE: TAMAÑO DE LETRA (5 opciones)
+                  // 2. BLOQUE: TAMAÑO DE LETRA (cápsula izquierda + 3 letras escalonadas)
                   _buildScaleControlCard(
                     title: 'Tamaño de letra',
                     secondPictogram: _pictoLetra,
@@ -144,6 +142,8 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                         Expanded(
                           child: _buildModePill(
                             label: 'Modo claro',
+                            icon: Icons.wb_sunny_outlined,
+                            iconColor: const Color(0xFF283593),
                             isSelected: !_accessibilityInfo.isDarkMode,
                             cardColor: cardBg,
                             primaryColor: primary,
@@ -155,6 +155,8 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                         Expanded(
                           child: _buildModePill(
                             label: 'Modo oscuro',
+                            icon: Icons.nightlight_round,
+                            iconColor: const Color(0xFF3949AB),
                             isSelected: _accessibilityInfo.isDarkMode,
                             cardColor: cardBg,
                             primaryColor: primary,
@@ -236,7 +238,8 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                             childAspectRatio: 0.95,
                           ),
                           itemBuilder: (context, index) {
-                            final picto = _themePictograms[index];
+                            final ArasaacPictogram? picto =
+                            _themePictograms[index] as ArasaacPictogram?;
                             final palette = UserAccessibilityInfo.availablePalettes[index];
                             final bool isSelected =
                                 _accessibilityInfo.selectedPaletteIndex == index;
@@ -248,16 +251,25 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                                 padding: const EdgeInsets.all(4),
                                 decoration: BoxDecoration(
                                   color: cardBg,
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(10),
                                   border: isSelected
                                       ? Border.all(
                                     color: primary,
                                     width: 3.0,
                                   )
                                       : Border.all(
-                                    color: Colors.transparent,
-                                    width: 3.0,
+                                    color: Colors.black12,
+                                    width: 1.5,
                                   ),
+                                  boxShadow: isSelected
+                                      ? [
+                                    BoxShadow(
+                                      color: primary.withValues(alpha: 0.3),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ]
+                                      : null,
                                 ),
                                 child: picto != null
                                     ? Image.network(
@@ -351,11 +363,11 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
     required Color cardColor,
     required Color primaryColor,
     required Color textColor,
-    required ValueChanged<double> onSelectScale,
+    required ValueChanged onSelectScale,
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
       decoration: BoxDecoration(
         color: softPillColor,
         borderRadius: BorderRadius.circular(28),
@@ -363,28 +375,13 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Cabecera con título + píldora de pictogramas ARASAAC
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 4.0),
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w400,
-                      color: Colors.black,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
+              // Píldora blanca grande a la izquierda con [Tamaño + Botón/Letra]
               Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                height: 60,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: cardColor,
                   borderRadius: BorderRadius.circular(24),
@@ -395,95 +392,134 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                     if (_pictoTamano != null)
                       Image.network(
                         _pictoTamano!.imageUrl,
-                        width: 34,
-                        height: 34,
+                        width: 44,
+                        height: 44,
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => const Icon(
                           Icons.photo_size_select_small,
-                          size: 28,
+                          size: 36,
                           color: Colors.red,
                         ),
                       )
                     else
                       const Icon(
                         Icons.photo_size_select_small,
-                        size: 28,
+                        size: 36,
                         color: Colors.red,
                       ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     if (secondPictogram != null)
                       Image.network(
                         secondPictogram.imageUrl,
-                        width: 34,
-                        height: 34,
+                        width: 44,
+                        height: 44,
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => Icon(
                           fallbackSecondIcon,
-                          size: 30,
+                          size: 36,
                           color: textColor,
                         ),
                       )
                     else
                       Icon(
                         fallbackSecondIcon,
-                        size: 30,
+                        size: 36,
                         color: textColor,
                       ),
                   ],
                 ),
               ),
-            ],
-          ),
 
-          const SizedBox(height: 12),
+              const SizedBox(width: 8),
 
-          // Fila con los 5 selectores de tamaño (XS, S, N, L, XL)
-          Row(
-            children: List.generate(_sizeLevels.length, (index) {
-              final level = _sizeLevels[index];
-              final String label = level['label'] as String;
-              final double scaleValue = level['scale'] as double;
-              final bool isSelected = (currentScale - scaleValue).abs() < 0.03;
+              // 3 cápsulas blancas escalonadas a la derecha (pequeña, mediana, grande)
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: List.generate(_sizeLevels.length, (index) {
+                    final level = _sizeLevels[index] as Map;
+                    final double scaleValue = level['scale'] as double;
+                    final double pillW = level['pillWidth'] as double;
+                    final double pillH = level['pillHeight'] as double;
+                    final double iconSz = level['iconSize'] as double;
+                    final bool isSelected =
+                        (currentScale - scaleValue).abs() < 0.05;
 
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: index == 0 ? 0 : 3,
-                    right: index == _sizeLevels.length - 1 ? 0 : 3,
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => onSelectScale(scaleValue),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      constraints: BoxConstraints(
-                        minHeight: 38 * _accessibilityInfo.buttonScale,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: isSelected ? primaryColor : cardColor,
-                        borderRadius: BorderRadius.circular(18),
-                        border: isSelected
-                            ? Border.all(color: Colors.black87, width: 1.5)
-                            : null,
-                      ),
-                      alignment: Alignment.center,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                            color: isSelected ? Colors.white : textColor,
+                    return Flexible(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(24),
+                        onTap: () => onSelectScale(scaleValue),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          width: pillW,
+                          height: pillH,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? Color.alphaBlend(
+                              primaryColor.withValues(alpha: 0.16),
+                              cardColor,
+                            )
+                                : cardColor,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: isSelected
+                                  ? primaryColor
+                                  : Colors.black26,
+                              width: isSelected ? 3.0 : 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: isSelected
+                                    ? primaryColor.withValues(alpha: 0.32)
+                                    : Colors.black.withValues(alpha: 0.12),
+                                blurRadius: isSelected ? 6 : 3,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: secondPictogram != null
+                              ? Image.network(
+                            secondPictogram.imageUrl,
+                            width: iconSz,
+                            height: iconSz,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Icon(
+                              fallbackSecondIcon,
+                              size: iconSz * 0.85,
+                              color: textColor,
+                            ),
+                          )
+                              : Icon(
+                            fallbackSecondIcon,
+                            size: iconSz * 0.85,
+                            color: textColor,
                           ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  }),
                 ),
-              );
-            }),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 6),
+
+          // Título debajo de la píldora izquierda
+          Padding(
+            padding: const EdgeInsets.only(left: 6.0),
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: Colors.black,
+              ),
+            ),
           ),
         ],
       ),
@@ -492,6 +528,8 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
 
   Widget _buildModePill({
     required String label,
+    required IconData icon,
+    required Color iconColor,
     required bool isSelected,
     required Color cardColor,
     required Color primaryColor,
@@ -499,31 +537,56 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
     required VoidCallback onTap,
   }) {
     return InkWell(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(24),
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
         constraints: BoxConstraints(
-          minHeight: 42 * _accessibilityInfo.buttonScale,
+          minHeight: 46 * _accessibilityInfo.buttonScale,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(22),
-          border: isSelected
-              ? Border.all(color: primaryColor, width: 2.2)
-              : null,
+          color: isSelected
+              ? Color.alphaBlend(
+            primaryColor.withValues(alpha: 0.16),
+            cardColor,
+          )
+              : cardColor,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: isSelected ? primaryColor : Colors.black26,
+            width: isSelected ? 3.0 : 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isSelected
+                  ? primaryColor.withValues(alpha: 0.32)
+                  : Colors.black.withValues(alpha: 0.12),
+              blurRadius: isSelected ? 6 : 3,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         alignment: Alignment.center,
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-            color: textColor,
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 24, color: iconColor),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: textColor,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

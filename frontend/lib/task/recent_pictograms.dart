@@ -16,8 +16,8 @@ class RecentPictogramsPage extends StatefulWidget {
 
 class _RecentPictogramsPageState extends State<RecentPictogramsPage> {
   final PictogramStorageService _storageService = PictogramStorageService();
-  List<ArasaacPictogram> _recents = [];
-  Set<int> _favoriteIds = {};
+  List _recents = [];
+  Set _favoriteIds = {};
   bool _isLoading = true;
 
   @override
@@ -97,18 +97,39 @@ class _RecentPictogramsPageState extends State<RecentPictogramsPage> {
               ),
               const SizedBox(height: 32),
 
-              // Cuadrícula de 3x3
+              // Contenido central sin cajas grises vacías por defecto
               if (_isLoading)
                 const SizedBox(
-                  height: 260,
+                  height: 220,
                   child: Center(
-                    child: CircularProgressIndicator(color: AppColors.primaryLilac),
+                    child: CircularProgressIndicator(
+                        color: AppColors.primaryLilac),
+                  ),
+                )
+              else if (_recents.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 54.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.history_toggle_off_rounded,
+                        size: 56,
+                        color: Colors.black26,
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'Aún no has usado ningún pictograma recientemente.',
+                        style: TextStyle(color: Colors.black54, fontSize: 14),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
                 )
               else
                 PictogramStorageGrid(
-                  pictograms: _recents,
-                  favoriteIds: _favoriteIds,
+                  pictograms: _recents.cast<ArasaacPictogram>(),
+                  favoriteIds: _favoriteIds.cast<int>(),
                   onSelect: _selectPictogram,
                   onToggleFavorite: _toggleFavorite,
                 ),
@@ -133,7 +154,8 @@ class _RecentPictogramsPageState extends State<RecentPictogramsPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryLilac,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 14, horizontal: 20),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(25),
                     ),
@@ -155,8 +177,6 @@ class _RecentPictogramsPageState extends State<RecentPictogramsPage> {
       // Botón flotante Volver
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: const FloatingBackButton(),
-
-      // Pie de página Copyright
     );
   }
 }

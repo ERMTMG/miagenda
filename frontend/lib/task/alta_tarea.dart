@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../api/arasaac_service.dart';
 import '../api/student_task_manager.dart';
 import 'select_pictogram.dart';
 import 'fav_pictograms.dart';
 import 'recent_pictograms.dart';
+import 'set_duration.dart';
+import 'set_start_date.dart';
 import '../components/app_colors.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
@@ -28,19 +31,19 @@ class AlternativePlanItem {
   TextEditingController titleController;
   ArasaacPictogram? pictogram;
   Uint8List? customImageBytes;
-  List<TaskStepItem> steps;
+  List steps;
 
   AlternativePlanItem({
     required this.titleController,
     this.pictogram,
     this.customImageBytes,
-    List<TaskStepItem>? steps,
+    List? steps,
   }) : steps = steps ?? [TaskStepItem(textController: TextEditingController())];
 
   void dispose() {
     titleController.dispose();
     for (var s in steps) {
-      s.textController.dispose();
+      (s as TaskStepItem).textController.dispose();
     }
   }
 }
@@ -66,7 +69,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
   final TextEditingController _nameController = TextEditingController();
 
   String _selectedType = 'Tarea común';
-  final List<String> _taskTypes = [
+  final List _taskTypes = [
     'Tarea común',
     'Tarea de reprografía',
     'Tarea de comedor',
@@ -78,22 +81,38 @@ class _AddTaskPageState extends State<AddTaskPage> {
   ArasaacPictogram? _mainPictogram;
   Uint8List? _mainCustomImageBytes;
 
-  final List<TaskStepItem> _steps = [
+  final List _steps = [
     TaskStepItem(textController: TextEditingController()),
   ];
 
-  final List<AlternativePlanItem> _alternativePlans = [
+  final List _alternativePlans = [
     AlternativePlanItem(titleController: TextEditingController()),
   ];
 
+  bool get _isReadyToSave =>
+      _nameController.text.trim().isNotEmpty &&
+          _startDateTime != null &&
+          _durationTime != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController.addListener(_onFormChanged);
+  }
+
+  void _onFormChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _nameController.removeListener(_onFormChanged);
     _nameController.dispose();
     for (var step in _steps) {
-      step.textController.dispose();
+      (step as TaskStepItem).textController.dispose();
     }
     for (var plan in _alternativePlans) {
-      plan.dispose();
+      (plan as AlternativePlanItem).dispose();
     }
     super.dispose();
   }
@@ -105,6 +124,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
       }) {
     if (resultado == null || !mounted) return;
 
+    HapticFeedback.lightImpact();
     setState(() {
       if (targetStep != null) {
         if (resultado is ArasaacPictogram) {
@@ -139,6 +159,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
         TaskStepItem? targetStep,
         AlternativePlanItem? targetPlan,
       }) async {
+    HapticFeedback.selectionClick();
     final resultado = await Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => destino),
@@ -151,84 +172,46 @@ class _AddTaskPageState extends State<AddTaskPage> {
   }
 
   Future<void> _selectStartDateTime(BuildContext context) async {
-    final DateTime initial = _startDateTime ?? DateTime.now();
-
-    final DateTime? pickedDate = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2030),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primaryLilac,
-            ),
-          ),
-          child: child!,
-        );
-      },
+    HapticFeedback.selectionClick();
+    final dynamic result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SetStartDatePage(
+          initialDateTime: _startDateTime ?? DateTime.now(),
+        ),
+      ),
     );
 
-    if (pickedDate == null || !mounted) return;
-
-    final TimeOfDay? pickedTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primaryLilac,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (!mounted) return;
-
-    final TimeOfDay finalTime = pickedTime ?? TimeOfDay.fromDateTime(initial);
-
-    setState(() {
-      _startDateTime = DateTime(
-        pickedDate.year,
-        pickedDate.month,
-        pickedDate.day,
-        finalTime.hour,
-        finalTime.minute,
-      );
-    });
+    if (result is DateTime && mounted) {
+      HapticFeedback.lightImpact();
+      setState(() {
+        _startDateTime = result;
+      });
+    }
   }
 
   Future<void> _selectDuration(BuildContext context) async {
-    final TimeOfDay initial = _durationTime ?? const TimeOfDay(hour: 0, minute: 30);
+    HapticFeedback.selectionClick();
+    final Duration initialDuration = _durationTime != null
+        ? Duration(hours: _durationTime!.hour, minutes: _durationTime!.minute)
+        : const Duration(hours: 1, minutes: 30);
 
-    final TimeOfDay? pickedDuration = await showTimePicker(
-      context: context,
-      initialTime: initial,
-      helpText: 'Seleccionar duración (Horas : Minutos)',
-      hourLabelText: 'Horas',
-      minuteLabelText: 'Minutos',
-      builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: Theme(
-            data: Theme.of(context).copyWith(
-              colorScheme: const ColorScheme.light(
-                primary: AppColors.primaryLilac,
-              ),
-            ),
-            child: child!,
-          ),
-        );
-      },
+    final dynamic result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SetDurationPage(
+          initialDuration: initialDuration,
+        ),
+      ),
     );
 
-    if (pickedDuration != null && mounted) {
+    if (result is Duration && mounted) {
+      HapticFeedback.lightImpact();
       setState(() {
-        _durationTime = pickedDuration;
+        _durationTime = TimeOfDay(
+          hour: result.inHours.clamp(0, 23),
+          minute: (result.inMinutes % 60).clamp(0, 59),
+        );
       });
     }
   }
@@ -280,6 +263,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
   }
 
   Future<void> _saveTask() async {
+    HapticFeedback.mediumImpact();
     if (_isSaving || !_formKey.currentState!.validate()) return;
 
     if (_isStudent) {
@@ -303,8 +287,9 @@ class _AddTaskPageState extends State<AddTaskPage> {
       return;
     }
 
-    final int totalMinutes =
-    _durationTime != null ? (_durationTime!.hour * 60 + _durationTime!.minute) : 0;
+    final int totalMinutes = _durationTime != null
+        ? (_durationTime!.hour * 60 + _durationTime!.minute)
+        : 0;
 
     if (totalMinutes <= 0) {
       messenger.showSnackBar(
@@ -317,16 +302,17 @@ class _AddTaskPageState extends State<AddTaskPage> {
     }
 
     // Validamos los pasos antes de crear la tarea en el servidor
-    final List<String> validSteps = _steps
-        .map((s) => s.textController.text.trim())
+    final List validSteps = _steps
+        .map((s) => (s as TaskStepItem).textController.text.trim())
         .where((text) => text.isNotEmpty)
         .toList();
 
     for (final stepText in validSteps) {
-      if (stepText.length < 4 || stepText.length > 64) {
+      final String text = stepText.toString();
+      if (text.length < 4 || text.length > 64) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text('El paso "$stepText" debe tener entre 4 y 64 caracteres'),
+            content: Text('El paso "$text" debe tener entre 4 y 64 caracteres'),
             backgroundColor: Colors.red,
           ),
         );
@@ -334,7 +320,8 @@ class _AddTaskPageState extends State<AddTaskPage> {
       }
     }
 
-    final Set<String> uniqueSteps = validSteps.map((s) => s.toLowerCase()).toSet();
+    final Set uniqueSteps =
+    validSteps.map((s) => s.toString().toLowerCase()).toSet();
     if (uniqueSteps.length != validSteps.length) {
       messenger.showSnackBar(
         const SnackBar(
@@ -394,7 +381,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
 
         final bool ok = await manager.addTaskStep(
           createdTaskId,
-          step: validSteps[i],
+          step: validSteps[i].toString(),
           beginTime: _minutesToSqlTime(startMin),
           endTime: _minutesToSqlTime(endMin),
         );
@@ -446,24 +433,27 @@ class _AddTaskPageState extends State<AddTaskPage> {
       'startDateTime': _startDateTime?.toIso8601String(),
       'duration': formattedDuration,
       'mainPictogramId': _mainPictogram?.id,
-      'steps': _steps
-          .map((s) => {
-        'text': s.textController.text.trim(),
-        'pictogramId': s.pictogram?.id,
-      })
-          .toList(),
-      'alternativePlans': _alternativePlans
-          .map((plan) => {
-        'title': plan.titleController.text.trim(),
-        'pictogramId': plan.pictogram?.id,
-        'steps': plan.steps
-            .map((s) => {
-          'text': s.textController.text.trim(),
-          'pictogramId': s.pictogram?.id,
-        })
-            .toList(),
-      })
-          .toList(),
+      'steps': _steps.map((s) {
+        final item = s as TaskStepItem;
+        return {
+          'text': item.textController.text.trim(),
+          'pictogramId': item.pictogram?.id,
+        };
+      }).toList(),
+      'alternativePlans': _alternativePlans.map((p) {
+        final plan = p as AlternativePlanItem;
+        return {
+          'title': plan.titleController.text.trim(),
+          'pictogramId': plan.pictogram?.id,
+          'steps': plan.steps.map((s) {
+            final item = s as TaskStepItem;
+            return {
+              'text': item.textController.text.trim(),
+              'pictogramId': item.pictogram?.id,
+            };
+          }).toList(),
+        };
+      }).toList(),
     };
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -478,6 +468,9 @@ class _AddTaskPageState extends State<AddTaskPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool hasStartDate = _startDateTime != null;
+    final bool hasDuration = _durationTime != null;
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: const SeluvisAppBar(
@@ -512,11 +505,18 @@ class _AddTaskPageState extends State<AddTaskPage> {
                     counterText: '',
                     filled: true,
                     fillColor: Colors.grey[300],
-                    contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 14),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(30),
                       borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(30),
+                      borderSide: const BorderSide(
+                        color: AppColors.primaryLilac,
+                        width: 2.0,
+                      ),
                     ),
                   ),
                   validator: (value) => (value == null || value.trim().isEmpty)
@@ -534,29 +534,45 @@ class _AddTaskPageState extends State<AddTaskPage> {
                       borderRadius: BorderRadius.circular(35),
                     ),
                     child: Row(
-                      children: _taskTypes.map((type) {
+                      children: _taskTypes.map((t) {
+                        final String type = t.toString();
                         final bool isSelected = _selectedType == type;
                         return Expanded(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3.0),
-                            child: GestureDetector(
+                            padding:
+                            const EdgeInsets.symmetric(horizontal: 3.0),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(25),
                               onTap: () {
+                                HapticFeedback.selectionClick();
                                 setState(() {
                                   _selectedType = type;
                                 });
                               },
-                              child: Container(
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
                                 padding: const EdgeInsets.symmetric(
                                     vertical: 10, horizontal: 6),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? AppColors.primaryLilac.withOpacity(0.55)
+                                      ? AppColors.primaryLilac.withOpacity(0.65)
                                       : AppColors.primaryLilac.withOpacity(0.28),
                                   borderRadius: BorderRadius.circular(25),
-                                  border: isSelected
-                                      ? Border.all(
-                                      color: AppColors.primaryLilac,
-                                      width: 1.5)
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? AppColors.primaryLilac
+                                        : Colors.transparent,
+                                    width: 1.8,
+                                  ),
+                                  boxShadow: isSelected
+                                      ? [
+                                    BoxShadow(
+                                      color: AppColors.primaryLilac
+                                          .withOpacity(0.25),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ]
                                       : null,
                                 ),
                                 child: Text(
@@ -567,7 +583,9 @@ class _AddTaskPageState extends State<AddTaskPage> {
                                     fontWeight: isSelected
                                         ? FontWeight.bold
                                         : FontWeight.w500,
-                                    color: Colors.black87,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : Colors.black87,
                                   ),
                                 ),
                               ),
@@ -580,79 +598,138 @@ class _AddTaskPageState extends State<AddTaskPage> {
                   const SizedBox(height: 16),
                 ],
 
-                // Selectores de Fecha y Hora de Inicio + Duración
+                // Selectores de Fecha y Hora de Inicio + Duración con feedback visual
                 Row(
                   children: [
                     Expanded(
                       flex: 3,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(30),
-                        onTap: _isSaving ? null : () => _selectStartDateTime(context),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 12),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey[300],
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
+                        splashColor: AppColors.primaryLilac.withOpacity(0.25),
+                        highlightColor: AppColors.primaryLilac.withOpacity(0.15),
+                        onTap: _isSaving
+                            ? null
+                            : () => _selectStartDateTime(context),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 11),
+                          decoration: BoxDecoration(
+                            color: hasStartDate
+                                ? AppColors.primaryLilac.withOpacity(0.16)
+                                : Colors.grey[300],
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(
+                              color: hasStartDate
+                                  ? AppColors.primaryLilac
+                                  : Colors.black26,
+                              width: hasStartDate ? 2.0 : 1.0,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.08),
+                                blurRadius: 3,
+                                offset: const Offset(0, 1),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
                                 child: Text(
-                                  _startDateTime != null
+                                  hasStartDate
                                       ? _formatDateTime(_startDateTime!)
                                       : 'Fecha y hora inicio',
                                   style: TextStyle(
-                                    color: _startDateTime != null
-                                        ? Colors.black87
+                                    color: hasStartDate
+                                        ? Colors.black
                                         : Colors.black54,
+                                    fontWeight: hasStartDate
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
                                     fontSize: 13,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(Icons.calendar_today_outlined,
-                                size: 22, color: Colors.black87),
-                          ],
+                              const SizedBox(width: 6),
+                              Icon(
+                                hasStartDate
+                                    ? Icons.check_circle
+                                    : Icons.calendar_today_outlined,
+                                size: 20,
+                                color: hasStartDate
+                                    ? AppColors.primaryLilac
+                                    : Colors.black87,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
                       flex: 2,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(30),
-                        onTap: _isSaving ? null : () => _selectDuration(context),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 12),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey[300],
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
+                        splashColor: AppColors.primaryLilac.withOpacity(0.25),
+                        highlightColor: AppColors.primaryLilac.withOpacity(0.15),
+                        onTap:
+                        _isSaving ? null : () => _selectDuration(context),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 11),
+                          decoration: BoxDecoration(
+                            color: hasDuration
+                                ? AppColors.primaryLilac.withOpacity(0.16)
+                                : Colors.grey[300],
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(
+                              color: hasDuration
+                                  ? AppColors.primaryLilac
+                                  : Colors.black26,
+                              width: hasDuration ? 2.0 : 1.0,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.08),
+                                blurRadius: 3,
+                                offset: const Offset(0, 1),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
                                 child: Text(
-                                  _durationTime != null
+                                  hasDuration
                                       ? _formatDurationLabel(_durationTime!)
                                       : 'Duración',
                                   style: TextStyle(
-                                    color: _durationTime != null
-                                        ? Colors.black87
+                                    color: hasDuration
+                                        ? Colors.black
                                         : Colors.black54,
+                                    fontWeight: hasDuration
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
                                     fontSize: 13,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(Icons.timer_outlined,
-                                size: 22, color: Colors.black87),
-                          ],
+                              const SizedBox(width: 6),
+                              Icon(
+                                hasDuration
+                                    ? Icons.check_circle
+                                    : Icons.timer_outlined,
+                                size: 20,
+                                color: hasDuration
+                                    ? AppColors.primaryLilac
+                                    : Colors.black87,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -679,6 +756,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                   items: _steps,
                   showPictogramSelector: !_isStudent,
                   onAdd: () {
+                    HapticFeedback.lightImpact();
                     setState(() {
                       _steps.add(
                         TaskStepItem(textController: TextEditingController()),
@@ -687,8 +765,11 @@ class _AddTaskPageState extends State<AddTaskPage> {
                   },
                   onRemove: (index) {
                     if (_steps.length > 1) {
+                      HapticFeedback.lightImpact();
                       setState(() {
-                        _steps[index].textController.dispose();
+                        (_steps[index] as TaskStepItem)
+                            .textController
+                            .dispose();
                         _steps.removeAt(index);
                       });
                     }
@@ -702,30 +783,48 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ],
                 const SizedBox(height: 26),
 
-                // Botón Terminado centrado
+                // Botón Terminado centrado con feedback visual activo/deshabilitado
                 Center(
-                  child: ElevatedButton(
+                  child: ElevatedButton.icon(
                     onPressed: _isSaving ? null : _saveTask,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.grey[300],
-                      foregroundColor: Colors.black87,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 32, vertical: 12),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15)),
-                      elevation: 0,
-                    ),
-                    child: _isSaving
+                    icon: _isSaving
                         ? const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.primaryLilac,
+                        strokeWidth: 2.2,
+                        color: Colors.white,
                       ),
                     )
-                        : const Text('Terminado',
-                        style: TextStyle(fontSize: 13)),
+                        : Icon(
+                      Icons.check_circle_outline,
+                      size: 20,
+                      color:
+                      _isReadyToSave ? Colors.white : Colors.black54,
+                    ),
+                    label: Text(
+                      _isSaving ? 'Guardando...' : 'Terminado',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: _isReadyToSave ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _isReadyToSave
+                          ? AppColors.primaryLilac
+                          : Colors.grey[300],
+                      foregroundColor:
+                      _isReadyToSave ? Colors.white : Colors.black87,
+                      disabledBackgroundColor:
+                      AppColors.primaryLilac.withOpacity(0.6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 34, vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      elevation: _isReadyToSave ? 3 : 0,
+                    ),
                   ),
                 ),
 
@@ -749,7 +848,8 @@ class _AddTaskPageState extends State<AddTaskPage> {
     Color? rowColor,
     bool showPictogramSelector = true,
   }) {
-    final bool hasMedia = item.pictogram != null || item.customImageBytes != null;
+    final bool hasMedia =
+        item.pictogram != null || item.customImageBytes != null;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
@@ -790,8 +890,10 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 if (showPictogramSelector && hasMedia)
                   IconButton(
                     tooltip: 'Quitar pictograma',
-                    icon: const Icon(Icons.close, color: Colors.black54, size: 18),
+                    icon: const Icon(Icons.close,
+                        color: Colors.black54, size: 18),
                     onPressed: () {
+                      HapticFeedback.selectionClick();
                       setState(() {
                         item.pictogram = null;
                         item.customImageBytes = null;
@@ -799,6 +901,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                     },
                   ),
                 IconButton(
+                  tooltip: 'Eliminar paso',
                   icon: const Icon(Icons.delete_outline,
                       color: Colors.black87, size: 20),
                   onPressed: _isSaving ? null : onRemove,
@@ -839,7 +942,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
 
   Widget _buildStepSection({
     required String title,
-    required List<TaskStepItem> items,
+    required List items,
     required VoidCallback onAdd,
     required Function(int) onRemove,
     bool showPictogramSelector = true,
@@ -868,7 +971,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
             children: [
               ...List.generate(items.length, (index) {
                 return _buildStepRow(
-                  item: items[index],
+                  item: items[index] as TaskStepItem,
                   index: index,
                   showPictogramSelector: showPictogramSelector,
                   onRemove: () => onRemove(index),
@@ -884,14 +987,14 @@ class _AddTaskPageState extends State<AddTaskPage> {
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 15,
-                      fontWeight: FontWeight.w500),
+                      fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryLilac.withOpacity(0.45),
-                  minimumSize: const Size.fromHeight(40),
+                  backgroundColor: AppColors.primaryLilac.withOpacity(0.75),
+                  minimumSize: const Size.fromHeight(44),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20)),
-                  elevation: 0,
+                      borderRadius: BorderRadius.circular(22)),
+                  elevation: 1.5,
                 ),
               ),
             ],
@@ -925,7 +1028,8 @@ class _AddTaskPageState extends State<AddTaskPage> {
           child: Column(
             children: [
               ...List.generate(_alternativePlans.length, (planIndex) {
-                final plan = _alternativePlans[planIndex];
+                final plan =
+                _alternativePlans[planIndex] as AlternativePlanItem;
                 final bool planHasMedia =
                     plan.pictogram != null || plan.customImageBytes != null;
 
@@ -974,6 +1078,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                                 icon: const Icon(Icons.close,
                                     color: Colors.black54, size: 18),
                                 onPressed: () {
+                                  HapticFeedback.selectionClick();
                                   setState(() {
                                     plan.pictogram = null;
                                     plan.customImageBytes = null;
@@ -982,11 +1087,15 @@ class _AddTaskPageState extends State<AddTaskPage> {
                               ),
                             if (_alternativePlans.length > 1)
                               IconButton(
+                                tooltip: 'Eliminar plan',
                                 icon: const Icon(Icons.delete_outline,
                                     color: Colors.black87, size: 20),
                                 onPressed: () {
+                                  HapticFeedback.lightImpact();
                                   setState(() {
-                                    _alternativePlans[planIndex].dispose();
+                                    (_alternativePlans[planIndex]
+                                    as AlternativePlanItem)
+                                        .dispose();
                                     _alternativePlans.removeAt(planIndex);
                                   });
                                 },
@@ -1034,13 +1143,16 @@ class _AddTaskPageState extends State<AddTaskPage> {
                         ),
                         ...List.generate(plan.steps.length, (stepIndex) {
                           return _buildStepRow(
-                            item: plan.steps[stepIndex],
+                            item: plan.steps[stepIndex] as TaskStepItem,
                             index: stepIndex,
                             rowColor: Colors.grey[200],
                             onRemove: () {
                               if (plan.steps.length > 1) {
+                                HapticFeedback.lightImpact();
                                 setState(() {
-                                  plan.steps[stepIndex].textController.dispose();
+                                  (plan.steps[stepIndex] as TaskStepItem)
+                                      .textController
+                                      .dispose();
                                   plan.steps.removeAt(stepIndex);
                                 });
                               }
@@ -1051,6 +1163,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                           alignment: Alignment.centerRight,
                           child: TextButton.icon(
                             onPressed: () {
+                              HapticFeedback.lightImpact();
                               setState(() {
                                 plan.steps.add(
                                   TaskStepItem(
@@ -1070,7 +1183,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                             ),
                             style: TextButton.styleFrom(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
+                                  horizontal: 10, vertical: 6),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
@@ -1084,6 +1197,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
               const SizedBox(height: 4),
               ElevatedButton.icon(
                 onPressed: () {
+                  HapticFeedback.lightImpact();
                   setState(() {
                     _alternativePlans.add(
                       AlternativePlanItem(
@@ -1098,14 +1212,14 @@ class _AddTaskPageState extends State<AddTaskPage> {
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 15,
-                      fontWeight: FontWeight.w500),
+                      fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryLilac.withOpacity(0.45),
-                  minimumSize: const Size.fromHeight(40),
+                  backgroundColor: AppColors.primaryLilac.withOpacity(0.75),
+                  minimumSize: const Size.fromHeight(44),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20)),
-                  elevation: 0,
+                      borderRadius: BorderRadius.circular(22)),
+                  elevation: 1.5,
                 ),
               ),
             ],
