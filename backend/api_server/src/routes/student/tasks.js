@@ -1,3 +1,4 @@
+import { createNewStudentTask, getStudentTasksList } from "../../impl/tasks.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -37,10 +38,16 @@ export default async function studentTaskRoutes(fastify) {
         const defaultLimit = new Date();
         defaultLimit.setDate(defaultLimit.getDate() + 7); // Fecha por defecto: hoy más siete días
         const untilTime = untilTimeStr ? new Date(untilTimeStr) : defaultLimit;
-
-        return reply.code(405).send({
-            error: 'Not implemented'
-        });
+        if(isNaN(untilTime.getTime())) {
+            return reply.code(400).send({
+                error: 'Invalid date'
+            });
+        }
+        const tasks = await getStudentTasksList(studentId, untilTime);
+        return {
+            total: tasks.length,
+            tasks
+        };
     });
 
     fastify.post('/tasks', { // POST /api/student/tasks, crea una tarea nueva para sí
@@ -87,10 +94,18 @@ export default async function studentTaskRoutes(fastify) {
             beginTime: new Date(body.beginTime),
             duration: body.duration
         }
+        if(isNaN(taskCreationData.beginTime.getTime())) {
+            return reply.code(400).send({
+                error: 'Invalid date'
+            });
+        }
 
-        return reply.code(405).send({
-            error: 'Not implemented'
-        });
+        const result = await createNewStudentTask(studentId, taskCreationData);
+        if(result === null) {
+            return reply.code(400).send({
+                error: 'Task must not intersect others'
+            });
+        }
     })
 
     fastify.post('/tasks/:taskId/completed', { // POST /api/student/tasks/{taskId}/completed, marca una tarea como completada

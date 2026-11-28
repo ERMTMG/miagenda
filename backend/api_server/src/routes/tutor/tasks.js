@@ -1,10 +1,7 @@
-
-import { createNewStudentTask, getStudentTasks } from "../../impl/tasks.js";
 import { checkTutorManagement } from "../../impl/tutor_management.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
-import { TaskCreationData } from "../student/tasks.js";
-import { error } from "node:console";
+import { getStudentTasksList } from "../../impl/tasks.js";
 
 /**
  * Define las rutas de la API para la gestión de tareas por parte de tutores (profesionales o familiares). PREFIJO: /api/tutor
@@ -45,9 +42,23 @@ export default async function tutorTaskRoutes(fastify) {
         defaultLimit.setDate(defaultLimit.getDate() + 7); // Fecha por defecto: hoy más siete días
         const untilTime = untilTimeStr ? new Date(untilTimeStr) : defaultLimit;
 
-        return reply.code(405).send({
-            error: 'Not implemented'
-        });
+        const [managementCheck] = await checkTutorManagement(tutorId, studentId);
+        if(managementCheck !== true) {
+            return reply.code(400).send({
+                error: 'Student not managed'
+            });
+        }
+        if(isNaN(untilTime.getTime())) {
+            return reply.code(400).send({
+                error: 'Invalid date'
+            });
+        }
+
+        const tasks = await getStudentTasksList(studentId, untilTime);
+        return {
+            total: tasks.length,
+            tasks
+        };
     });
 
 }
