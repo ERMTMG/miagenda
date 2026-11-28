@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
 import '../api/student_task_manager.dart';
 import '../task/alta_tarea.dart';
+import '../task/task_pool.dart'; // Ajusta la ruta si lo tienes en otra carpeta
 import 'weekly_student_schedule.dart';
 import '../task/task_view.dart';
 import '../components/app_colors.dart';
@@ -26,8 +27,8 @@ class StudentTaskItem {
   ArasaacPictogram? pictogram;
   String? directImageUrl;
   final Uint8List? thumbnailBytes;
-  final List<TaskStepViewItem>? customSteps;
-  final List<AlternativePlanViewItem>? alternativePlans;
+  final List? customSteps;
+  final List? alternativePlans;
   final DateTime? endDateTime;
   bool isCompletedInApi;
 
@@ -48,7 +49,7 @@ class StudentTaskItem {
     this.customSteps,
     this.alternativePlans,
     this.endDateTime,
-    this.isCompletedInApi = false
+    this.isCompletedInApi = false,
   });
 
   bool get isCompleted =>
@@ -96,7 +97,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
   int _currentPage = 0;
   static const int _itemsPerPage = 3;
 
-  List<StudentTaskItem> _tasks = [];
+  List _tasks = [];
 
   String get _resolvedDateLabel {
     if (widget.dateLabel != null && widget.dateLabel!.isNotEmpty) {
@@ -140,7 +141,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
 
     try {
       // 1. Pedimos las tareas por separado para que ARASAAC no pueda romper la carga
-      final List<dynamic> apiTasks = await _taskManager.getTodayTasks();
+      final List apiTasks = await _taskManager.getTodayTasks();
 
       // 2. Pictogramas fijos aislados en su propio try
       try {
@@ -165,18 +166,19 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
 
         final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
         if (rawBegin != null) {
-          final DateTime? beginDt = DateTime.tryParse(rawBegin.toString())?.toLocal();
+          final DateTime? beginDt =
+          DateTime.tryParse(rawBegin.toString())?.toLocal();
           if (beginDt != null &&
               (beginDt.year != now.year ||
-              beginDt.month != now.month ||
-              beginDt.day != now.day)) {
+                  beginDt.month != now.month ||
+                  beginDt.day != now.day)) {
             continue;
           }
-      }
+        }
         todayMaps.add(map);
       }
 
-      final List<StudentTaskItem> loadedTasks = [];
+      final List loadedTasks = [];
       for (final map in todayMaps) {
         final int? taskId = int.tryParse(
           (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
@@ -195,7 +197,8 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
       }
 
       await Future.wait(
-        loadedTasks.map((task) async {
+        loadedTasks.map((t) async {
+          final task = t as StudentTaskItem;
           if (task.thumbnailBytes == null && task.directImageUrl == null) {
             try {
               final pictos = await _arasaacService.searchPictograms(task.keyword);
@@ -221,8 +224,10 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
   }
 
   StudentTaskItem _mapApiTaskToItem(Map<String, dynamic> map) {
-    final int? id = int.tryParse((map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString());
-    final String title = (map['title'] ?? map['name'] ?? 'Sin título').toString();
+    final int? id = int.tryParse(
+        (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString());
+    final String title =
+    (map['title'] ?? map['name'] ?? 'Sin título').toString();
 
     final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
     final DateTime? beginDateTime = rawBegin != null
@@ -239,7 +244,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     final String? durationLabel = _formatDuration(map);
 
     final List rawSteps = (map['steps'] is List) ? map['steps'] : [];
-    final List<TaskStepViewItem> parsedSteps = rawSteps.isNotEmpty
+    final List parsedSteps = rawSteps.isNotEmpty
         ? _parseStepsFromResult(rawSteps, title.toLowerCase())
         : [];
 
@@ -250,14 +255,16 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
         final int h = int.tryParse(parts[0]) ?? 0;
         final int m = int.tryParse(parts[1]) ?? 0;
         final int s = parts.length >= 3 ? (int.tryParse(parts[2]) ?? 0) : 0;
-        endDateTime = beginDateTime.add(Duration(hours: h, minutes: m, seconds: s));
+        endDateTime =
+            beginDateTime.add(Duration(hours: h, minutes: m, seconds: s));
       }
     }
 
-    final bool isCompletedApi = map['completed'] == true || map['completed'] == 1;
+    final bool isCompletedApi =
+        map['completed'] == true || map['completed'] == 1;
     if (isCompletedApi) {
       for (final step in parsedSteps) {
-        step.isCompleted = true;
+        (step as TaskStepViewItem).isCompleted = true;
       }
     }
 
@@ -273,7 +280,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
         thumbBytes = base64Decode(rawThumb);
       } catch (_) {}
     } else if (rawThumb is Map && rawThumb['data'] is List) {
-      thumbBytes = Uint8List.fromList(List<int>.from(rawThumb['data']));
+      thumbBytes = Uint8List.fromList(List.from(rawThumb['data']).cast<int>());
     }
 
     return StudentTaskItem(
@@ -354,8 +361,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     return null;
   }
 
-  List<TaskStepViewItem> _parseStepsFromResult(
-      List rawSteps, String fallbackKeyword) {
+  List _parseStepsFromResult(List rawSteps, String fallbackKeyword) {
     return rawSteps.map((step) {
       if (step is Map) {
         final String desc = (step['step'] ??
@@ -382,16 +388,17 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     }).toList();
   }
 
-  List<AlternativePlanViewItem> _parseAlternativePlansFromResult(
+  List _parseAlternativePlansFromResult(
       List rawPlans, String fallbackKeyword) {
     return rawPlans.map((plan) {
       if (plan is Map) {
         final String planName =
         (plan['name'] ?? plan['title'] ?? 'Plan alternativo').toString();
         final dynamic planPicId = plan['pictogramId'];
-        final List rawPlanSteps = (plan['steps'] as List?) ?? [];
+        final List rawPlanSteps = (plan['steps'] is List) ? plan['steps'] : [];
         final parsedPlanSteps =
-        _parseStepsFromResult(rawPlanSteps, planName.toLowerCase());
+        _parseStepsFromResult(rawPlanSteps, planName.toLowerCase())
+            .cast<TaskStepViewItem>();
 
         return AlternativePlanViewItem(
           title: planName,
@@ -417,7 +424,8 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
   }
 
   Future<void> _handleTaskTap(StudentTaskItem task) async {
-    print('[TAP TAREA] id=${task.id} | esMia=${task.isCreatedByCurrentUser} | inicio=${task.beginDateTime} | ahora=${DateTime.now()} | canEdit=${task.canEdit}');
+    print(
+        '[TAP TAREA] id=${task.id} | esMia=${task.isCreatedByCurrentUser} | inicio=${task.beginDateTime} | ahora=${DateTime.now()} | canEdit=${task.canEdit}');
     if (task.canEdit) {
       final result = await Navigator.push(
         context,
@@ -455,8 +463,9 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
           endDateTime: task.endDateTime,
           mainImageUrl: task.resolvedImageUrl,
           mainThumbnailBytes: task.thumbnailBytes,
-          initialSteps: task.customSteps,
-          alternativePlans: task.alternativePlans,
+          initialSteps: task.customSteps?.cast<TaskStepViewItem>(),
+          alternativePlans:
+          task.alternativePlans?.cast<AlternativePlanViewItem>(),
           initialCompletedSteps: task.completedSteps,
           totalStepsCount: task.totalSteps,
           initialIsCompletedInApi: task.isCompletedInApi,
@@ -489,6 +498,19 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     }
   }
 
+  Future<void> _openTaskPool() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const TaskPoolPage(userRole: 'student'),
+      ),
+    );
+
+    if (result != null && mounted) {
+      await _loadTodayTasks();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final int totalPages =
@@ -497,7 +519,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     final int endIndex = (startIndex + _itemsPerPage > _tasks.length)
         ? _tasks.length
         : startIndex + _itemsPerPage;
-    final List<StudentTaskItem> pageTasks =
+    final List pageTasks =
     _tasks.isEmpty ? [] : _tasks.sublist(startIndex, endIndex);
 
     return Scaffold(
@@ -562,7 +584,8 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                       final changed = await Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const WeeklyStudentSchedulePage(),
+                          builder: (context) =>
+                          const WeeklyStudentSchedulePage(),
                         ),
                       );
                       if (changed == true && mounted) {
@@ -641,7 +664,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                   separatorBuilder: (_, __) =>
                   const SizedBox(height: 16),
                   itemBuilder: (context, index) {
-                    final task = pageTasks[index];
+                    final task = pageTasks[index] as StudentTaskItem;
 
                     return _buildTaskCard(
                       task: task,
@@ -661,39 +684,77 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                 onNext: () => setState(() => _currentPage++),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
-              // 5. BOTÓN INFERIOR "+ Añadir tarea"
-              SizedBox(
-                width: 280,
-                child: ElevatedButton(
-                  onPressed: _openAddTask,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryLilac,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.add_circle, color: Colors.white, size: 28),
-                      SizedBox(width: 14),
-                      Text(
-                        'Añadir tarea',
+              // 5. BOTONES INFERIORES: "Seleccionar una tarea" + "+ Añadir tarea"
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _openTaskPool,
+                      icon: const Icon(
+                        Icons.playlist_add_check_rounded,
+                        color: Colors.black87,
+                        size: 24,
+                      ),
+                      label: const Text(
+                        'Seleccionar una tarea',
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w400,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.softLilacPill,
+                        foregroundColor: Colors.black87,
+                        minimumSize: const Size(0, 50),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _openAddTask,
+                      icon: const Icon(
+                        Icons.add_circle,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      label: const Text(
+                        'Añadir tarea',
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
                           color: Colors.white,
                         ),
                       ),
-                    ],
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryLilac,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 50),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),
@@ -859,7 +920,8 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                 }
 
                 if (task.id == null) return;
-                final bool ok = await _taskManager.toggleTaskCompletion(task.id!);
+                final bool ok =
+                await _taskManager.toggleTaskCompletion(task.id!);
                 if (!mounted) return;
 
                 if (ok) {
@@ -869,7 +931,8 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                     task.isCompletedInApi ? task.totalSteps : 0;
                     if (task.customSteps != null) {
                       for (final step in task.customSteps!) {
-                        step.isCompleted = task.isCompletedInApi;
+                        (step as TaskStepViewItem).isCompleted =
+                            task.isCompletedInApi;
                       }
                     }
                   });
