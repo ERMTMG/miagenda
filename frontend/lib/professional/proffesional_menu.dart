@@ -31,6 +31,27 @@ class _ProfessionalMenuState extends State<ProfessionalMenu> {
   int _totalPages = 1;
   static const int _itemsPerPage = 3;
 
+  static final List _mockClasses = [
+    {
+      'id': 101,
+      'name': '1º ESO A',
+      'course': '1º ESO A',
+      'studentsCount': 8,
+    },
+    {
+      'id': 102,
+      'name': '2º ESO B',
+      'course': '2º ESO B',
+      'studentsCount': 6,
+    },
+    {
+      'id': 103,
+      'name': 'Aula PT',
+      'course': 'Aula PT',
+      'studentsCount': 5,
+    },
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -49,41 +70,53 @@ class _ProfessionalMenuState extends State<ProfessionalMenu> {
       );
 
       final List enrichedClasses = await Future.wait(
-    rawClasses.map((item) async {
-    final Map<String, dynamic> classMap =
-    Map<String, dynamic>.from(item as Map);
+        rawClasses.map((item) async {
+          final Map<String, dynamic> classMap =
+          Map<String, dynamic>.from(item as Map);
 
-    final int? classId = (classMap['id'] as num?)?.toInt();
+          final int? classId = (classMap['id'] as num?)?.toInt();
 
-    if (classMap['studentsCount'] == null &&
-    classMap['membersCount'] == null &&
-    classId != null) {
-    final members = await _classService.getMiembrosClase(classId);
-    classMap['studentsCount'] = members.length;
-    } else {
-    classMap['studentsCount'] =
-    classMap['studentsCount'] ?? classMap['membersCount'] ?? 0;
-    }
+          if (classMap['studentsCount'] == null &&
+              classMap['membersCount'] == null &&
+              classId != null) {
+            final members = await _classService.getMiembrosClase(classId);
+            classMap['studentsCount'] = members.length;
+          } else {
+            classMap['studentsCount'] =
+                classMap['studentsCount'] ?? classMap['membersCount'] ?? 0;
+          }
 
-    return classMap;
-    }),
-    );
+          return classMap;
+        }),
+      );
 
-    if (!mounted) return;
-    setState(() {
-    _classes = enrichedClasses;
-    _currentPage = page;
-    _totalPages =
-    _classService.totalPages > 0 ? _classService.totalPages : 1;
-    _isLoading = false;
-    });
+      if (!mounted) return;
+      setState(() {
+        if (enrichedClasses.isNotEmpty) {
+          _classes = enrichedClasses;
+          _currentPage = page;
+          _totalPages =
+          _classService.totalPages > 0 ? _classService.totalPages : 1;
+        } else {
+          // Clases de prueba para poder entrar cuando no hay clases en la API
+          _classes = _mockClasses
+              .map((c) => Map<String, dynamic>.from(c as Map))
+              .toList();
+          _currentPage = 1;
+          _totalPages = 1;
+        }
+        _isLoading = false;
+      });
     } catch (e) {
-    if (!mounted) return;
-    setState(() {
-    _classes = [];
-    _totalPages = 1;
-    _isLoading = false;
-    });
+      if (!mounted) return;
+      setState(() {
+        _classes = _mockClasses
+            .map((c) => Map<String, dynamic>.from(c as Map))
+            .toList();
+        _currentPage = 1;
+        _totalPages = 1;
+        _isLoading = false;
+      });
     }
   }
 
@@ -260,7 +293,8 @@ class _ProfessionalMenuState extends State<ProfessionalMenu> {
                                 return const Expanded(child: SizedBox.shrink());
                               }
 
-                              final classItem = _classes[index];
+                              final classItem =
+                              _classes[index] as Map<String, dynamic>;
                               final String className =
                                   classItem['name']?.toString() ??
                                       classItem['course']?.toString() ??

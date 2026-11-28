@@ -4,6 +4,7 @@ import '../api/arasaac_service.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
 import '../components/user_accesibility_info.dart';
+import '../task/alta_tarea.dart';
 
 class ClassInfoPage extends StatefulWidget {
   final Map<String, dynamic> classData;
@@ -33,9 +34,9 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
   static const int _itemsPerPage = 6; // Cuadrícula 3x2 como en la captura
 
   static const List _defaultStudents = [
-  {'id': 1, 'name': 'Guille', 'role': 'student', 'avatarColor': 0xFF8D5524},
-  {'id': 2, 'name': 'Alicia', 'role': 'student', 'avatarColor': 0xFFFF69B4},
-  {'id': 3, 'name': 'Daniel', 'role': 'student', 'avatarColor': 0xFF2C223E},
+    {'id': 1, 'name': 'Guille', 'role': 'student', 'avatarColor': 0xFF8D5524},
+    {'id': 2, 'name': 'Alicia', 'role': 'student', 'avatarColor': 0xFFFF69B4},
+    {'id': 3, 'name': 'Daniel', 'role': 'student', 'avatarColor': 0xFF2C223E},
   ];
 
   @override
@@ -64,6 +65,20 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
     } catch (_) {
       // Fallback visual si no hay conexión
     }
+  }
+
+  void _openAddTaskForClass() {
+    if (widget.onAddTaskForClassTap != null) {
+      widget.onAddTaskForClassTap!();
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AddTaskPage(userRole: 'professional'),
+      ),
+    );
   }
 
   @override
@@ -97,341 +112,345 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
         _students.skip(startIndex).take(_itemsPerPage).toList();
 
         return Scaffold(
-        backgroundColor: bgColor,
-        appBar: const SeluvisAppBar(
-        title: 'Mis clases',
-        ),
-        body: SafeArea(
-        child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 14.0),
-        child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-        // 1. FILA SUPERIOR: Botón volver + Imagen de la clase + Nombre
-        Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-        const StandardBackButton(),
-        const SizedBox(width: 14),
-        ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-        width: 96,
-        height: 68,
-        color: innerCardBg,
-        child: hasCustomClassImage
-        ? Image.memory(
-        base64Decode(classImageBase64),
-        fit: BoxFit.cover,
-        )
-            : _pictoClase != null
-        ? Image.network(
-        _pictoClase!.imageUrl,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Icon(
-        Icons.school_outlined,
-        size: 42,
-        color: textCol,
-        ),
-        )
-            : Icon(
-        Icons.school_outlined,
-        size: 42,
-        color: textCol,
-        ),
-        ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-        child: Text(
-        className,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-        fontSize: 24,
-        fontWeight: FontWeight.w400,
-        color: textCol,
-        ),
-        ),
-        ),
-        ],
-        ),
+          backgroundColor: bgColor,
+          appBar: const SeluvisAppBar(
+            title: 'Mis clases',
+          ),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding:
+              const EdgeInsets.symmetric(horizontal: 18.0, vertical: 14.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. FILA SUPERIOR: Botón volver + Imagen de la clase + Nombre
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const StandardBackButton(),
+                      const SizedBox(width: 14),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          width: 96,
+                          height: 68,
+                          color: innerCardBg,
+                          child: hasCustomClassImage
+                              ? Image.memory(
+                            base64Decode(classImageBase64),
+                            fit: BoxFit.cover,
+                          )
+                              : _pictoClase != null
+                              ? Image.network(
+                            _pictoClase!.imageUrl,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Icon(
+                              Icons.school_outlined,
+                              size: 42,
+                              color: textCol,
+                            ),
+                          )
+                              : Icon(
+                            Icons.school_outlined,
+                            size: 42,
+                            color: textCol,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          className,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w400,
+                            color: textCol,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
 
-        const SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-        // 2. CONTENEDOR GRIS CON CUADRÍCULA 3x2 DE ALUMNOS + PAGINACIÓN
-        Container(
-        padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
-        decoration: BoxDecoration(
-        color: outerCardBg,
-        borderRadius: BorderRadius.circular(26),
-        ),
-        child: Column(
-        children: [
-        GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: _itemsPerPage,
-        gridDelegate:
-        const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 14,
-        childAspectRatio: 0.78,
-        ),
-        itemBuilder: (context, index) {
-        // Huecos vacíos hasta completar los 6 espacios de la cuadrícula
-        if (index >= visibleStudents.length) {
-        return Container(
-        decoration: BoxDecoration(
-        color: innerCardBg,
-        borderRadius: BorderRadius.circular(24),
-        ),
-        );
-        }
+                  // 2. CONTENEDOR GRIS CON CUADRÍCULA 3x2 DE ALUMNOS + PAGINACIÓN
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
+                    decoration: BoxDecoration(
+                      color: outerCardBg,
+                      borderRadius: BorderRadius.circular(26),
+                    ),
+                    child: Column(
+                      children: [
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: _itemsPerPage,
+                          gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 14,
+                            childAspectRatio: 0.78,
+                          ),
+                          itemBuilder: (context, index) {
+                            // Huecos vacíos hasta completar los 6 espacios de la cuadrícula
+                            if (index >= visibleStudents.length) {
+                              return Container(
+                                decoration: BoxDecoration(
+                                  color: innerCardBg,
+                                  borderRadius: BorderRadius.circular(24),
+                                ),
+                              );
+                            }
 
-        final student = visibleStudents[index];
-        final String fullName =
-        student['name']?.toString() ?? 'Alumno';
-        final String firstName = fullName.split(' ').first;
-        final String? studentImg =
-        student['imageBinary']?.toString();
-        final bool hasStudentImg =
-        studentImg != null && studentImg.trim().isNotEmpty;
-        final int hairColorHex =
-        (student['avatarColor'] as num?)?.toInt() ??
-        0xFF5D4037;
+                            final student = visibleStudents[index];
+                            final String fullName =
+                                student['name']?.toString() ?? 'Alumno';
+                            final String firstName = fullName.split(' ').first;
+                            final String? studentImg =
+                            student['imageBinary']?.toString();
+                            final bool hasStudentImg = studentImg != null &&
+                                studentImg.trim().isNotEmpty;
+                            final int hairColorHex =
+                                (student['avatarColor'] as num?)?.toInt() ??
+                                    0xFF5D4037;
 
-        return Container(
-        padding: const EdgeInsets.symmetric(
-        horizontal: 6,
-        vertical: 8,
-        ),
-        decoration: BoxDecoration(
-        color: innerCardBg,
-        borderRadius: BorderRadius.circular(24),
-        ),
-        child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-        // Nombre del alumno
-        Text(
-        firstName,
-        textAlign: TextAlign.center,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w400,
-        color: textCol,
-        ),
-        ),
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: innerCardBg,
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              child: Column(
+                                mainAxisAlignment:
+                                MainAxisAlignment.spaceBetween,
+                                children: [
+                                  // Nombre del alumno
+                                  Text(
+                                    firstName,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w400,
+                                      color: textCol,
+                                    ),
+                                  ),
 
-        // Avatar circular (foto real o avatar ilustrado)
-        Flexible(
-        child: Padding(
-        padding: const EdgeInsets.symmetric(
-        vertical: 2.0),
-        child: hasStudentImg
-        ? CircleAvatar(
-        radius: 22,
-        backgroundImage: MemoryImage(
-        base64Decode(studentImg),
-        ),
-        )
-            : _buildIllustratedAvatar(
-        Color(hairColorHex),
-        ),
-        ),
-        ),
+                                  // Avatar circular (foto real o avatar ilustrado)
+                                  Flexible(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 2.0),
+                                      child: hasStudentImg
+                                          ? CircleAvatar(
+                                        radius: 22,
+                                        backgroundImage: MemoryImage(
+                                          base64Decode(studentImg),
+                                        ),
+                                      )
+                                          : _buildIllustratedAvatar(
+                                        Color(hairColorHex),
+                                      ),
+                                    ),
+                                  ),
 
-        // Píldora "Ver perfil"
-        InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () {
-        if (widget.onViewStudentProfileTap !=
-        null) {
-        widget.onViewStudentProfileTap!(
-        Map<String, dynamic>.from(student),
-        );
-        }
-        },
-        child: Container(
-        width: double.infinity,
-        constraints: BoxConstraints(
-        minHeight: 28 * btnScale,
-        ),
-        padding: const EdgeInsets.symmetric(
-        horizontal: 6,
-        vertical: 4,
-        ),
-        decoration: BoxDecoration(
-        color: softPill,
-        borderRadius: BorderRadius.circular(16),
-        ),
-        alignment: Alignment.center,
-        child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-        'Ver perfil',
-        style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w400,
-        color: _accessibilityInfo.isDarkMode
-        ? Colors.black87
-            : Colors.white,
-        ),
-        ),
-        ),
-        ),
-        ),
-        ],
-        ),
-        );
-        },
-        ),
+                                  // Píldora "Ver perfil"
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(16),
+                                    onTap: () {
+                                      if (widget.onViewStudentProfileTap !=
+                                          null) {
+                                        widget.onViewStudentProfileTap!(
+                                          Map<String, dynamic>.from(student),
+                                        );
+                                      }
+                                    },
+                                    child: Container(
+                                      width: double.infinity,
+                                      constraints: BoxConstraints(
+                                        minHeight: 28 * btnScale,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: softPill,
+                                        borderRadius:
+                                        BorderRadius.circular(16),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          'Ver perfil',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w400,
+                                            color:
+                                            _accessibilityInfo.isDarkMode
+                                                ? Colors.black87
+                                                : Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
 
-        const SizedBox(height: 16),
+                        const SizedBox(height: 16),
 
-        // Barra de paginación: [ (<<)   1 de 1   (>>) ]
-        Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14.0),
-        child: Container(
-        constraints: BoxConstraints(minHeight: 34 * btnScale),
-        padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 4,
-        ),
-        decoration: BoxDecoration(
-        color: softPill,
-        borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-        InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: safePage > 0
-        ? () {
-        setState(() {
-        _currentPage = safePage - 1;
-        });
-        }
-            : null,
-        child: Container(
-        width: 44,
-        height: 24,
-        decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        ),
-        alignment: Alignment.center,
-        child: Icon(
-        Icons.keyboard_double_arrow_left,
-        size: 20,
-        color: safePage > 0
-        ? Colors.black87
-            : Colors.black38,
-        ),
-        ),
-        ),
-        Flexible(
-        child: Padding(
-        padding: const EdgeInsets.symmetric(
-        horizontal: 8.0),
-        child: Text(
-        '${safePage + 1} de $totalPages',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w400,
-        color: Colors.black,
-        ),
-        ),
-        ),
-        ),
-        InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: safePage < totalPages - 1
-        ? () {
-        setState(() {
-        _currentPage = safePage + 1;
-        });
-        }
-            : null,
-        child: Container(
-        width: 44,
-        height: 24,
-        decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        ),
-        alignment: Alignment.center,
-        child: Icon(
-        Icons.keyboard_double_arrow_right,
-        size: 20,
-        color: safePage < totalPages - 1
-        ? Colors.black87
-            : Colors.black38,
-        ),
-        ),
-        ),
-        ],
-        ),
-        ),
-        ),
-        ],
-        ),
-        ),
+                        // Barra de paginación: [ (<<)   1 de 1   (>>) ]
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14.0),
+                          child: Container(
+                            constraints: BoxConstraints(minHeight: 34 * btnScale),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: softPill,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: safePage > 0
+                                      ? () {
+                                    setState(() {
+                                      _currentPage = safePage - 1;
+                                    });
+                                  }
+                                      : null,
+                                  child: Container(
+                                    width: 44,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Icon(
+                                      Icons.keyboard_double_arrow_left,
+                                      size: 20,
+                                      color: safePage > 0
+                                          ? Colors.black87
+                                          : Colors.black38,
+                                    ),
+                                  ),
+                                ),
+                                Flexible(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8.0),
+                                    child: Text(
+                                      '${safePage + 1} de $totalPages',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w400,
+                                        color: Colors.black,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: safePage < totalPages - 1
+                                      ? () {
+                                    setState(() {
+                                      _currentPage = safePage + 1;
+                                    });
+                                  }
+                                      : null,
+                                  child: Container(
+                                    width: 44,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Icon(
+                                      Icons.keyboard_double_arrow_right,
+                                      size: 20,
+                                      color: safePage < totalPages - 1
+                                          ? Colors.black87
+                                          : Colors.black38,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
 
-        const SizedBox(height: 22),
+                  const SizedBox(height: 22),
 
-        // 3. BOTÓN "Añadir una tarea para esta clase"
-        _buildCheckActionPill(
-        label: 'Añadir una tarea para esta clase',
-        backgroundColor: outerCardBg,
-        textColor: textCol,
-        minHeight: 54 * btnScale,
-        onTap: widget.onAddTaskForClassTap,
-        ),
+                  // 3. BOTÓN "Añadir una tarea para esta clase" -> alta_tarea.dart
+                  _buildCheckActionPill(
+                    label: 'Añadir una tarea para esta clase',
+                    backgroundColor: outerCardBg,
+                    textColor: textCol,
+                    minHeight: 54 * btnScale,
+                    onTap: _openAddTaskForClass,
+                  ),
 
-        const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-        // 4. BOTÓN "Pasar lista"
-        _buildCheckActionPill(
-        label: 'Pasar lista',
-        backgroundColor: outerCardBg,
-        textColor: textCol,
-        minHeight: 54 * btnScale,
-        onTap: widget.onTakeAttendanceTap,
-        ),
+                  // 4. BOTÓN "Pasar lista"
+                  _buildCheckActionPill(
+                    label: 'Pasar lista',
+                    backgroundColor: outerCardBg,
+                    textColor: textCol,
+                    minHeight: 54 * btnScale,
+                    onTap: widget.onTakeAttendanceTap,
+                  ),
 
-        const SizedBox(height: 12),
-        ],
-        ),
-        ),
-        ),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+          ),
 
-        // 5. PIE DE PÁGINA COPYRIGHT
-        bottomNavigationBar: Container(
-        color: _accessibilityInfo.cardColor,
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        child: Row(
-        children: [
-        Icon(Icons.copyright, size: 14, color: textCol),
-        const SizedBox(width: 8),
-        Expanded(
-        child: Text(
-        'Copyright Seluvis, 2026',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: textCol, fontSize: 11),
-        ),
-        ),
-        ],
-        ),
-        ),
+          // 5. PIE DE PÁGINA COPYRIGHT
+          bottomNavigationBar: Container(
+            color: _accessibilityInfo.cardColor,
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            child: Row(
+              children: [
+                Icon(Icons.copyright, size: 14, color: textCol),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Copyright Seluvis, 2026',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: textCol, fontSize: 11),
+                  ),
+                ),
+              ],
+            ),
+          ),
         );
       },
     );
