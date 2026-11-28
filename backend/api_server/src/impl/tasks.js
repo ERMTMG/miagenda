@@ -45,7 +45,6 @@ function hhmmssToMinutes(hhmmss) {
  */
 export async function getStudentTasksList(studentId, until) {
     const QUERY = `
-    WITH tasks AS (
         SELECT
             t.task_id,
             t.title,

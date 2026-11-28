@@ -54,7 +54,7 @@ export default async function studentTaskRoutes(fastify) {
         schema: {
             body: {
                 type: 'object',
-                required: ['name', 'thumbnail', 'beginTime', 'duration'],
+                required: ['name', 'thumbnail', 'beginDateTime', 'duration'],
                 additionalProperties: false,
                 properties: {
                     name: {
@@ -67,7 +67,7 @@ export default async function studentTaskRoutes(fastify) {
                         nullable: true,
                         contentEncoding: 'base64',
                     },
-                    beginTime: {
+                    beginDateTime: {
                         type: 'string',
                         format: 'date-time',
                     },
@@ -84,14 +84,14 @@ export default async function studentTaskRoutes(fastify) {
          * @type {{
          *  name: string,
          *  thumbnail: string | null,
-         *  beginTime: string,
+         *  beginDateTime: string,
          *  duration: string
          * }}  */ 
         const body = request.body
         /** @type {TaskCreationData} */ const taskCreationData = {
             title: body.name,
             thumbnail: (body.thumbnail === null) ? null : Buffer.from(body.thumbnail, 'base64'),
-            beginTime: new Date(body.beginTime),
+            beginTime: new Date(body.beginDateTime),
             duration: body.duration
         }
         if(isNaN(taskCreationData.beginTime.getTime())) {
@@ -105,6 +105,9 @@ export default async function studentTaskRoutes(fastify) {
             return reply.code(400).send({
                 error: 'Task must not intersect others'
             });
+        }
+        return {
+            taskId: result
         }
     })
 
