@@ -34,8 +34,6 @@ class ProfilePage extends StatelessWidget {
     final String firstName = fullName.split(' ').first;
     final String roleKey = userData['role']?.toString() ?? 'student';
     final String roleLabel = _nombresRoles[roleKey] ?? roleKey;
-    final String username = userData['username']?.toString() ??
-        fullName.toLowerCase().replaceAll(' ', '');
     final String dietaryRestrictions =
         userData['dietaryRestrictions']?.toString() ??
             'Alimentación basada en plantas';
@@ -60,7 +58,7 @@ class ProfilePage extends StatelessWidget {
                 child: StandardBackButton(),
               ),
 
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
 
               // 2. AVATAR + NOMBRE Y PÍLDORA DE ROL ("Alumno")
               Row(
@@ -123,48 +121,11 @@ class ProfilePage extends StatelessWidget {
                 ],
               ),
 
-              const SizedBox(height: 22),
+              const SizedBox(height: 28),
 
-              // 3. BLOQUE "Datos de la cuenta"
-              _buildNestedSectionCard(
-                title: 'Datos de la cuenta',
-                child: Column(
-                  children: [
-                    _buildAccountWhitePill(
-                      leading: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.black87, width: 1.5),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Icon(
-                          Icons.person_outline,
-                          size: 30,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      text: username,
-                    ),
-                    const SizedBox(height: 12),
-                    _buildAccountWhitePill(
-                      leading: const Icon(
-                        Icons.lock_outline,
-                        size: 34,
-                        color: Colors.amber,
-                      ),
-                      text: '**********',
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 18),
-
-              // 4. BOTÓN "Ir a personalización" -> CONECTADO A AccessibilityMenuPage
-              InkWell(
-                borderRadius: BorderRadius.circular(28),
-                onTap: onPersonalizationTap ??
+              // 3. BOTÓN PRESIONABLE "Ir a personalización" -> AccessibilityMenuPage
+              ElevatedButton(
+                onPressed: onPersonalizationTap ??
                         () {
                       Navigator.push(
                         context,
@@ -173,40 +134,53 @@ class ProfilePage extends StatelessWidget {
                         ),
                       );
                     },
-                child: Container(
-                  height: 54,
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  decoration: BoxDecoration(
-                    color: AppColors.softLilacPill,
-                    borderRadius: BorderRadius.circular(28),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.softLilacPill,
+                  foregroundColor: Colors.black,
+                  elevation: 3,
+                  shadowColor: Colors.black38,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 14,
                   ),
-                  child: const Row(
-                    children: [
-                      Icon(
-                        Icons.draw_outlined,
-                        size: 30,
-                        color: Colors.black87,
-                      ),
-                      Expanded(
-                        child: Text(
-                          'Ir a personalización',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w400,
-                            color: Colors.black,
-                          ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(28),
+                    side: BorderSide(
+                      color: AppColors.primaryLilac.withOpacity(0.55),
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(
+                      Icons.draw_outlined,
+                      size: 28,
+                      color: Colors.black87,
+                    ),
+                    Expanded(
+                      child: Text(
+                        'Ir a personalización',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.black,
                         ),
                       ),
-                      SizedBox(width: 30),
-                    ],
-                  ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 20,
+                      color: Colors.black87,
+                    ),
+                  ],
                 ),
               ),
 
-              const SizedBox(height: 18),
+              const SizedBox(height: 24),
 
-              // 5. BLOQUE "Restricciones dietéticas"
+              // 4. BLOQUE "Restricciones dietéticas"
               _buildNestedSectionCard(
                 title: 'Restricciones dietéticas',
                 child: Container(
@@ -230,9 +204,9 @@ class ProfilePage extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
 
-              // 6. BOTÓN "Ver horario y añadir tareas"
+              // 5. BOTÓN "Ver horario y añadir tareas"
               InkWell(
                 borderRadius: BorderRadius.circular(28),
                 onTap: onScheduleAndTasksTap,
@@ -256,9 +230,9 @@ class ProfilePage extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
 
-              // 7. BOTÓN INFERIOR "Cerrar Sesión"
+              // 6. BOTÓN INFERIOR "Cerrar Sesión"
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8.0),
                 child: LogoutButton(),
@@ -270,7 +244,7 @@ class ProfilePage extends StatelessWidget {
         ),
       ),
 
-      // 8. PIE DE PÁGINA COPYRIGHT
+      // 7. PIE DE PÁGINA COPYRIGHT
       bottomNavigationBar: Container(
         color: Colors.grey[300],
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -318,36 +292,6 @@ class ProfilePage extends StatelessWidget {
               borderRadius: BorderRadius.circular(26),
             ),
             child: child,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAccountWhitePill({
-    required Widget leading,
-    required String text,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Row(
-        children: [
-          leading,
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w400,
-                color: Colors.black87,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
           ),
         ],
       ),

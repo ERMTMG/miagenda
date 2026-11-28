@@ -17,6 +17,7 @@ class AccessibleLoginPage extends StatefulWidget {
 class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
   final ArasaacService _arasaacService = ArasaacService();
   final AuthService _authService = AuthService();
+  final TextEditingController _searchController = TextEditingController();
 
   // Pictogramas obtenidos desde tu API de ARASAAC
   ArasaacPictogram? _pictoEntrar;
@@ -24,19 +25,26 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
   ArasaacPictogram? _pictoElegir;
   ArasaacPictogram? _pictoUsuarios;
 
-  List<dynamic> _users = [];
+  List _users = [];
+  String _searchQuery = '';
   bool _isLoading = true;
   int? _selectedUserIndex;
 
-  // Paginación de servidor: 4 columnas x 5 filas = 20 estudiantes por página (empieza en 1)
+  // Paginación de servidor: 3 columnas x 3 filas = 9 estudiantes por página (empieza en 1)
   int _currentPage = 1;
   int _totalPages = 1;
-  static const int _itemsPerPage = 20;
+  static const int _itemsPerPage = 9;
 
   @override
   void initState() {
     super.initState();
     _initPageData();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _initPageData() async {
@@ -79,7 +87,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
     if (!mounted) return;
     setState(() {
       if (ok) {
-        _users = List<dynamic>.from(_authService.usuariosPublicos);
+        _users = List.from(_authService.usuariosPublicos);
         _currentPage = _authService.paginaActualPublica;
         _totalPages = _authService.totalPaginasPublicas;
       } else {
@@ -115,7 +123,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
         return null;
       }
     } else if (rawImage is Map && rawImage['data'] is List) {
-      bytes = Uint8List.fromList(List<int>.from(rawImage['data']));
+      bytes = Uint8List.fromList(List.from(rawImage['data']).cast<int>());
     }
 
     if (bytes == null || bytes.isEmpty) return null;
@@ -155,8 +163,18 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
         .trim();
   }
 
+  List get _filteredUsers {
+    if (_searchQuery.trim().isEmpty) return _users;
+    final query = _searchQuery.trim().toLowerCase();
+    return _users.where((u) {
+      final name = _resolveUserDisplayName(u).toLowerCase();
+      return name.contains(query);
+    }).toList();
+  }
+
   void _confirmSelection() {
-    if (_selectedUserIndex == null || _selectedUserIndex! >= _users.length) {
+    final visibleUsers = _filteredUsers;
+    if (_selectedUserIndex == null || _selectedUserIndex! >= visibleUsers.length) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Por favor, selecciona un alumno primero'),
@@ -167,7 +185,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
       return;
     }
 
-    final dynamic selectedUser = _users[_selectedUserIndex!];
+    final dynamic selectedUser = visibleUsers[_selectedUserIndex!];
 
     Navigator.push(
       context,
@@ -183,17 +201,18 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
   Widget build(BuildContext context) {
     final bool canGoPrev = _currentPage > 1 && !_isLoading;
     final bool canGoNext = _currentPage < _totalPages && !_isLoading;
+    final List visibleUsers = _filteredUsers;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: AppColors.primaryLilac,
-        foregroundColor: Colors.black,
+        foregroundColor: Colors.white,
         automaticallyImplyLeading: false,
         elevation: 0,
-        leadingWidth: 90,
+        leadingWidth: 78,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 12.0, top: 6.0, bottom: 6.0),
+          padding: const EdgeInsets.only(left: 10.0, top: 4.0, bottom: 4.0),
           child: Image.asset(
             'imgs/seluvis.png',
             fit: BoxFit.contain,
@@ -207,23 +226,27 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
             if (_pictoEntrar != null)
               Image.network(
                 _pictoEntrar!.imageUrl,
-                width: 34,
-                height: 34,
+                width: 38,
+                height: 38,
                 fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => const Icon(
-                    Icons.door_front_door_outlined,
-                    size: 30,
-                    color: Colors.black),
+                  Icons.door_front_door_outlined,
+                  size: 32,
+                  color: Colors.black,
+                ),
               )
             else
-              const Icon(Icons.door_front_door_outlined,
-                  size: 30, color: Colors.black),
-            const SizedBox(width: 4),
+              const Icon(
+                Icons.door_front_door_outlined,
+                size: 32,
+                color: Colors.black,
+              ),
+            const SizedBox(width: 2),
             if (_pictoLlave != null)
               Image.network(
                 _pictoLlave!.imageUrl,
-                width: 26,
-                height: 26,
+                width: 28,
+                height: 28,
                 fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) =>
                 const Icon(Icons.vpn_key, size: 24, color: Colors.amber),
@@ -231,12 +254,16 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
             else
               const Icon(Icons.vpn_key, size: 24, color: Colors.amber),
             const SizedBox(width: 10),
-            const Text(
-              'Iniciar sesión',
-              style: TextStyle(
-                color: Colors.black,
-                fontSize: 20,
-                fontWeight: FontWeight.w500,
+            const Flexible(
+              child: Text(
+                'Iniciar sesión',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
             ),
           ],
@@ -244,153 +271,171 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
         centerTitle: true,
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 12.0),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
 
-              // CABECERA CON FLECHAS << Y >> + PICTOGRAMAS DE SELECCIONAR USUARIO
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: canGoPrev
-                        ? () => _loadAccessibleUsers(page: _currentPage - 1)
-                        : null,
-                    child: Container(
-                      width: 50,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[400],
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Icon(
-                        Icons.keyboard_double_arrow_left,
-                        color: canGoPrev ? Colors.black87 : Colors.black38,
-                        size: 22,
-                      ),
-                    ),
-                  ),
-
-                  Column(
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (_pictoElegir != null)
-                            Image.network(
-                              _pictoElegir!.imageUrl,
-                              width: 50,
-                              height: 50,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.touch_app_outlined,
-                                  size: 42,
-                                  color: Colors.black87),
-                            )
-                          else
-                            const Icon(Icons.touch_app_outlined,
-                                size: 42, color: Colors.black87),
-                          const SizedBox(width: 10),
-                          if (_pictoUsuarios != null)
-                            Image.network(
-                              _pictoUsuarios!.imageUrl,
-                              width: 50,
-                              height: 50,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.groups_outlined,
-                                  size: 42,
-                                  color: Colors.black87),
-                            )
-                          else
-                            const Icon(Icons.groups_outlined,
-                                size: 42, color: Colors.black87),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _totalPages > 1
-                            ? 'Seleccionar usuario ($_currentPage/$_totalPages)'
-                            : 'Seleccionar usuario',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
+              // 1. CÁPSULA SUPERIOR CON PICTOGRAMAS + TEXTO "Seleccionar usuario"
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE7E2E0),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_pictoElegir != null)
+                      Image.network(
+                        _pictoElegir!.imageUrl,
+                        width: 54,
+                        height: 54,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.touch_app_outlined,
+                          size: 44,
                           color: Colors.black87,
                         ),
+                      )
+                    else
+                      const Icon(
+                        Icons.touch_app_outlined,
+                        size: 44,
+                        color: Colors.black87,
                       ),
-                    ],
-                  ),
+                    const SizedBox(width: 12),
+                    if (_pictoUsuarios != null)
+                      Image.network(
+                        _pictoUsuarios!.imageUrl,
+                        width: 54,
+                        height: 54,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.groups_outlined,
+                          size: 44,
+                          color: Colors.black87,
+                        ),
+                      )
+                    else
+                      const Icon(
+                        Icons.groups_outlined,
+                        size: 44,
+                        color: Colors.black87,
+                      ),
+                  ],
+                ),
+              ),
 
-                  InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: canGoNext
-                        ? () => _loadAccessibleUsers(page: _currentPage + 1)
-                        : null,
-                    child: Container(
-                      width: 50,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[400],
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Icon(
-                        Icons.keyboard_double_arrow_right,
-                        color: canGoNext ? Colors.black87 : Colors.black38,
-                        size: 22,
+              const SizedBox(height: 6),
+
+              const Text(
+                'Seleccionar usuario',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.black87,
+                ),
+              ),
+
+              const SizedBox(height: 14),
+
+              // 2. BARRA DE BÚSQUEDA LILA SUAVE CON LUPA
+              Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFCCB8C3),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.search,
+                      size: 26,
+                      color: Colors.black,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (value) {
+                          setState(() {
+                            _searchQuery = value;
+                            _selectedUserIndex = null;
+                          });
+                        },
+                        style: const TextStyle(
+                          fontSize: 15,
+                          color: Colors.black87,
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          hintText: '',
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    if (_searchQuery.isNotEmpty)
+                      InkWell(
+                        onTap: () {
+                          _searchController.clear();
+                          setState(() {
+                            _searchQuery = '';
+                            _selectedUserIndex = null;
+                          });
+                        },
+                        child: const Icon(
+                          Icons.close,
+                          size: 18,
+                          color: Colors.black54,
+                        ),
+                      ),
+                  ],
+                ),
               ),
 
               const SizedBox(height: 16),
 
-              // CUADRÍCULA DE 4x5 (MÁXIMO 20 ESTUDIANTES POR PÁGINA)
-              Expanded(
-                child: _isLoading
-                    ? const Center(
+              // 3. CUADRÍCULA DE 3x3 CON CUADRADOS MÁS PEQUEÑOS
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 80.0),
+                  child: Center(
                     child: CircularProgressIndicator(
-                        color: AppColors.primaryLilac))
-                    : _users.isEmpty
-                    ? const Center(
-                  child: Text(
-                    'No hay alumnos dados de alta',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.black54,
+                      color: AppColors.primaryLilac,
                     ),
                   ),
                 )
-                    : Center(
+              else
+                Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 310),
+                    constraints: const BoxConstraints(maxWidth: 245),
                     child: GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: _itemsPerPage,
                       gridDelegate:
                       const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 4,
-                        crossAxisSpacing: 16,
+                        crossAxisCount: 3,
+                        crossAxisSpacing: 14,
                         mainAxisSpacing: 14,
-                        childAspectRatio: 1.15,
+                        childAspectRatio: 1.0,
                       ),
                       itemBuilder: (context, index) {
-                        final bool hasUserData = index < _users.length;
+                        final bool hasUserData = index < visibleUsers.length;
                         final bool isSelected =
                             hasUserData && _selectedUserIndex == index;
 
                         final dynamic user =
-                        hasUserData ? _users[index] : null;
+                        hasUserData ? visibleUsers[index] : null;
                         final Uint8List? imageBytes =
                         hasUserData ? _decodeUserImage(user) : null;
-                        final String userName = hasUserData
-                            ? _resolveUserDisplayName(user)
-                            : '';
+                        final String userName =
+                        hasUserData ? _resolveUserDisplayName(user) : '';
 
                         return GestureDetector(
                           onTap: hasUserData
@@ -401,24 +446,23 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                           }
                               : null,
                           child: AnimatedContainer(
-                            duration:
-                            const Duration(milliseconds: 150),
+                            duration: const Duration(milliseconds: 150),
                             decoration: BoxDecoration(
-                              color: hasUserData
-                                  ? Colors.grey[400]
-                                  : Colors.grey[300],
+                              color: const Color(0xFFBCBCBC),
                               borderRadius: BorderRadius.circular(12),
                               border: isSelected
                                   ? Border.all(
-                                  color: Colors.green, width: 2.5)
+                                color: const Color(0xFF39C12C),
+                                width: 2.5,
+                              )
                                   : Border.all(
-                                  color: Colors.transparent,
-                                  width: 2.5),
+                                color: Colors.transparent,
+                                width: 2.5,
+                              ),
                             ),
                             child: hasUserData
                                 ? Padding(
-                              padding:
-                              const EdgeInsets.all(3.0),
+                              padding: const EdgeInsets.all(4.0),
                               child: Column(
                                 mainAxisAlignment:
                                 MainAxisAlignment.center,
@@ -427,8 +471,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                                     child: imageBytes != null
                                         ? ClipRRect(
                                       borderRadius:
-                                      BorderRadius
-                                          .circular(8),
+                                      BorderRadius.circular(8),
                                       child: Image.memory(
                                         imageBytes,
                                         fit: BoxFit.cover,
@@ -436,24 +479,21 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                                     )
                                         : const Icon(
                                       Icons.person,
-                                      size: 24,
-                                      color:
-                                      Colors.black87,
+                                      size: 26,
+                                      color: Colors.black87,
                                     ),
                                   ),
                                   if (userName.isNotEmpty) ...[
-                                    const SizedBox(height: 1),
+                                    const SizedBox(height: 2),
                                     Text(
                                       userName,
                                       style: const TextStyle(
-                                        fontSize: 9,
-                                        fontWeight:
-                                        FontWeight.w600,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w500,
                                         color: Colors.black87,
                                       ),
                                       maxLines: 1,
-                                      overflow:
-                                      TextOverflow.ellipsis,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ],
                                 ],
@@ -466,14 +506,81 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                     ),
                   ),
                 ),
+
+              const SizedBox(height: 20),
+
+              // 4. BARRA DE PAGINACIÓN: [ (<<)   1 de 2   (>>) ]
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14.0),
+                child: Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCCB8C3),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: canGoPrev
+                            ? () => _loadAccessibleUsers(page: _currentPage - 1)
+                            : null,
+                        child: Container(
+                          width: 44,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.keyboard_double_arrow_left,
+                            size: 20,
+                            color: canGoPrev ? Colors.black87 : Colors.black38,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '$_currentPage de $_totalPages',
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.black,
+                        ),
+                      ),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: canGoNext
+                            ? () => _loadAccessibleUsers(page: _currentPage + 1)
+                            : null,
+                        child: Container(
+                          width: 44,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.keyboard_double_arrow_right,
+                            size: 20,
+                            color: canGoNext ? Colors.black87 : Colors.black38,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: 18),
 
-              // FILA INFERIOR: Botón "Ir a login normal" + Flecha grande confirmar
+              // 5. FILA INFERIOR: Botón "Inicio de sesión por texto" + Flecha grande confirmar
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   ElevatedButton(
                     onPressed: () {
@@ -488,16 +595,21 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                       backgroundColor: AppColors.primaryLilac,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 18, vertical: 10),
+                        horizontal: 18,
+                        vertical: 8,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(25),
                       ),
                       elevation: 0,
                     ),
                     child: const Text(
-                      'Ir a login normal',
-                      style:
-                      TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
+                      'Inicio de sesión\npor texto',
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.15,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
                   ),
 
@@ -505,17 +617,17 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                     customBorder: const CircleBorder(),
                     onTap: _confirmSelection,
                     child: Container(
-                      width: 74,
-                      height: 74,
+                      width: 66,
+                      height: 66,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: Colors.transparent,
-                        border: Border.all(color: Colors.black, width: 4.0),
+                        border: Border.all(color: Colors.black, width: 3.5),
                       ),
                       child: const Center(
                         child: Icon(
                           Icons.arrow_forward_rounded,
-                          size: 48,
+                          size: 44,
                           color: Colors.black,
                         ),
                       ),
@@ -525,6 +637,26 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
               ),
             ],
           ),
+        ),
+      ),
+
+      // 6. PIE DE PÁGINA COPYRIGHT
+      bottomNavigationBar: Container(
+        color: const Color(0xFFD9D9D9),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+        child: const Row(
+          children: [
+            Icon(Icons.copyright, size: 14, color: Colors.black87),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Copyright Seluvis, 2026',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Colors.black87, fontSize: 11),
+              ),
+            ),
+          ],
         ),
       ),
     );

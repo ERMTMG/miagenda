@@ -48,9 +48,11 @@ class MyApp extends StatelessWidget {
           // Aplica el escalado global de texto en todas las pantallas
           builder: (context, child) {
             final mediaQuery = MediaQuery.of(context);
+            // Limitamos el escalado efectivo entre 0.85 y 1.25 para evitar overflows en filas
+            final double safeScale = accessibilityInfo.fontScale.clamp(0.85, 1.25);
             return MediaQuery(
               data: mediaQuery.copyWith(
-                textScaler: TextScaler.linear(accessibilityInfo.fontScale),
+                textScaler: TextScaler.linear(safeScale),
               ),
               child: child ?? const SizedBox.shrink(),
             );
