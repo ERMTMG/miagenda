@@ -1,8 +1,5 @@
-import { error } from "node:console";
-import { createNewStudentTask, getStudentTasks, getTaskType, getTaskUserInfo, toggleTaskCompletion } from "../../impl/tasks.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
-import { toggleTaskStepCompletion } from "../../impl/task_steps.js";
 
 /** 
  * @typedef {{
@@ -41,11 +38,9 @@ export default async function studentTaskRoutes(fastify) {
         defaultLimit.setDate(defaultLimit.getDate() + 7); // Fecha por defecto: hoy más siete días
         const untilTime = untilTimeStr ? new Date(untilTimeStr) : defaultLimit;
 
-        const tasks = await getStudentTasks(studentId, untilTime);
-        return {
-            total: tasks.length,
-            tasks
-        };
+        return reply.code(405).send({
+            error: 'Not implemented'
+        });
     });
 
     fastify.post('/tasks', { // POST /api/student/tasks, crea una tarea nueva para sí
@@ -82,8 +77,6 @@ export default async function studentTaskRoutes(fastify) {
          * @type {{
          *  name: string,
          *  thumbnail: string | null,
-         *  descriptionMode: 'txt' | 'pictogram' | 'audio',
-         *  description: string | null,
          *  beginTime: string,
          *  duration: string
          * }}  */ 
@@ -94,17 +87,10 @@ export default async function studentTaskRoutes(fastify) {
             beginTime: new Date(body.beginTime),
             duration: body.duration
         }
-        const taskId = await createNewStudentTask(studentId, studentId, taskCreationData, 'offschool');
-        if(taskId === 'schooltime') {
-            return reply.code(400).send({
-                error: 'Task must be outside school time'
-            });
-        } else if(taskId === 'intersect') {
-            return reply.code(400).send({
-                error: 'Task must not intersect others'
-            });
-        }
-        return { taskId };
+
+        return reply.code(405).send({
+            error: 'Not implemented'
+        });
     })
 
     fastify.post('/tasks/:taskId/completed', { // POST /api/student/tasks/{taskId}/completed, marca una tarea como completada
@@ -124,65 +110,65 @@ export default async function studentTaskRoutes(fastify) {
     }, async (request, reply) => {
         /** @type {number} */ const studentId = request.userId;
         /** @type {number} */ const taskId = request.params.taskId;
-        const taskUserCheck = await getTaskUserInfo(taskId);
-        if(taskUserCheck === null || taskUserCheck.studentId !== studentId) {
-            return reply.code(400).send({
-                error: 'Task does not exist or not assigned'
-            });
-        }
-        const taskTypeCheck = await getTaskType(taskId);
-        if(taskTypeCheck !== 'oneshot') {
-            return reply.code(400).send({
-                error: 'Invalid task type'
-            });
-        }
-        const result = await toggleTaskCompletion(taskId);
-        return { completed: result };
-    })
-    
-    fastify.post('/:taskId/steps/:stepName/complete', {
+        return reply.code(405).send({
+            error: 'Not implemented'
+        });
+    });
+
+    fastify.put('/tasks/:taskId', {
         schema: {
             params: {
                 type: 'object',
-                required: ['taskId', 'stepName'],
+                required: ['taskId'],
                 additionalProperties: false,
                 properties: {
                     taskId: {
                         type: 'integer',
                         minimum: 1
-                    },
-                    stepName: {
+                    }
+                }
+            },
+            body: {
+                type: 'object',
+                required: [],
+                additionalProperties: false,
+                properties: {
+                    name: {
                         type: 'string',
-                        minLength: 4,
-                        maxLength: 64,
+                        minLength: 1,
+                        maxLength: 255,
+                    },
+                    thumbnail: {
+                        type: 'string',
+                        nullable: true,
+                        contentEncoding: 'base64',
+                    },
+                }
+            }
+        }
+    }, async (request, reply) => {
+        return reply.code(405).send({
+            error: 'Not implemented'
+        });
+    });
+
+    fastify.delete('/tasks/:taskId', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
                     }
                 }
             },
         }
     }, async (request, reply) => {
-        /** @type {number} */ const studentId = request.userId;
-        /** @type {{ taskId: number, stepName: string }} */ 
-        const { taskId, stepName } = request.params;
-        if(Number.isNaN(taskId)) {
-            return reply.code(400).send({
-                error: 'Invalid task ID'
-            });
-        }
-        const taskUserCheck = await getTaskUserInfo(taskId);
-        if(taskUserCheck === null || taskUserCheck.studentId !== studentId) {
-            return reply.code(400).send({
-                error: 'Task does not exist or not assigned'
-            });
-        }
-
-        const taskType = await getTaskType(taskId);
-        if(taskType !== 'oneshot') {
-            return reply.code(400).send({
-                error: 'Task not oneshot'
-            });
-        }
-        
-        const result = await toggleTaskStepCompletion(taskId, stepName);
-        return { completed: result }
+        return reply.code(405).send({
+            error: 'Not implemented'
+        });
     });
 }

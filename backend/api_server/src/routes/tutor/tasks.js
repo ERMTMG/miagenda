@@ -44,97 +44,10 @@ export default async function tutorTaskRoutes(fastify) {
         const defaultLimit = new Date();
         defaultLimit.setDate(defaultLimit.getDate() + 7); // Fecha por defecto: hoy más siete días
         const untilTime = untilTimeStr ? new Date(untilTimeStr) : defaultLimit;
-        const [managementCheck, _] = await checkTutorManagement(tutorId, studentId);
-        if(managementCheck !== true) {
-            return reply.code(400).send({
-                error: 'Student not managed'
-            });
-        }
 
-        const tasks = await getStudentTasks(studentId, untilTime);
-        return {
-            total: tasks.length,
-            tasks
-        };
+        return reply.code(405).send({
+            error: 'Not implemented'
+        });
     });
 
-    fastify.post('/managedStudents/:studentId/tasks', { // POST /api/tutor/managedStudents/{studentId}/tasks, publica una nueva tarea
-        schema: {
-            params: {
-                type: 'object',
-                required: ['studentId'],
-                additionalProperties: false,
-                properties: {
-                    studentId: {
-                        type: 'integer',
-                        minimum: 1,
-                    }
-                }
-            },
-            body: {
-                type: 'object',
-                required: ['name', 'thumbnail', 'beginTime', 'duration'],
-                additionalProperties: false,
-                properties: {
-                    name: {
-                        type: 'string',
-                        minLength: 1,
-                        maxLength: 255,
-                    },
-                    thumbnail: {
-                        type: 'string',
-                        nullable: true,
-                        contentEncoding: 'base64',
-                    },
-                    beginTime: {
-                        type: 'string',
-                        format: 'date-time',
-                    },
-                    duration: {
-                        type: 'string',
-                        pattern: "^([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$"
-                    }
-                }
-            }
-        }
-    }, async (request, reply) => {
-        /** @type {number} */ const tutorId = request.userId;
-        /** @type {{ studentId: number }} */ const { studentId } = request.params;
-        /** 
-         * @type {{
-         *  name: string,
-         *  thumbnail: string | null,
-         *  beginTime: string,
-         *  duration: string
-         * }}  */ 
-        const body = request.body;
-        /** @type {TaskCreationData} */ const taskCreationData = {
-            title: body.name,
-            thumbnail: (body.thumbnail === null) ? null : Buffer.from(body.thumbnail, 'base64'),
-            beginTime: new Date(body.beginTime),
-            duration: body.duration
-        };
-        const [managementCheck, tutorRole] = await checkTutorManagement(tutorId, studentId);
-        if(managementCheck !== true) {
-            return reply.code(400).send({
-                error: 'Student not managed'
-            });
-        }
-        const taskId = await createNewStudentTask(
-            studentId, 
-            tutorId, 
-            taskCreationData, 
-            (tutorRole === UserRole.PROFESSIONAL) ? 'onschool' : 'offschool'
-        );
-        if(taskId === 'schooltime') {
-            return reply.code(400).send({
-                error: (tutorRole === UserRole.PROFESSIONAL) ? 'Task must be within school time' : 'Task must be outside school time'
-            });
-        } else if(taskId === 'intersect') {
-            return reply.code(400).send({
-                error: 'Task must not intersect others'
-            });
-        }
-        return { taskId };
-    });
 }
