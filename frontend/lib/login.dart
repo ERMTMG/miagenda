@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/students/daily_student_schedule.dart';
+import 'package:frontend/tutor/view_tutored.dart';
 import 'accesible_login.dart';
 import 'admin/admin_menu.dart';
 import 'professional/proffesional_menu.dart';
@@ -66,7 +67,7 @@ class _LoginPageState extends State<LoginPage> {
         } else if (role == 'professional') {
           menu = const ProfessionalMenu();
         } else if (role == 'family-tutor') {
-          menu = const TutorMenu();
+          menu = const ViewTutoredPage();
         } else {
           menu = const AdminMenu();
         }

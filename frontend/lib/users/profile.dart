@@ -4,10 +4,11 @@ import '../components/app_colors.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
 import '../components/logout_button.dart';
+import '../task/alta_tarea.dart';
 import './accesibilty_menu.dart';
 
 class ProfilePage extends StatelessWidget {
-  final Map<String, dynamic> userData;
+  final Map userData;
   final VoidCallback? onPersonalizationTap;
   final VoidCallback? onScheduleAndTasksTap;
 
@@ -18,7 +19,7 @@ class ProfilePage extends StatelessWidget {
     this.onScheduleAndTasksTap,
   });
 
-  static const Map<String, String> _nombresRoles = {
+  static const Map _nombresRoles = {
     'student': 'Alumno',
     'professional': 'Profesional',
     'family-tutor': 'Tutor Familiar',
@@ -33,7 +34,8 @@ class ProfilePage extends StatelessWidget {
         : 'Daniel';
     final String firstName = fullName.split(' ').first;
     final String roleKey = userData['role']?.toString() ?? 'student';
-    final String roleLabel = _nombresRoles[roleKey] ?? roleKey;
+    final String roleLabel =
+    (_nombresRoles[roleKey] ?? roleKey).toString();
     final String dietaryRestrictions =
         userData['dietaryRestrictions']?.toString() ??
             'Alimentación basada en plantas';
@@ -206,10 +208,20 @@ class ProfilePage extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              // 5. BOTÓN "Ver horario y añadir tareas"
+              // 5. BOTÓN "Añadir tarea" -> alta_tarea.dart
               InkWell(
                 borderRadius: BorderRadius.circular(28),
-                onTap: onScheduleAndTasksTap,
+                onTap: onScheduleAndTasksTap ??
+                        () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => AddTaskPage(
+                            userRole: roleKey,
+                          ),
+                        ),
+                      );
+                    },
                 child: Container(
                   height: 56,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -219,7 +231,7 @@ class ProfilePage extends StatelessWidget {
                   ),
                   alignment: Alignment.center,
                   child: const Text(
-                    'Ver horario y añadir tareas',
+                    'Añadir tarea',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 18,
