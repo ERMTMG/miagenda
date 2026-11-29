@@ -1,5 +1,7 @@
 import { getDbPool } from "../db_pool.js";
-import { TaskCreationData } from "../routes/student/tasks.js";
+import { TaskCreationData, TaskChanges } from "../routes/student/tasks.js";
+import { checkTutorManagement } from "./tutor_management.js";
+import { getUserRole } from "./user_management.js";
 
 /**
  * @typedef {{
@@ -161,4 +163,129 @@ export async function createNewStudentTask(studentId, taskData) {
         [studentId, taskData.title, taskData.thumbnail, taskData.beginTime, taskData.duration]
     );
     return result.insertId; 
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ * @returns {Promise<number?>}
+ */
+async function getTaskStudent(taskId) {
+    const QUERY = `SELECT t.student_id FROM ma_student_tasks t WHERE t.task_id = ?;`;
+    const [rows, _] = await getDbPool().query(QUERY, [taskId]);
+    if(rows.length !== 1) {
+        return null;
+    }
+    return rows[0].student_id;
+}
+
+/**
+ * 
+ * @param {number} userId 
+ * @param {number} taskId 
+ */
+export async function canUserSeeTask(userId, taskId) {
+    const userRole = await getUserRole(userId);
+    const taskStudentId = await getTaskStudent(taskId);
+    if(taskStudentId === null || userRole === null || userRole === 'administrator') {
+        return false;
+    } else if(userRole === 'student') {
+        return (taskStudentId === userId);
+    } else {
+        const [userManagesStudent, _] = await checkTutorManagement(userId, taskStudentId);
+        return (userManagesStudent === true);
+    }
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ * @returns {Promise<{
+ *  title: string,
+ *  thumbnail: string?,
+ *  beginDateTime: string,
+ *  duration: string,
+ *  completed: boolean,
+ *  originId?: number
+ * }?>}
+ */
+export async function getTaskDetails(taskId) {
+    const QUERY = `SELECT
+        t.title,
+        t.thumbnail,
+        t.begin_date_time,
+        t.duration,
+        t.completed,
+        t.origin_vt_id
+    FROM ma_student_tasks t
+    WHERE t.task_id = ?;`;
+    const [rows, _] = await getDbPool().query(QUERY, [taskId]);
+    if(rows.length !== 1) {
+        return null;
+    }
+    /** 
+     * @type {{ title: string, thumbnail: Buffer?, begin_date_time: Date, 
+     *  duration: string, completed: boolean, origin_vt_id: number? }} 
+    */
+    const taskDetails = rows[0];
+    const output = {
+        title: taskDetails.title,
+        thumbnail: (taskDetails.thumbnail === null ? null : taskDetails.thumbnail.toString('base64')),
+        beginDateTime: taskDetails.begin_date_time.toISOString(),
+        duration: taskDetails.duration,
+        completed: taskDetails.completed,
+    }
+    if(taskDetails.origin_vt_id !== null) {
+        output.originId = taskDetails.origin_vt_id
+    }
+    return output;
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ * @param {TaskChanges} changes 
+ */
+export async function setTaskData(taskId, changes) {
+    const updateData = {
+        title: changes.name,
+        thumbnail: changes.thumbnail,
+    };
+    const updatedFields = Object.keys(updateData).filter((k) => updateData[k] !== undefined);
+    const updateValues = updatedFields.map((k) => updateData[k]);
+    if(updatedFields.length > 0) {
+        const queryUpdatePart = updatedFields.map((k) => `\`${k}\` = ?`).join(', ');
+        const QUERY = `UPDATE ma_student_tasks SET ${queryUpdatePart} WHERE task_id = ?;`;
+
+        const [result, _] = await getDbPool().execute(QUERY, [...updateValues, taskId]);
+        return (result.affectedRows > 0);
+    }
+    return false;
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ */
+export async function removeTask(taskId) {
+    const QUERY = `DELETE FROM ma_student_tasks WHERE task_id = ?;`;
+    const [result, _] = await getDbPool().execute(QUERY, [taskId]);
+    return (result.affectedRows > 0);
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ */
+export async function toggleTaskCompletion(taskId) {
+    // Truquito, usar `LAST_INSERT_ID` guarda el nuevo valor en el campo `insertId` del resultado sin tener que hacer otro SELECT
+    const QUERY = `UPDATE ma_student_tasks 
+        SET completed = LAST_INSERT_ID(NOT completed) 
+        WHERE task_id = ?;`;
+    const [result, _] = await getDbPool().execute(QUERY, [taskId]);
+    if(result.affectedRows === 0) {
+        return null;
+    } else {
+        return Boolean(result.insertId);
+    }
 }

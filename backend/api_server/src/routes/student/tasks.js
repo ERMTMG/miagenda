@@ -1,4 +1,4 @@
-import { createNewStudentTask, getStudentTasksList } from "../../impl/tasks.js";
+import { canUserSeeTask, createNewStudentTask, getStudentTasksList, removeTask, setTaskData, toggleTaskCompletion } from "../../impl/tasks.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -11,6 +11,14 @@ import * as fastify from 'fastify';
  * }} TaskCreationData
 */
 export let TaskCreationData = {};
+
+/**
+ * @typedef {{
+ *  name?: string,
+ *  thumbnail?: Buffer?,
+ * }} TaskChanges
+ */
+export let TaskChanges = {};
 
 /**
  * Define las rutas de la API para la gestión de tareas por parte de alumnos. PREFIJO: /api/student
@@ -128,9 +136,18 @@ export default async function studentTaskRoutes(fastify) {
     }, async (request, reply) => {
         /** @type {number} */ const studentId = request.userId;
         /** @type {number} */ const taskId = request.params.taskId;
-        return reply.code(405).send({
-            error: 'Not implemented'
-        });
+        if(!(await canUserSeeTask(studentId, taskId))) { // Sabemos que es estudiante -> es autor
+            return reply.code(400).send({
+                error: 'User can not access task'
+            });
+        }
+        const result = await toggleTaskCompletion(taskId);
+        if(result === null) {
+            return reply.code(500).send({
+                error: 'Unreachable condition reached'
+            });
+        }
+        return { completed: result };
     });
 
     fastify.put('/tasks/:taskId', {
@@ -165,9 +182,21 @@ export default async function studentTaskRoutes(fastify) {
             }
         }
     }, async (request, reply) => {
-        return reply.code(405).send({
-            error: 'Not implemented'
-        });
+        /** @type {number} */ const studentId = request.userId;
+        /** @type {number} */ const taskId = request.params.taskId;
+        if(!(await canUserSeeTask(studentId, taskId))) { // Sabemos que es estudiante -> es autor
+            return reply.code(400).send({
+                error: 'User can not access task'
+            });
+        }
+        /** @type {{ name?: string, thumbnail?: string? }} */
+        const { name, thumbnail: thumbnailRaw } = request.body;
+        const taskChanges = {
+            name,
+            thumbnail: (typeof thumbnailRaw !== 'string') ? thumbnailRaw : Buffer.from(thumbnailRaw, 'base64')
+        };
+        const result = await setTaskData(taskId, taskChanges);
+        return { modified: result };
     });
 
     fastify.delete('/tasks/:taskId', {
@@ -185,8 +214,14 @@ export default async function studentTaskRoutes(fastify) {
             },
         }
     }, async (request, reply) => {
-        return reply.code(405).send({
-            error: 'Not implemented'
-        });
+        /** @type {number} */ const studentId = request.userId;
+        /** @type {number} */ const taskId = request.params.taskId;
+        if(!(await canUserSeeTask(studentId, taskId))) { // Sabemos que es estudiante -> es autor
+            return reply.code(400).send({
+                error: 'User can not access task'
+            });
+        }
+        const result = await removeTask(taskId);
+        return { removed: result };
     });
 }
