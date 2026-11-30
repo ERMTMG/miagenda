@@ -1,0 +1,787 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import '../api/arasaac_service.dart';
+import '../api/student_task_manager.dart';
+import '../task/task_view.dart';
+import '../components/app_colors.dart';
+import '../components/custom_app_bar.dart';
+import '../components/back_buttons.dart';
+import '../components/pill_pagination.dart';
+import '../components/arasaac_pictogram_box.dart';
+import 'view_schedule_weekly.dart'; // Ajusta a 'schedule_view_weekly.dart' si lo guardaste con ese nombre
+
+class DailyReadOnlyTaskItem {
+  final int? id;
+  final String title;
+  final String keyword;
+  final DateTime? beginDateTime;
+  final DateTime? endDateTime;
+  final String? timeRange;
+  final String? startDateTimeLabel;
+  final String? durationLabel;
+  final int completedSteps;
+  final int totalSteps;
+  ArasaacPictogram? pictogram;
+  final String? directImageUrl;
+  final Uint8List? thumbnailBytes;
+  final List? customSteps;
+  final List? alternativePlans;
+  final bool isCompletedInApi;
+
+  DailyReadOnlyTaskItem({
+    this.id,
+    required this.title,
+    required this.keyword,
+    this.beginDateTime,
+    this.endDateTime,
+    this.timeRange,
+    this.startDateTimeLabel,
+    this.durationLabel,
+    required this.completedSteps,
+    required this.totalSteps,
+    this.pictogram,
+    this.directImageUrl,
+    this.thumbnailBytes,
+    this.customSteps,
+    this.alternativePlans,
+    this.isCompletedInApi = false,
+  });
+
+  bool get isCompleted =>
+      isCompletedInApi || (totalSteps > 0 && completedSteps >= totalSteps);
+
+  bool get isInProgress {
+    if (beginDateTime == null || endDateTime == null) return false;
+    final now = DateTime.now();
+    return !now.isBefore(beginDateTime!) && !now.isAfter(endDateTime!);
+  }
+
+  String? get resolvedImageUrl => directImageUrl ?? pictogram?.imageUrl;
+}
+
+class ScheduleViewDailyPage extends StatefulWidget {
+  final int? studentId;
+  final String studentName;
+  final String? dateLabel;
+  final List? initialTasks;
+  final VoidCallback? onViewWeekTap;
+
+  const ScheduleViewDailyPage({
+    super.key,
+    this.studentId,
+    this.studentName = 'Alumno',
+    this.dateLabel,
+    this.initialTasks,
+    this.onViewWeekTap,
+  });
+
+  @override
+  State<ScheduleViewDailyPage> createState() => _ScheduleViewDailyPageState();
+}
+
+class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
+  final ArasaacService _arasaacService = ArasaacService();
+  final StudentTaskManager _taskManager = StudentTaskManager();
+
+  ArasaacPictogram? _pictoHoja;
+  ArasaacPictogram? _pictoCalendario;
+  ArasaacPictogram? _pictoReloj;
+
+  bool _isLoading = true;
+  int _currentPage = 0;
+  static const int _itemsPerPage = 3;
+
+  List _tasks = [];
+
+  String get _resolvedDateLabel {
+    if (widget.dateLabel != null && widget.dateLabel!.isNotEmpty) {
+      return widget.dateLabel!;
+    }
+    const dayNames = [
+      'Lunes',
+      'Martes',
+      'Miércoles',
+      'Jueves',
+      'Viernes',
+      'Sábado',
+      'Domingo',
+    ];
+    const monthNames = [
+      'Enero',
+      'Febrero',
+      'Marzo',
+      'Abril',
+      'Mayo',
+      'Junio',
+      'Julio',
+      'Agosto',
+      'Septiembre',
+      'Octubre',
+      'Noviembre',
+      'Diciembre',
+    ];
+    final now = DateTime.now();
+    return '${dayNames[now.weekday - 1]}, ${now.day} de ${monthNames[now.month - 1]}';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStudentDailyTasks();
+  }
+
+  Future<void> _loadStudentDailyTasks() async {
+    setState(() => _isLoading = true);
+
+    try {
+      // 1. Pictogramas fijos
+      try {
+        final fixedResults = await Future.wait([
+          _arasaacService.searchPictograms('hoja'),
+          _arasaacService.searchPictograms('calendario'),
+          _arasaacService.searchPictograms('reloj'),
+        ]);
+        if (fixedResults[0].isNotEmpty) _pictoHoja = fixedResults[0].first;
+        if (fixedResults[1].isNotEmpty) _pictoCalendario = fixedResults[1].first;
+        if (fixedResults[2].isNotEmpty) _pictoReloj = fixedResults[2].first;
+      } catch (e) {
+        print('[DAILY READ-ONLY] Error en pictogramas fijos: $e');
+      }
+
+      // 2. Obtener tareas (pasadas por parámetro o desde la API filtrando por alumno)
+      final List rawList = widget.initialTasks != null
+          ? List.from(widget.initialTasks!)
+          : await _taskManager.getTodayTasks();
+
+      final now = DateTime.now();
+      final List todayMaps = [];
+
+      for (final raw in rawList) {
+        if (raw is! Map) continue;
+        final map = Map<String, dynamic>.from(raw);
+
+        // Si tenemos studentId y la tarea trae forStudent/studentId, filtramos por ese alumno
+        if (widget.studentId != null) {
+          final dynamic targetStudent =
+              map['forStudent'] ?? map['studentId'] ?? map['student_id'];
+          if (targetStudent != null &&
+              targetStudent.toString() != widget.studentId.toString()) {
+            continue;
+          }
+        }
+
+        final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
+        if (rawBegin != null) {
+          final DateTime? beginDt =
+          DateTime.tryParse(rawBegin.toString())?.toLocal();
+          if (beginDt != null &&
+              (beginDt.year != now.year ||
+                  beginDt.month != now.month ||
+                  beginDt.day != now.day)) {
+            continue;
+          }
+        }
+        todayMaps.add(map);
+      }
+
+      final List loadedTasks = [];
+      for (final map in todayMaps) {
+        final int? taskId = int.tryParse(
+          (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
+        );
+        if (taskId != null && widget.initialTasks == null) {
+          final bool ok = await _taskManager.getTaskDetails(taskId);
+          if (ok && _taskManager.tareaActual['steps'] is List) {
+            map['steps'] = _taskManager.tareaActual['steps'];
+          }
+        }
+        loadedTasks.add(_mapApiTaskToItem(map));
+      }
+
+      await Future.wait(
+        loadedTasks.map((t) async {
+          final task = t as DailyReadOnlyTaskItem;
+          if (task.thumbnailBytes == null && task.directImageUrl == null) {
+            try {
+              final pictos =
+              await _arasaacService.searchPictograms(task.keyword);
+              if (pictos.isNotEmpty) {
+                task.pictogram = pictos.first;
+              }
+            } catch (_) {}
+          }
+        }),
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _tasks = loadedTasks;
+        _currentPage = 0;
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Error cargando horario diario de solo lectura: $e');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
+  }
+
+  DailyReadOnlyTaskItem _mapApiTaskToItem(Map<String, dynamic> map) {
+    final int? id = int.tryParse(
+        (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString());
+    final String title =
+    (map['title'] ?? map['name'] ?? 'Sin título').toString();
+
+    final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
+    final DateTime? beginDateTime = rawBegin != null
+        ? DateTime.tryParse(rawBegin.toString())?.toLocal()
+        : null;
+
+    final String? timeRange = _buildTimeRange(rawBegin, map['duration']);
+    final String? durationLabel = _formatDuration(map);
+
+    final List rawSteps = (map['steps'] is List) ? map['steps'] : [];
+    final List parsedSteps = rawSteps.isNotEmpty
+        ? _parseStepsFromResult(rawSteps, title.toLowerCase())
+        : [];
+
+    DateTime? endDateTime;
+    if (beginDateTime != null && map['duration'] != null) {
+      final parts = map['duration'].toString().split(':');
+      if (parts.length >= 2) {
+        final int h = int.tryParse(parts[0]) ?? 0;
+        final int m = int.tryParse(parts[1]) ?? 0;
+        final int s = parts.length >= 3 ? (int.tryParse(parts[2]) ?? 0) : 0;
+        endDateTime =
+            beginDateTime.add(Duration(hours: h, minutes: m, seconds: s));
+      }
+    }
+
+    final bool isCompletedApi =
+        map['completed'] == true || map['completed'] == 1;
+    if (isCompletedApi) {
+      for (final step in parsedSteps) {
+        (step as TaskStepViewItem).isCompleted = true;
+      }
+    }
+
+    final int totalSteps = parsedSteps.isNotEmpty ? parsedSteps.length : 1;
+    final int completedSteps = map['completedSteps'] is int
+        ? map['completedSteps']
+        : (isCompletedApi ? totalSteps : 0);
+
+    Uint8List? thumbBytes;
+    final dynamic rawThumb = map['thumbnail'];
+    if (rawThumb is String && rawThumb.isNotEmpty) {
+      try {
+        thumbBytes = base64Decode(rawThumb);
+      } catch (_) {}
+    } else if (rawThumb is Map && rawThumb['data'] is List) {
+      thumbBytes = Uint8List.fromList(List.from(rawThumb['data']).cast<int>());
+    }
+
+    return DailyReadOnlyTaskItem(
+      id: id,
+      title: title,
+      keyword: title.toLowerCase(),
+      beginDateTime: beginDateTime,
+      endDateTime: endDateTime,
+      timeRange: timeRange,
+      durationLabel: durationLabel,
+      completedSteps: completedSteps,
+      totalSteps: totalSteps,
+      thumbnailBytes: thumbBytes,
+      customSteps: parsedSteps.isNotEmpty ? parsedSteps : null,
+      isCompletedInApi: isCompletedApi,
+    );
+  }
+
+  String? _buildTimeRange(dynamic rawBegin, dynamic rawDuration) {
+    if (rawBegin == null) return null;
+    final DateTime? start = DateTime.tryParse(rawBegin.toString())?.toLocal();
+    if (start == null) return null;
+
+    final String startStr =
+        '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
+
+    if (rawDuration != null) {
+      final parts = rawDuration.toString().split(':');
+      if (parts.length >= 2) {
+        final int h = int.tryParse(parts[0]) ?? 0;
+        final int m = int.tryParse(parts[1]) ?? 0;
+        final int s = parts.length >= 3 ? (int.tryParse(parts[2]) ?? 0) : 0;
+        final end = start.add(Duration(hours: h, minutes: m, seconds: s));
+        final String endStr =
+            '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
+        return '$startStr-\n$endStr';
+      }
+    }
+    return startStr;
+  }
+
+  String? _formatDuration(Map<String, dynamic> taskMap) {
+    if (taskMap['duration'] != null) {
+      final String raw = taskMap['duration'].toString();
+      final parts = raw.split(':');
+      if (parts.length >= 2) {
+        final int hours = int.tryParse(parts[0]) ?? 0;
+        final int mins = int.tryParse(parts[1]) ?? 0;
+        if (hours > 0 && mins > 0) return '${hours}h ${mins}m';
+        if (hours > 0) return '${hours}h';
+        if (mins > 0) return '${mins} min';
+      }
+      return raw;
+    }
+
+    if (taskMap['durationMinutes'] != null) {
+      final int? mins = int.tryParse(taskMap['durationMinutes'].toString());
+      if (mins != null && mins > 0) {
+        final int h = mins ~/ 60;
+        final int m = mins % 60;
+        if (h > 0 && m > 0) return '${h}h ${m}m';
+        if (h > 0) return '${h}h';
+        return '$m min';
+      }
+    }
+    return null;
+  }
+
+  List _parseStepsFromResult(List rawSteps, String fallbackKeyword) {
+    return rawSteps.map((step) {
+      if (step is Map) {
+        final String desc = (step['step'] ??
+            step['description'] ??
+            step['text'] ??
+            step['title'] ??
+            step['name'] ??
+            'Paso')
+            .toString();
+        final dynamic picId = step['pictogramId'];
+        return TaskStepViewItem(
+          text: desc,
+          keyword: desc.toLowerCase(),
+          directImageUrl: picId != null
+              ? 'https://static.arasaac.org/pictograms/$picId/${picId}_500.png'
+              : null,
+        );
+      }
+      final String text = step.toString();
+      return TaskStepViewItem(
+        text: text,
+        keyword: text.isNotEmpty ? text.toLowerCase() : fallbackKeyword,
+      );
+    }).toList();
+  }
+
+  void _openWeeklyReadOnlySchedule() {
+    if (widget.onViewWeekTap != null) {
+      widget.onViewWeekTap!();
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ScheduleViewWeeklyPage(
+          studentId: widget.studentId,
+          studentName: widget.studentName,
+          initialTasks: widget.initialTasks,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openReadOnlyTaskDetail(DailyReadOnlyTaskItem task) async {
+    final String? effectiveTimeRange = task.timeRange ??
+        (task.startDateTimeLabel != null
+            ? '${task.startDateTimeLabel!.replaceAll('\n', ' ')}${task.durationLabel != null ? ' (${task.durationLabel})' : ''}'
+            : null);
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TaskViewPage(
+          taskId: task.id,
+          taskTitle: task.title,
+          taskKeyword: task.keyword,
+          timeRange: effectiveTimeRange,
+          beginDateTime: task.beginDateTime,
+          endDateTime: task.endDateTime,
+          mainImageUrl: task.resolvedImageUrl,
+          mainThumbnailBytes: task.thumbnailBytes,
+          initialSteps: task.customSteps?.cast<TaskStepViewItem>(),
+          alternativePlans:
+          task.alternativePlans?.cast<AlternativePlanViewItem>(),
+          initialCompletedSteps: task.completedSteps,
+          totalStepsCount: task.totalSteps,
+          initialIsCompletedInApi: task.isCompletedInApi,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String firstName = widget.studentName.trim().isNotEmpty
+        ? widget.studentName.trim().split(' ').first
+        : 'Alumno';
+
+    final int totalPages =
+    _tasks.isEmpty ? 1 : (_tasks.length / _itemsPerPage).ceil();
+    final int startIndex = _currentPage * _itemsPerPage;
+    final int endIndex = (startIndex + _itemsPerPage > _tasks.length)
+        ? _tasks.length
+        : startIndex + _itemsPerPage;
+    final List pageTasks =
+    _tasks.isEmpty ? [] : _tasks.sublist(startIndex, endIndex);
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: SeluvisAppBar(title: 'Horario de $firstName'),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+          child: Column(
+            children: [
+              // 1. BOTÓN VOLVER + PÍLDORA FECHA CON PICTOGRAMA DE HOJA
+              Row(
+                children: [
+                  const StandardBackButton(),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: AppColors.softLilacPill,
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      child: Row(
+                        children: [
+                          if (_pictoHoja != null)
+                            Image.network(
+                              _pictoHoja!.imageUrl,
+                              width: 42,
+                              height: 42,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.eco,
+                                size: 38,
+                                color: Colors.brown,
+                              ),
+                            )
+                          else
+                            const Icon(
+                              Icons.eco,
+                              size: 38,
+                              color: Colors.brown,
+                            ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              _resolvedDateLabel,
+                              style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w400,
+                                color: Colors.black,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              // 2. BOTÓN PÍLDORA "VER SEMANA" -> view_schedule_weekly.dart
+              InkWell(
+                borderRadius: BorderRadius.circular(28),
+                onTap: _openWeeklyReadOnlySchedule,
+                child: Container(
+                  width: double.infinity,
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.softLilacPill,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (_pictoCalendario != null)
+                        Image.network(
+                          _pictoCalendario!.imageUrl,
+                          width: 36,
+                          height: 36,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.calendar_month,
+                            size: 32,
+                            color: Colors.black87,
+                          ),
+                        )
+                      else
+                        const Icon(
+                          Icons.calendar_month,
+                          size: 32,
+                          color: Colors.black87,
+                        ),
+                      const SizedBox(width: 14),
+                      const Text(
+                        'VER SEMANA',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.black,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      const Icon(
+                        Icons.keyboard_double_arrow_right_rounded,
+                        size: 34,
+                        color: Colors.black,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 3. LISTA DE 3 TARJETAS DE TAREAS POR PÁGINA (SOLO LECTURA)
+              Expanded(
+                child: _isLoading
+                    ? const Center(
+                  child: CircularProgressIndicator(
+                      color: AppColors.primaryLilac),
+                )
+                    : _tasks.isEmpty
+                    ? Center(
+                  child: Text(
+                    '$firstName no tiene tareas para hoy',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      color: Colors.black54,
+                    ),
+                  ),
+                )
+                    : ListView.separated(
+                  itemCount: pageTasks.length,
+                  separatorBuilder: (_, __) =>
+                  const SizedBox(height: 16),
+                  itemBuilder: (context, index) {
+                    final task =
+                    pageTasks[index] as DailyReadOnlyTaskItem;
+
+                    return _buildReadOnlyTaskCard(
+                      task: task,
+                      isCurrentActive: task.isInProgress,
+                    );
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              // 4. PAGINACIÓN: "<<  1 de 2  >>"
+              PillPagination(
+                currentPage: _currentPage,
+                totalPages: totalPages,
+                onPrevious: () => setState(() => _currentPage--),
+                onNext: () => setState(() => _currentPage++),
+              ),
+
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: Container(
+        color: Colors.grey[300],
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+        child: const Row(
+          children: [
+            Icon(Icons.copyright, size: 14, color: Colors.black87),
+            SizedBox(width: 8),
+            Text(
+              'Copyright Seluvis, 2026',
+              style: TextStyle(color: Colors.black87, fontSize: 11),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReadOnlyTaskCard({
+    required DailyReadOnlyTaskItem task,
+    required bool isCurrentActive,
+  }) {
+    final bool completed = task.isCompleted;
+    final String stepsText =
+    (task.customSteps == null || task.customSteps!.isEmpty)
+        ? 'Sin pasos'
+        : '${task.completedSteps}/${task.totalSteps} ${task.totalSteps == 1 ? 'paso' : 'pasos'}';
+
+    final bool hasScheduleInfo = task.timeRange != null ||
+        task.startDateTimeLabel != null ||
+        task.durationLabel != null;
+
+    return GestureDetector(
+      onTap: () => _openReadOnlyTaskDetail(task),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 118),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.taskCardBg,
+          borderRadius: BorderRadius.circular(28),
+          border: isCurrentActive
+              ? Border.all(color: AppColors.completedGreen, width: 2.2)
+              : null,
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 68,
+              child: hasScheduleInfo
+                  ? Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (task.startDateTimeLabel != null)
+                    Text(
+                      task.startDateTimeLabel!,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        height: 1.15,
+                        color: Colors.black87,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    )
+                  else if (task.timeRange != null)
+                    Text(
+                      task.timeRange!,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        height: 1.15,
+                        color: Colors.black87,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  const SizedBox(height: 4),
+                  if (_pictoReloj != null)
+                    Image.network(
+                      _pictoReloj!.imageUrl,
+                      width: 32,
+                      height: 32,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.access_time,
+                        size: 28,
+                        color: Colors.black87,
+                      ),
+                    )
+                  else
+                    const Icon(
+                      Icons.access_time,
+                      size: 28,
+                      color: Colors.black87,
+                    ),
+                  if (task.durationLabel != null) ...[
+                    const SizedBox(height: 3),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.75),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        task.durationLabel!,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ],
+              )
+                  : const SizedBox.shrink(),
+            ),
+            if (task.thumbnailBytes != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.memory(
+                  task.thumbnailBytes!,
+                  width: 74,
+                  height: 74,
+                  fit: BoxFit.cover,
+                ),
+              )
+            else
+              ArasaacPictogramBox(imageUrl: task.resolvedImageUrl),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    task.title,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.black,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    stepsText,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+
+            // INDICADOR DE ESTADO EN SOLO LECTURA (NO INTERACTIVO)
+            Opacity(
+              opacity: completed ? 1.0 : 0.4,
+              child: Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: completed
+                      ? AppColors.completedGreen
+                      : Colors.transparent,
+                  border: Border.all(color: Colors.black, width: 3.0),
+                ),
+                child: Center(
+                  child: Icon(
+                    completed ? Icons.check_rounded : Icons.schedule_rounded,
+                    size: 32,
+                    color: Colors.black,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

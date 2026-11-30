@@ -6,17 +6,20 @@ import '../components/back_buttons.dart';
 import '../components/logout_button.dart';
 import '../task/alta_tarea.dart';
 import './accesibilty_menu.dart';
+import '../students/view_schedule_daily.dart';
 
 class ProfilePage extends StatelessWidget {
   final Map userData;
   final VoidCallback? onPersonalizationTap;
   final VoidCallback? onScheduleAndTasksTap;
+  final VoidCallback? onViewScheduleTap;
 
   const ProfilePage({
     super.key,
     this.userData = const {},
     this.onPersonalizationTap,
     this.onScheduleAndTasksTap,
+    this.onViewScheduleTap,
   });
 
   static const Map _nombresRoles = {
@@ -33,6 +36,7 @@ class ProfilePage extends StatelessWidget {
         ? userData['name'].toString().trim()
         : 'Daniel';
     final String firstName = fullName.split(' ').first;
+    final int? studentId = int.tryParse((userData['id'] ?? '').toString());
     final String roleKey = userData['role']?.toString() ?? 'student';
     final String roleLabel =
     (_nombresRoles[roleKey] ?? roleKey).toString();
@@ -242,9 +246,46 @@ class ProfilePage extends StatelessWidget {
                 ),
               ),
 
+              const SizedBox(height: 16),
+
+              // 6. BOTÓN "Ver horario" -> view_schedule_daily.dart
+              InkWell(
+                borderRadius: BorderRadius.circular(28),
+                onTap: onViewScheduleTap ??
+                        () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ScheduleViewDailyPage(
+                            studentId: studentId,
+                            studentName: fullName,
+                          ),
+                        ),
+                      );
+                    },
+                child: Container(
+                  height: 56,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: AppColors.softLilacPill,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'Ver horario',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+              ),
+
               const SizedBox(height: 20),
 
-              // 6. BOTÓN INFERIOR "Cerrar Sesión"
+              // 7. BOTÓN INFERIOR "Cerrar Sesión"
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8.0),
                 child: LogoutButton(),
@@ -256,7 +297,7 @@ class ProfilePage extends StatelessWidget {
         ),
       ),
 
-      // 7. PIE DE PÁGINA COPYRIGHT
+      // 8. PIE DE PÁGINA COPYRIGHT
       bottomNavigationBar: Container(
         color: Colors.grey[300],
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
