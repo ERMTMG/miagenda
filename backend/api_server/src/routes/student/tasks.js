@@ -65,8 +65,8 @@ export default async function studentTaskRoutes(fastify) {
                 required: ['title', 'thumbnail', 'beginDateTime', 'duration'],
                 additionalProperties: false,
                 properties: {
-                    name: {
-                        title: 'string',
+                    title: {
+                        type: 'string',
                         minLength: 1,
                         maxLength: 255,
                     },
