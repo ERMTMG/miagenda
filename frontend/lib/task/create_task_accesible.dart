@@ -14,18 +14,6 @@ import 'recent_pictograms.dart';
 import 'set_start_date.dart';
 import 'set_duration.dart';
 
-class AccessibleTaskStepItem {
-  TextEditingController textController;
-  ArasaacPictogram? pictogram;
-  Uint8List? customImageBytes;
-
-  AccessibleTaskStepItem({
-    required this.textController,
-    this.pictogram,
-    this.customImageBytes,
-  });
-}
-
 class CreateTaskAccessiblePage extends StatefulWidget {
   final ValueChanged? onTaskSaved;
 
@@ -51,10 +39,6 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
 
   bool _isSaving = false;
 
-  final List _steps = [
-    AccessibleTaskStepItem(textController: TextEditingController()),
-  ];
-
   bool get _isReadyToSave =>
       _nameController.text.trim().isNotEmpty &&
           _startDateTime != null &&
@@ -74,51 +58,32 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
   void dispose() {
     _nameController.removeListener(_onFormChanged);
     _nameController.dispose();
-    for (final s in _steps) {
-      (s as AccessibleTaskStepItem).textController.dispose();
-    }
     super.dispose();
   }
 
-  void _aplicarPictograma(
-      dynamic resultado, {
-        AccessibleTaskStepItem? targetStep,
-      }) {
+  void _aplicarPictograma(dynamic resultado) {
     if (resultado == null || !mounted) return;
     HapticFeedback.lightImpact();
 
     setState(() {
-      if (targetStep != null) {
-        if (resultado is ArasaacPictogram) {
-          targetStep.pictogram = resultado;
-          targetStep.customImageBytes = null;
-        } else if (resultado is Uint8List) {
-          targetStep.customImageBytes = resultado;
-          targetStep.pictogram = null;
-        }
-      } else {
-        if (resultado is ArasaacPictogram) {
-          _mainPictogram = resultado;
-          _mainCustomImageBytes = null;
-        } else if (resultado is Uint8List) {
-          _mainCustomImageBytes = resultado;
-          _mainPictogram = null;
-        }
+      if (resultado is ArasaacPictogram) {
+        _mainPictogram = resultado;
+        _mainCustomImageBytes = null;
+      } else if (resultado is Uint8List) {
+        _mainCustomImageBytes = resultado;
+        _mainPictogram = null;
       }
     });
   }
 
-  Future<void> _navegarAPictogramas(
-      Widget destino, {
-        AccessibleTaskStepItem? targetStep,
-      }) async {
+  Future<void> _navegarAPictogramas(Widget destino) async {
     if (_isSaving) return;
     HapticFeedback.selectionClick();
     final resultado = await Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => destino),
     );
-    _aplicarPictograma(resultado, targetStep: targetStep);
+    _aplicarPictograma(resultado);
   }
 
   Future<void> _selectStartDateTime() async {
@@ -188,12 +153,6 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
     return '$hh:$mm:00';
   }
 
-  String _minutesToSqlTime(int totalMinutes) {
-    final int hh = totalMinutes ~/ 60;
-    final int mm = totalMinutes % 60;
-    return '${hh.toString().padLeft(2, '0')}:${mm.toString().padLeft(2, '0')}:00';
-  }
-
   Future<String?> _encodeMediaToBase64(
       Uint8List? customBytes,
       ArasaacPictogram? pictogram,
@@ -212,25 +171,6 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
       }
     }
     return null;
-  }
-
-  void _addStep() {
-    if (_isSaving) return;
-    HapticFeedback.lightImpact();
-    setState(() {
-      _steps.add(
-        AccessibleTaskStepItem(textController: TextEditingController()),
-      );
-    });
-  }
-
-  void _removeStep(int index) {
-    if (_isSaving || _steps.length <= 1) return;
-    HapticFeedback.lightImpact();
-    setState(() {
-      (_steps[index] as AccessibleTaskStepItem).textController.dispose();
-      _steps.removeAt(index);
-    });
   }
 
   Future<void> _saveAccessibleTask() async {
@@ -275,48 +215,6 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
       return;
     }
 
-    final List validSteps = _steps
-        .map((s) => (s as AccessibleTaskStepItem).textController.text.trim())
-        .where((text) => text.isNotEmpty)
-        .toList();
-
-    for (final stepText in validSteps) {
-      final String text = stepText.toString();
-      if (text.length < 4 || text.length > 64) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text('El paso "$text" debe tener entre 4 y 64 caracteres'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
-      }
-    }
-
-    final Set uniqueNames =
-    validSteps.map((s) => s.toString().toLowerCase()).toSet();
-    if (uniqueNames.length != validSteps.length) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('No puede haber dos pasos con el mismo nombre'),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    if (validSteps.isNotEmpty && totalMinutes < validSteps.length) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'La duración debe ser de al menos ${validSteps.length} minutos para ${validSteps.length} pasos',
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
     setState(() => _isSaving = true);
 
     try {
@@ -334,9 +232,9 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
       final int? createdTaskId = await manager.createTask(payload);
 
       if (!mounted) return;
+      setState(() => _isSaving = false);
 
       if (createdTaskId == null) {
-        setState(() => _isSaving = false);
         messenger.showSnackBar(
           SnackBar(
             content: Text(manager.lastError ?? 'Error al crear la tarea'),
@@ -346,41 +244,12 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
         return;
       }
 
-      int failedSteps = 0;
-      for (int i = 0; i < validSteps.length; i++) {
-        final int startMin = (totalMinutes * i) ~/ validSteps.length;
-        final int endMin = (totalMinutes * (i + 1)) ~/ validSteps.length;
-
-        final bool ok = await manager.addTaskStep(
-          createdTaskId,
-          step: validSteps[i].toString(),
-          beginTime: _minutesToSqlTime(startMin),
-          endTime: _minutesToSqlTime(endMin),
-        );
-
-        if (!ok) failedSteps++;
-      }
-
-      if (!mounted) return;
-      setState(() => _isSaving = false);
-
-      if (failedSteps == 0) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text('Tarea "$taskName" guardada correctamente'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      } else {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Tarea creada, pero $failedSteps paso(s) no se pudieron guardar',
-            ),
-            backgroundColor: Colors.orange,
-          ),
-        );
-      }
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Tarea "$taskName" guardada correctamente'),
+          backgroundColor: Colors.green,
+        ),
+      );
 
       if (widget.onTaskSaved != null) {
         widget.onTaskSaved!(createdTaskId);
@@ -405,16 +274,12 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
       builder: (context, _) {
         final Color bgColor = _accessibilityInfo.backgroundColor;
         final Color textCol = _accessibilityInfo.textColor;
-        final Color softPill = _accessibilityInfo.softPillColor;
         final Color activeAccent = _accessibilityInfo.isDarkMode
             ? const Color(0xFFB39DDB)
             : const Color(0xFF7B5EA7);
         final Color boxColor = _accessibilityInfo.isDarkMode
             ? _accessibilityInfo.cardColor
             : const Color(0xFFDADADA);
-        final Color innerBoxColor = _accessibilityInfo.isDarkMode
-            ? const Color(0xFF38333B)
-            : const Color(0xFFECECEC);
         final double btnScale = _accessibilityInfo.buttonScale.clamp(0.85, 1.25);
 
         final bool hasStartDate = _startDateTime != null;
@@ -617,7 +482,7 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                           ),
                         ),
 
-                        const SizedBox(height: 26),
+                        const SizedBox(height: 28),
 
                         // 4. AÑADIR PICTOGRAMA PRINCIPAL
                         Padding(
@@ -638,7 +503,7 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                           boxColor: boxColor,
                           textCol: textCol,
                           btnScale: btnScale,
-                          size: 132,
+                          size: 140,
                           onSelectTap: () =>
                               _navegarAPictogramas(const SelectPictogramPage()),
                           onFavTap: () =>
@@ -658,198 +523,13 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                               : null,
                         ),
 
-                        const SizedBox(height: 28),
-
-                        // 5. BLOQUE DE PASOS A SEGUIR
-                        Padding(
-                          padding:
-                          const EdgeInsets.only(left: 6.0, bottom: 10.0),
-                          child: Text(
-                            'Pasos a seguir',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w400,
-                              color: textCol,
-                            ),
-                          ),
-                        ),
-
-                        ...List.generate(_steps.length, (index) {
-                          final stepItem =
-                          _steps[index] as AccessibleTaskStepItem;
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 14.0),
-                            child: Container(
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: boxColor,
-                                borderRadius: BorderRadius.circular(22),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        width: 34,
-                                        height: 34,
-                                        decoration: BoxDecoration(
-                                          color: softPill,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: Text(
-                                          '${index + 1}',
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w600,
-                                            color: _accessibilityInfo.isDarkMode
-                                                ? Colors.black87
-                                                : Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: innerBoxColor,
-                                            borderRadius:
-                                            BorderRadius.circular(14),
-                                          ),
-                                          child: TextField(
-                                            controller: stepItem.textController,
-                                            enabled: !_isSaving,
-                                            maxLength: 64,
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              color: textCol,
-                                            ),
-                                            decoration: InputDecoration(
-                                              hintText:
-                                              'Escribe el paso (mín. 4 letras)...',
-                                              hintStyle: TextStyle(
-                                                fontSize: 14,
-                                                color:
-                                                textCol.withOpacity(0.65),
-                                              ),
-                                              counterText: '',
-                                              border: InputBorder.none,
-                                              contentPadding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 10,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      if (_steps.length > 1) ...[
-                                        const SizedBox(width: 6),
-                                        IconButton(
-                                          tooltip: 'Quitar paso',
-                                          onPressed: _isSaving
-                                              ? null
-                                              : () => _removeStep(index),
-                                          icon: Icon(
-                                            Icons.delete_outline_rounded,
-                                            size: 26,
-                                            color: textCol,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-
-                                  const SizedBox(height: 12),
-
-                                  _buildAccessiblePictogramPicker(
-                                    pictogram: stepItem.pictogram,
-                                    customImageBytes:
-                                    stepItem.customImageBytes,
-                                    boxColor: innerBoxColor,
-                                    textCol: textCol,
-                                    btnScale: btnScale,
-                                    size: 94,
-                                    onSelectTap: () => _navegarAPictogramas(
-                                      const SelectPictogramPage(),
-                                      targetStep: stepItem,
-                                    ),
-                                    onFavTap: () => _navegarAPictogramas(
-                                      const FavPictogramsPage(),
-                                      targetStep: stepItem,
-                                    ),
-                                    onRecentTap: () => _navegarAPictogramas(
-                                      const RecentPictogramsPage(),
-                                      targetStep: stepItem,
-                                    ),
-                                    onClearTap: (!_isSaving &&
-                                        (stepItem.pictogram != null ||
-                                            stepItem.customImageBytes !=
-                                                null))
-                                        ? () {
-                                      HapticFeedback.selectionClick();
-                                      setState(() {
-                                        stepItem.pictogram = null;
-                                        stepItem.customImageBytes = null;
-                                      });
-                                    }
-                                        : null,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }),
-
-                        // Botón grande "Añadir otro paso"
-                        InkWell(
-                          borderRadius: BorderRadius.circular(22),
-                          onTap: _isSaving ? null : _addStep,
-                          child: Container(
-                            constraints:
-                            BoxConstraints(minHeight: 50 * btnScale),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: softPill,
-                              borderRadius: BorderRadius.circular(22),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.add_circle_outline_rounded,
-                                  size: 26,
-                                  color: _accessibilityInfo.isDarkMode
-                                      ? Colors.black87
-                                      : Colors.white,
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  'Añadir otro paso',
-                                  style: TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w500,
-                                    color: _accessibilityInfo.isDarkMode
-                                        ? Colors.black87
-                                        : Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
                       ],
                     ),
                   ),
                 ),
 
-                // 6. BARRA INFERIOR FIJA: Volver a la izquierda + Guardar (tick) a la derecha
+                // 5. BARRA INFERIOR FIJA: Volver a la izquierda + Guardar (tick) a la derecha
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 6, 24, 12),
                   child: Row(
@@ -899,7 +579,7 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
             ),
           ),
 
-          // 7. PIE DE PÁGINA COPYRIGHT
+          // 6. PIE DE PÁGINA COPYRIGHT
           bottomNavigationBar: Container(
             color: _accessibilityInfo.cardColor,
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
