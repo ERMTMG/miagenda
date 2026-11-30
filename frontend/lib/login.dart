@@ -7,6 +7,7 @@ import 'professional/proffesional_menu.dart';
 import 'api/auth_service.dart';
 import 'tutor/tutor_menu.dart';
 import 'components/app_colors.dart';
+import 'components/user_accesibility_info.dart';
 
 const int PASSWORD_MAX_LENGTH = 8;
 
@@ -63,6 +64,7 @@ class _LoginPageState extends State<LoginPage> {
 
         final Widget menu;
         if (role == 'student') {
+          await UserAccessibilityInfo().loadFromApi();
           menu = const StudentSchedulePage();
         } else if (role == 'professional') {
           menu = const ProfessionalMenu();

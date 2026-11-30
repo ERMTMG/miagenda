@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
+import '../api/student_task_manager.dart';
 
-/// Modelo que define cada paleta de colores seleccionable en el menú de accesibilidad
 class AccessibilityColorPalette {
   final int id;
+  final String apiColorName; // 'purple' | 'blue' | 'red' | 'green' | 'orange'
   final String name;
   final Color primaryColor;
   final Color softPillColor;
@@ -14,6 +15,7 @@ class AccessibilityColorPalette {
 
   const AccessibilityColorPalette({
     required this.id,
+    required this.apiColorName,
     required this.name,
     required this.primaryColor,
     required this.softPillColor,
@@ -24,14 +26,15 @@ class AccessibilityColorPalette {
   });
 }
 
-/// Estado global de accesibilidad del usuario (tamaño de botón, texto y paleta de colores)
 class UserAccessibilityInfo extends ChangeNotifier {
-  // Singleton para acceder desde cualquier vista sin complicarse
-  static final UserAccessibilityInfo _instance = UserAccessibilityInfo._internal();
+  static final UserAccessibilityInfo _instance =
+  UserAccessibilityInfo._internal();
   factory UserAccessibilityInfo() => _instance;
   UserAccessibilityInfo._internal();
 
-  // Límites y valores por defecto ('n' = 1.0)
+  final StudentTaskManager _taskManager = StudentTaskManager();
+  String? lastError;
+
   static const double minButtonScale = 0.8;
   static const double maxButtonScale = 1.4;
   static const double defaultButtonScale = 1.0;
@@ -40,11 +43,12 @@ class UserAccessibilityInfo extends ChangeNotifier {
   static const double maxFontScale = 1.5;
   static const double defaultFontScale = 1.0;
 
-  // Catálogo de las 8 paletas (las 4 temáticas del menú + 4 adicionales)
+  // Catálogo alineado 1 a 1 con los 5 themeColor permitidos por config.js
   static const List<AccessibilityColorPalette> availablePalettes = [
-    // 0: Por defecto Seluvis (Hada / Lila)
+    // 0: purple (Seluvis Lila)
     AccessibilityColorPalette(
       id: 0,
+      apiColorName: 'purple',
       name: 'Seluvis Lila',
       primaryColor: AppColors.primaryLilac,
       softPillColor: AppColors.softLilacPill,
@@ -53,9 +57,10 @@ class UserAccessibilityInfo extends ChangeNotifier {
       cardColorLight: Color(0xFFE0E0E0),
       cardColorDark: Color(0xFF2B272D),
     ),
-    // 1: Playa / Mar
+    // 1: blue (Playa)
     AccessibilityColorPalette(
       id: 1,
+      apiColorName: 'blue',
       name: 'Playa',
       primaryColor: Color(0xFF2B7A9E),
       softPillColor: Color(0xFFBFE0EE),
@@ -64,9 +69,10 @@ class UserAccessibilityInfo extends ChangeNotifier {
       cardColorLight: Color(0xFFDCEBF2),
       cardColorDark: Color(0xFF1C2E38),
     ),
-    // 2: Volcán / Cálido
+    // 2: red (Volcán)
     AccessibilityColorPalette(
       id: 2,
+      apiColorName: 'red',
       name: 'Volcán',
       primaryColor: Color(0xFFB84A39),
       softPillColor: Color(0xFFF0C6BF),
@@ -75,9 +81,10 @@ class UserAccessibilityInfo extends ChangeNotifier {
       cardColorLight: Color(0xFFF2DFDC),
       cardColorDark: Color(0xFF33201D),
     ),
-    // 3: Prado / Naturaleza
+    // 3: green (Prado)
     AccessibilityColorPalette(
       id: 3,
+      apiColorName: 'green',
       name: 'Prado',
       primaryColor: Color(0xFF4F8A3E),
       softPillColor: Color(0xFFC8E3C0),
@@ -86,77 +93,183 @@ class UserAccessibilityInfo extends ChangeNotifier {
       cardColorLight: Color(0xFFDFECDC),
       cardColorDark: Color(0xFF20331D),
     ),
-    // 4: Alto contraste Amarillo/Negro
+    // 4: orange (Sol / Alto contraste cálido)
     AccessibilityColorPalette(
       id: 4,
-      name: 'Alto contraste',
-      primaryColor: Color(0xFFD99B00),
-      softPillColor: Color(0xFFFFE7A3),
-      lightBackground: Colors.white,
-      darkBackground: Colors.black,
-      cardColorLight: Color(0xFFF2F2F2),
-      cardColorDark: Color(0xFF1E1E1E),
-    ),
-    // 5: Lavanda suave
-    AccessibilityColorPalette(
-      id: 5,
-      name: 'Lavanda',
-      primaryColor: Color(0xFF7B61A8),
-      softPillColor: Color(0xFFDAD0EB),
-      lightBackground: Color(0xFFFAF8FD),
-      darkBackground: Color(0xFF181421),
-      cardColorLight: Color(0xFFE7E2F0),
-      cardColorDark: Color(0xFF272136),
-    ),
-    // 6: Arena / Tierra
-    AccessibilityColorPalette(
-      id: 6,
-      name: 'Arena',
-      primaryColor: Color(0xFF8C6D46),
-      softPillColor: Color(0xFFE6D7C3),
-      lightBackground: Color(0xFFFCF9F5),
-      darkBackground: Color(0xFF1F1A14),
-      cardColorLight: Color(0xFFEDE4D8),
-      cardColorDark: Color(0xFF302920),
-    ),
-    // 7: Azul Noche
-    AccessibilityColorPalette(
-      id: 7,
-      name: 'Azul Noche',
-      primaryColor: Color(0xFF3B5998),
-      softPillColor: Color(0xFFC7D4EE),
-      lightBackground: Color(0xFFF7F9FC),
-      darkBackground: Color(0xFF111622),
-      cardColorLight: Color(0xFFDFE5F2),
-      cardColorDark: Color(0xFF1D2538),
+      apiColorName: 'orange',
+      name: 'Sol',
+      primaryColor: Color(0xFFD98200),
+      softPillColor: Color(0xFFFFE0B2),
+      lightBackground: Color(0xFFFFFBF5),
+      darkBackground: Color(0xFF1F170D),
+      cardColorLight: Color(0xFFF5E6D0),
+      cardColorDark: Color(0xFF332614),
     ),
   ];
 
-  // Campos privados del estado actual
+  // Estado principal
   double _buttonScale = defaultButtonScale;
   double _fontScale = defaultFontScale;
   bool _isDarkMode = false;
   int _selectedPaletteIndex = 0;
 
-  // Getters públicos
+  // Campos adicionales que también devuelve /api/student/config
+  String _representationMode = 'pictogram'; // 'txt' | 'pictogram' | 'audio'
+  String _taskTimeView = 'progressbar'; // 'timer' | 'progressbar' | 'none'
+  int _buttonPosition = 0;
+
   double get buttonScale => _buttonScale;
   double get fontScale => _fontScale;
   bool get isDarkMode => _isDarkMode;
   int get selectedPaletteIndex => _selectedPaletteIndex;
+  String get representationMode => _representationMode;
+  String get taskTimeView => _taskTimeView;
+  int get buttonPosition => _buttonPosition;
 
-  AccessibilityColorPalette get currentPalette =>
-      availablePalettes[_selectedPaletteIndex.clamp(0, availablePalettes.length - 1)];
+  AccessibilityColorPalette get currentPalette => availablePalettes[
+  _selectedPaletteIndex.clamp(0, availablePalettes.length - 1)];
 
-  // Colores resueltos listos para usar en cualquier widget
   Color get primaryColor => currentPalette.primaryColor;
   Color get softPillColor => currentPalette.softPillColor;
-  Color get backgroundColor =>
-      _isDarkMode ? currentPalette.darkBackground : currentPalette.lightBackground;
+  Color get backgroundColor => _isDarkMode
+      ? currentPalette.darkBackground
+      : currentPalette.lightBackground;
   Color get cardColor =>
       _isDarkMode ? currentPalette.cardColorDark : currentPalette.cardColorLight;
   Color get textColor => _isDarkMode ? Colors.white : Colors.black87;
 
-  // --- MÉTODOS DE ACTUALIZACIÓN DESDE EL MENÚ DE ACCESIBILIDAD ---
+  // --- CONVERSORES ENTRE ESCALAS FLUTTER Y ENUMS DE LA API ---
+
+  static double apiSizeToScale(String? size) {
+    switch (size) {
+      case 'xs':
+        return 0.80;
+      case 's':
+        return 0.88;
+      case 'm':
+        return 1.00;
+      case 'l':
+        return 1.22;
+      case 'xl':
+        return 1.38;
+      default:
+        return 1.00;
+    }
+  }
+
+  static String scaleToApiSize(double scale) {
+    if (scale <= 0.83) return 'xs';
+    if (scale <= 0.94) return 's';
+    if (scale <= 1.11) return 'm';
+    if (scale <= 1.30) return 'l';
+    return 'xl';
+  }
+
+  static int apiColorToPaletteIndex(String? themeColor) {
+    if (themeColor == null) return 0;
+    final int idx = availablePalettes.indexWhere(
+          (p) => p.apiColorName == themeColor.toLowerCase(),
+    );
+    return idx >= 0 ? idx : 0;
+  }
+
+  // --- CARGA Y GUARDADO CON LA API ---
+
+  Future<bool> loadFromApi() async {
+    final bool ok = await _taskManager.getConfig();
+    lastError = _taskManager.lastError;
+    if (!ok) return false;
+
+    applyApiConfig(_taskManager.configActual);
+    return true;
+  }
+
+  void applyApiConfig(Map<String, dynamic> data) {
+    final dynamic rawFont = data['fontSize'] ?? data['font_size'];
+    final dynamic rawButton = data['buttonSize'] ?? data['button_size'];
+    final dynamic rawTheme = data['theme'];
+    final dynamic rawThemeColor = data['themeColor'] ?? data['theme_color'];
+    final dynamic rawRep =
+        data['representationMode'] ?? data['representation_mode'];
+    final dynamic rawTimeView =
+        data['taskTimeView'] ?? data['task_time_view'];
+    final dynamic rawBtnPos =
+        data['buttonPosition'] ?? data['button_position'];
+
+    if (rawFont is String) _fontScale = apiSizeToScale(rawFont);
+    if (rawButton is String) _buttonScale = apiSizeToScale(rawButton);
+    if (rawTheme is String) _isDarkMode = rawTheme == 'dark';
+    if (rawThemeColor is String) {
+      _selectedPaletteIndex = apiColorToPaletteIndex(rawThemeColor);
+    }
+    if (rawRep is String) _representationMode = rawRep;
+    if (rawTimeView is String) _taskTimeView = rawTimeView;
+    if (rawBtnPos is int) _buttonPosition = rawBtnPos;
+
+    notifyListeners();
+  }
+
+  Future<bool> setButtonScaleAndSave(double value) async {
+    final double prev = _buttonScale;
+    setButtonScale(value);
+
+    final bool ok = await _taskManager.updateConfig({
+      'buttonSize': scaleToApiSize(_buttonScale),
+    });
+    lastError = _taskManager.lastError;
+    if (!ok) {
+      _buttonScale = prev;
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  Future<bool> setFontScaleAndSave(double value) async {
+    final double prev = _fontScale;
+    setFontScale(value);
+
+    final bool ok = await _taskManager.updateConfig({
+      'fontSize': scaleToApiSize(_fontScale),
+    });
+    lastError = _taskManager.lastError;
+    if (!ok) {
+      _fontScale = prev;
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  Future<bool> setDarkModeAndSave(bool isDark) async {
+    final bool prev = _isDarkMode;
+    setDarkMode(isDark);
+
+    final bool ok = await _taskManager.updateConfig({
+      'theme': isDark ? 'dark' : 'light',
+    });
+    lastError = _taskManager.lastError;
+    if (!ok) {
+      _isDarkMode = prev;
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  Future<bool> setColorPaletteAndSave(int index) async {
+    final int prev = _selectedPaletteIndex;
+    setColorPalette(index);
+
+    final bool ok = await _taskManager.updateConfig({
+      'themeColor': currentPalette.apiColorName,
+    });
+    lastError = _taskManager.lastError;
+    if (!ok) {
+      _selectedPaletteIndex = prev;
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  // --- SETTERS LOCALES ---
 
   void setButtonScale(double value) {
     final double clamped = value.clamp(minButtonScale, maxButtonScale);
@@ -166,10 +279,6 @@ class UserAccessibilityInfo extends ChangeNotifier {
     }
   }
 
-  void increaseButtonScale([double step = 0.1]) => setButtonScale(_buttonScale + step);
-  void decreaseButtonScale([double step = 0.1]) => setButtonScale(_buttonScale - step);
-  void resetButtonScale() => setButtonScale(defaultButtonScale);
-
   void setFontScale(double value) {
     final double clamped = value.clamp(minFontScale, maxFontScale);
     if ((_fontScale - clamped).abs() > 0.001) {
@@ -177,10 +286,6 @@ class UserAccessibilityInfo extends ChangeNotifier {
       notifyListeners();
     }
   }
-
-  void increaseFontScale([double step = 0.1]) => setFontScale(_fontScale + step);
-  void decreaseFontScale([double step = 0.1]) => setFontScale(_fontScale - step);
-  void resetFontScale() => setFontScale(defaultFontScale);
 
   void setDarkMode(bool isDark) {
     if (_isDarkMode != isDark) {
@@ -197,54 +302,15 @@ class UserAccessibilityInfo extends ChangeNotifier {
     }
   }
 
-  /// Actualización en bloque (por ejemplo al pulsar "Guardar" o al cargar datos del usuario)
-  void updateAll({
-    double? buttonScale,
-    double? fontScale,
-    bool? isDarkMode,
-    int? paletteIndex,
-  }) {
-    if (buttonScale != null) {
-      _buttonScale = buttonScale.clamp(minButtonScale, maxButtonScale);
-    }
-    if (fontScale != null) {
-      _fontScale = fontScale.clamp(minFontScale, maxFontScale);
-    }
-    if (isDarkMode != null) {
-      _isDarkMode = isDarkMode;
-    }
-    if (paletteIndex != null) {
-      _selectedPaletteIndex = paletteIndex.clamp(0, availablePalettes.length - 1);
-    }
-    notifyListeners();
-  }
-
-  /// Restablece toda la configuración a los valores originales
   void resetAll() {
     _buttonScale = defaultButtonScale;
     _fontScale = defaultFontScale;
     _isDarkMode = false;
     _selectedPaletteIndex = 0;
+    _representationMode = 'pictogram';
+    _taskTimeView = 'progressbar';
+    _buttonPosition = 0;
+    lastError = null;
     notifyListeners();
-  }
-
-  // --- SERIALIZACIÓN (lista para cuando conectéis la API o SharedPreferences) ---
-
-  Map<String, dynamic> toJson() {
-    return {
-      'buttonScale': _buttonScale,
-      'fontScale': _fontScale,
-      'isDarkMode': _isDarkMode,
-      'paletteIndex': _selectedPaletteIndex,
-    };
-  }
-
-  void loadFromJson(Map<String, dynamic> json) {
-    updateAll(
-      buttonScale: (json['buttonScale'] as num?)?.toDouble(),
-      fontScale: (json['fontScale'] as num?)?.toDouble(),
-      isDarkMode: json['isDarkMode'] as bool?,
-      paletteIndex: (json['paletteIndex'] as num?)?.toInt(),
-    );
   }
 }

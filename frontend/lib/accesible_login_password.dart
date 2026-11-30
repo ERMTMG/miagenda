@@ -5,6 +5,7 @@ import 'professional/proffesional_menu.dart';
 import 'api/arasaac_service.dart';
 import 'api/auth_service.dart';
 import 'components/app_colors.dart';
+import 'components/user_accesibility_info.dart';
 
 
 class PasswordSlotEntry {
@@ -221,6 +222,7 @@ class _AccessibleLoginPasswordPageState
     } else if (role == 'admin') {
       menu = const AdminMenu();
     } else {
+      await UserAccessibilityInfo().loadFromApi();
       menu = const StudentSchedulePage();
     }
 
