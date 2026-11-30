@@ -59,10 +59,12 @@ export async function getStudentTasksList(studentId, until) {
         WHERE
             t.student_id = ?
             AND t.begin_date_time < ?
-            AND ADDTIME(t.begin_date_time, duration) > CURRENT_TIMESTAMP()
+            AND ADDTIME(t.begin_date_time, duration) > ?
         ORDER BY t.begin_date_time;    
     `;
-    /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, [studentId, until]);
+    const lowerLimit = new Date();
+    lowerLimit.setHours(0, 0, 0);
+    /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, [studentId, until, lowerLimit]);
     return rows.map(convertTaskRow);
 }
 
