@@ -42,7 +42,8 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
   bool get _isReadyToSave =>
       _nameController.text.trim().isNotEmpty &&
           _startDateTime != null &&
-          _durationTime != null;
+          _durationTime != null &&
+          (_durationTime!.hour > 0 || _durationTime!.minute > 0);
 
   @override
   void initState() {
@@ -157,13 +158,13 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
       Uint8List? customBytes,
       ArasaacPictogram? pictogram,
       ) async {
-    if (customBytes != null) {
+    if (customBytes != null && customBytes.isNotEmpty) {
       return base64Encode(customBytes);
     }
     if (pictogram != null) {
       try {
         final response = await http.get(Uri.parse(pictogram.imageUrl));
-        if (response.statusCode == 200) {
+        if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
           return base64Encode(response.bodyBytes);
         }
       } catch (e) {
@@ -222,9 +223,9 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
       await _encodeMediaToBase64(_mainCustomImageBytes, _mainPictogram);
 
       final Map<String, dynamic> payload = {
-        'name': taskName,
+        'title': taskName,
         'thumbnail': thumbnailBase64,
-        'beginTime': _startDateTime!.toUtc().toIso8601String(),
+        'beginDateTime': _startDateTime!.toUtc().toIso8601String(),
         'duration': _formatDurationSql(_durationTime!),
       };
 

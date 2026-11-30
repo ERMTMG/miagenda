@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
 import '../api/student_task_manager.dart';
-import '../task/alta_tarea.dart';
+import '../task/create_task_accesible.dart';
 import '../task/task_pool.dart'; // Ajusta la ruta si lo tienes en otra carpeta
 import 'weekly_student_schedule.dart';
 import '../task/task_view.dart';
@@ -12,6 +12,7 @@ import '../components/custom_app_bar.dart';
 import '../components/pill_pagination.dart';
 import '../components/arasaac_pictogram_box.dart';
 import '../task/modificar_tarea.dart';
+import 'dart:async';
 
 class StudentTaskItem {
   final int? id;
@@ -130,20 +131,55 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     return '${dayNames[now.weekday - 1]}, ${now.day} de ${monthNames[now.month - 1]}';
   }
 
+  Timer? _activeRefreshTimer;
+
   @override
   void initState() {
     super.initState();
     _loadTodayTasks();
+    _activeRefreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+          (_) {
+        if (mounted) setState(() {});
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _activeRefreshTimer?.cancel();
+    super.dispose();
+  }
+  DateTime? _parseBeginDateTime(Map<String, dynamic> map) {
+    final dynamic rawBegin = map['beginDateTime'] ??
+        map['beginTime'] ??
+        map['begin_datetime'] ??
+        map['begin_time'] ??
+        map['startDateTime'] ??
+        map['start_time'];
+
+    if (rawBegin == null) return null;
+    if (rawBegin is int) {
+      return DateTime.fromMillisecondsSinceEpoch(rawBegin).toLocal();
+    }
+
+    final String text = rawBegin.toString().trim();
+    if (text.isEmpty) return null;
+    return DateTime.tryParse(text)?.toLocal();
   }
 
   Future<void> _loadTodayTasks() async {
     setState(() => _isLoading = true);
 
     try {
-      // 1. Pedimos las tareas por separado para que ARASAAC no pueda romper la carga
       final List apiTasks = await _taskManager.getTodayTasks();
 
-      // 2. Pictogramas fijos aislados en su propio try
+      if (apiTasks.isNotEmpty && apiTasks.first is Map) {
+        final debugMap = Map<String, dynamic>.from(apiTasks.first as Map);
+        debugMap.remove('thumbnail');
+        debugPrint('[DAILY RAW TASK] $debugMap');
+      }
+
       try {
         final fixedResults = await Future.wait([
           _arasaacService.searchPictograms('hoja'),
@@ -160,66 +196,69 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
       final now = DateTime.now();
       final List todayMaps = [];
 
-      for (final raw in apiTasks) {
-        if (raw is! Map) continue;
-        final map = Map<String, dynamic>.from(raw);
+    for (final raw in apiTasks) {
+    if (raw is! Map) continue;
+    final map = Map<String, dynamic>.from(raw);
 
-        final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
-        if (rawBegin != null) {
-          final DateTime? beginDt =
-          DateTime.tryParse(rawBegin.toString())?.toLocal();
-          if (beginDt != null &&
-              (beginDt.year != now.year ||
-                  beginDt.month != now.month ||
-                  beginDt.day != now.day)) {
-            continue;
-          }
-        }
-        todayMaps.add(map);
-      }
+    final DateTime? beginDt = _parseBeginDateTime(map);
+    if (beginDt != null &&
+    (beginDt.year != now.year ||
+    beginDt.month != now.month ||
+    beginDt.day != now.day)) {
+    continue;
+    }
+    todayMaps.add(map);
+    }
 
-      final List loadedTasks = [];
-      for (final map in todayMaps) {
-        final int? taskId = int.tryParse(
-          (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
-        );
-        if (taskId != null) {
-          final bool ok = await _taskManager.getTaskDetails(taskId);
-          if (ok) {
-            if (_taskManager.tareaActual['steps'] is List) {
-              map['steps'] = _taskManager.tareaActual['steps'];
-            }
-            map['by'] = _taskManager.tareaActual['by'];
-            map['forStudent'] = _taskManager.tareaActual['forStudent'];
-          }
-        }
-        loadedTasks.add(_mapApiTaskToItem(map));
-      }
+    final List<StudentTaskItem> loadedTasks = [];
+    for (final map in todayMaps) {
+    final int? taskId = int.tryParse(
+    (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
+    );
+    if (taskId != null) {
+    final bool ok = await _taskManager.getTaskDetails(taskId);
+    if (ok) {
+    if (_taskManager.tareaActual['steps'] is List) {
+    map['steps'] = _taskManager.tareaActual['steps'];
+    }
+    map['originId'] = _taskManager.tareaActual['originId'];
+    map['beginDateTime'] ??= _taskManager.tareaActual['beginDateTime'] ??
+    _taskManager.tareaActual['beginTime'];
+    map['duration'] ??= _taskManager.tareaActual['duration'];
+    }
+    }
+    loadedTasks.add(_mapApiTaskToItem(map));
+    }
 
-      await Future.wait(
-        loadedTasks.map((t) async {
-          final task = t as StudentTaskItem;
-          if (task.thumbnailBytes == null && task.directImageUrl == null) {
-            try {
-              final pictos = await _arasaacService.searchPictograms(task.keyword);
-              if (pictos.isNotEmpty) {
-                task.pictogram = pictos.first;
-              }
-            } catch (_) {}
-          }
-        }),
-      );
+    loadedTasks.sort((a, b) {
+    final dtA = a.beginDateTime ?? DateTime(2100);
+    final dtB = b.beginDateTime ?? DateTime(2100);
+    return dtA.compareTo(dtB);
+    });
 
-      if (!mounted) return;
-      setState(() {
-        _tasks = loadedTasks;
-        _currentPage = 0;
-        _isLoading = false;
-      });
+    await Future.wait(
+    loadedTasks.map((task) async {
+    if (task.thumbnailBytes == null && task.directImageUrl == null) {
+    try {
+    final pictos = await _arasaacService.searchPictograms(task.keyword);
+    if (pictos.isNotEmpty) {
+    task.pictogram = pictos.first;
+    }
+    } catch (_) {}
+    }
+    }),
+    );
+
+    if (!mounted) return;
+    setState(() {
+    _tasks = loadedTasks;
+    _currentPage = 0;
+    _isLoading = false;
+    });
     } catch (e) {
-      print('Error cargando horario diario: $e');
-      if (!mounted) return;
-      setState(() => _isLoading = false);
+    print('Error cargando horario diario: $e');
+    if (!mounted) return;
+    setState(() => _isLoading = false);
     }
   }
 
@@ -229,24 +268,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     final String title =
     (map['title'] ?? map['name'] ?? 'Sin título').toString();
 
-    final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
-    final DateTime? beginDateTime = rawBegin != null
-        ? DateTime.tryParse(rawBegin.toString())?.toLocal()
-        : null;
-
-    final dynamic authorId = map['by'] ?? map['authorId'];
-    final dynamic studentId = map['forStudent'];
-    final bool isCreatedByCurrentUser = authorId != null &&
-        studentId != null &&
-        authorId.toString() == studentId.toString();
-
-    final String? timeRange = _buildTimeRange(rawBegin, map['duration']);
-    final String? durationLabel = _formatDuration(map);
-
-    final List rawSteps = (map['steps'] is List) ? map['steps'] : [];
-    final List parsedSteps = rawSteps.isNotEmpty
-        ? _parseStepsFromResult(rawSteps, title.toLowerCase())
-        : [];
+    final DateTime? beginDateTime = _parseBeginDateTime(map);
 
     DateTime? endDateTime;
     if (beginDateTime != null && map['duration'] != null) {
@@ -258,7 +280,22 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
         endDateTime =
             beginDateTime.add(Duration(hours: h, minutes: m, seconds: s));
       }
+    } else if (beginDateTime != null && map['durationMinutes'] != null) {
+      final int? mins = int.tryParse(map['durationMinutes'].toString());
+      if (mins != null && mins > 0) {
+        endDateTime = beginDateTime.add(Duration(minutes: mins));
+      }
     }
+
+    final bool isCreatedByCurrentUser = map['originId'] == null;
+
+    final String? timeRange = _buildTimeRange(beginDateTime, endDateTime);
+    final String? durationLabel = _formatDuration(map);
+
+    final List rawSteps = (map['steps'] is List) ? map['steps'] : [];
+    final List parsedSteps = rawSteps.isNotEmpty
+        ? _parseStepsFromResult(rawSteps, title.toLowerCase())
+        : [];
 
     final bool isCompletedApi =
         map['completed'] == true || map['completed'] == 1;
@@ -300,25 +337,16 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     );
   }
 
-  String? _buildTimeRange(dynamic rawBegin, dynamic rawDuration) {
-    if (rawBegin == null) return null;
-    final DateTime? start = DateTime.tryParse(rawBegin.toString())?.toLocal();
+  String? _buildTimeRange(DateTime? start, DateTime? end) {
     if (start == null) return null;
 
     final String startStr =
         '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
 
-    if (rawDuration != null) {
-      final parts = rawDuration.toString().split(':');
-      if (parts.length >= 2) {
-        final int h = int.tryParse(parts[0]) ?? 0;
-        final int m = int.tryParse(parts[1]) ?? 0;
-        final int s = parts.length >= 3 ? (int.tryParse(parts[2]) ?? 0) : 0;
-        final end = start.add(Duration(hours: h, minutes: m, seconds: s));
-        final String endStr =
-            '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
-        return '$startStr-\n$endStr';
-      }
+    if (end != null) {
+      final String endStr =
+          '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
+      return '$startStr-\n$endStr';
     }
     return startStr;
   }
@@ -489,7 +517,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const AddTaskPage(userRole: 'student'),
+        builder: (context) => const CreateTaskAccessiblePage(),
       ),
     );
 
@@ -783,10 +811,12 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
         constraints: const BoxConstraints(minHeight: 118),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.taskCardBg,
+          color: isCurrentActive
+              ? const Color(0xFFC8E6C9)
+              : AppColors.taskCardBg,
           borderRadius: BorderRadius.circular(28),
           border: isCurrentActive
-              ? Border.all(color: AppColors.completedGreen, width: 2.2)
+              ? Border.all(color: const Color(0xFF2E7D32), width: 3.0)
               : null,
         ),
         child: Row(
@@ -903,74 +933,45 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
               ),
             ),
             const SizedBox(width: 8),
-            GestureDetector(
-              onTap: () async {
-                if (!task.isInProgress) {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Solo puedes completar una tarea mientras está en curso',
-                      ),
-                      backgroundColor: Colors.orange,
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                  return;
-                }
-
-                if (task.id == null) return;
-                final bool ok =
-                await _taskManager.toggleTaskCompletion(task.id!);
-                if (!mounted) return;
-
-                if (ok) {
-                  setState(() {
-                    task.isCompletedInApi = !completed;
-                    task.completedSteps =
-                    task.isCompletedInApi ? task.totalSteps : 0;
-                    if (task.customSteps != null) {
-                      for (final step in task.customSteps!) {
-                        (step as TaskStepViewItem).isCompleted =
-                            task.isCompletedInApi;
-                      }
-                    }
-                  });
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        _taskManager.lastError ??
-                            'No se pudo actualizar la tarea',
-                      ),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
-              },
-              child: Opacity(
-                opacity: task.isInProgress ? 1.0 : 0.45,
-                child: Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: completed
-                        ? AppColors.completedGreen
-                        : Colors.transparent,
-                    border: Border.all(color: Colors.black, width: 3.0),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.check_rounded,
-                      size: 36,
-                      color: Colors.black,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            _buildTaskStatusIndicator(completed),
           ],
+        ),
+      ),
+    );
+  }
+  Widget _buildTaskStatusIndicator(bool completed) {
+    if (completed) {
+      return Container(
+        width: 58,
+        height: 58,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: const Color(0xFF4CAF50),
+          border: Border.all(color: const Color(0xFF2E7D32), width: 3.0),
+        ),
+        child: const Center(
+          child: Icon(
+            Icons.check_rounded,
+            size: 38,
+            color: Colors.white,
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: 58,
+      height: 58,
+      child: Image.asset(
+        'imgs/mano_abajo.png',
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => const RotatedBox(
+          quarterTurns: 2,
+          child: Icon(
+            Icons.pan_tool_alt_rounded,
+            size: 46,
+            color: Colors.black87,
+          ),
         ),
       ),
     );

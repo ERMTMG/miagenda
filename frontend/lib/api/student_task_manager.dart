@@ -59,7 +59,8 @@ class StudentTaskManager {
 
   /// Crea una tarea personal para el alumno logueado (POST /api/student/tasks).
   /// Devuelve el taskId creado o null si ha fallado (el motivo queda en [lastError]).
-  Future<int?> createTask(Map<String, dynamic> taskData) async {
+  /// Crea una nueva tarea del alumno (POST /api/student/tasks).
+  Future<int?> createTask(Map<String, dynamic> payload) async {
     final String? cookie = _auth.cookie;
     lastError = null;
 
@@ -75,23 +76,24 @@ class StudentTaskManager {
           'Content-Type': 'application/json',
           'Cookie': cookie,
         },
-        body: jsonEncode(taskData),
+        body: jsonEncode(payload),
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        return data['taskId'];
+        return int.tryParse((data['taskId'] ?? '').toString());
       } else {
         try {
           final errData = jsonDecode(response.body);
-          final String errMsg = (errData['error'] ?? '').toString();
-          if (errMsg == 'Task must be outside school time') {
-            lastError = 'La tarea debe estar fuera del horario escolar.';
-          } else if (errMsg == 'Task must not intersect others') {
-            lastError = 'Esa hora se solapa con otra tarea que ya tienes.';
+          final String rawErr =
+          (errData['error'] ?? errData['message'] ?? '').toString();
+          if (rawErr == 'Task must not intersect others') {
+            lastError = 'Ya tienes otra tarea a esa hora. Elige otro horario.';
+          } else if (rawErr == 'Invalid date') {
+            lastError = 'La fecha u hora seleccionada no es válida.';
           } else {
-            lastError = errMsg.isNotEmpty
-                ? errMsg
+            lastError = rawErr.isNotEmpty
+                ? rawErr
                 : 'Error al crear la tarea (${response.statusCode})';
           }
         } catch (_) {
