@@ -73,3 +73,27 @@ export async function createNewVirtualTask(tutorId, forType, id, virtualTaskCrea
     );
     return result.insertId;
 }
+
+/**
+ * 
+ * @param {number} studentId 
+ * @param {'L' | 'M' | 'X' | 'J' | 'V' | 'S' | 'D'} day 
+ */
+export async function getVirtualTasksForStudent(studentId, day) {
+    const QUERY = `SELECT
+        v.vt_id,
+        v.title,
+        v.thumbnail,
+        v.begin_time,
+        v.duration,
+        v.routine_weekdays
+    FROM ma_virtual_tasks v
+    WHERE 
+        (
+            v.assigned_student_id = ?
+            OR EXISTS(SELECT 1 FROM ma_class_members c WHERE c.member_id = ? AND c.class_id = v.assigned_class_id)
+        ) 
+        AND FIND_IN_SET(?, v.routine_weekdays);`;
+    /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, [studentId, studentId, day]);
+    return rows.map(convertVirtualTaskRow);
+}

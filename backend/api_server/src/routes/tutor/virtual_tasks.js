@@ -19,7 +19,7 @@ export let VirtualTaskCreationData = {};
  * Define las rutas de la API para la gestión de tareas por parte de tutores (profesionales o familiares). PREFIJO: /api/tutor
  * @param {fastify.FastifyInstance} fastify 
  */
-export default async function tutorTaskRoutes(fastify) {
+export default async function tutorVirtualTaskRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRoleAnyOf([UserRole.PROFESSIONAL, UserRole.FAMILY_TUTOR]));
 
