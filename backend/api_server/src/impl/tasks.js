@@ -6,7 +6,7 @@ import { getUserRole } from "./user_management.js";
 /**
  * @typedef {{
  *  id: number,
- *  name: string,
+ *  title: string,
  *  thumbnail: string | null,
  *  beginDateTime: string,
  *  duration: string,
@@ -23,7 +23,7 @@ export let TaskRow = {}
 function convertTaskRow(row) {
     return {
         id: row.task_id,
-        name: row.title,
+        title: row.title,
         thumbnail: (row.thumbnail === null ? null : row.thumbnail.toString('base64')),
         beginDateTime: row.begin_date_time.toISOString(),
         duration: row.duration,
@@ -248,7 +248,7 @@ export async function getTaskDetails(taskId) {
  */
 export async function setTaskData(taskId, changes) {
     const updateData = {
-        title: changes.name,
+        title: changes.title,
         thumbnail: changes.thumbnail,
     };
     const updatedFields = Object.keys(updateData).filter((k) => updateData[k] !== undefined);

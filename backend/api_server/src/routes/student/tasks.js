@@ -14,7 +14,7 @@ export let TaskCreationData = {};
 
 /**
  * @typedef {{
- *  name?: string,
+ *  title?: string,
  *  thumbnail?: Buffer?,
  * }} TaskChanges
  */
@@ -62,11 +62,11 @@ export default async function studentTaskRoutes(fastify) {
         schema: {
             body: {
                 type: 'object',
-                required: ['name', 'thumbnail', 'beginDateTime', 'duration'],
+                required: ['title', 'thumbnail', 'beginDateTime', 'duration'],
                 additionalProperties: false,
                 properties: {
                     name: {
-                        type: 'string',
+                        title: 'string',
                         minLength: 1,
                         maxLength: 255,
                     },
@@ -90,14 +90,14 @@ export default async function studentTaskRoutes(fastify) {
         /** @type {number} */ const studentId = request.userId;
         /** 
          * @type {{
-         *  name: string,
+         *  title: string,
          *  thumbnail: string | null,
          *  beginDateTime: string,
          *  duration: string
          * }}  */ 
         const body = request.body
         /** @type {TaskCreationData} */ const taskCreationData = {
-            title: body.name,
+            title: body.title,
             thumbnail: (body.thumbnail === null) ? null : Buffer.from(body.thumbnail, 'base64'),
             beginTime: new Date(body.beginDateTime),
             duration: body.duration
@@ -168,7 +168,7 @@ export default async function studentTaskRoutes(fastify) {
                 required: [],
                 additionalProperties: false,
                 properties: {
-                    name: {
+                    title: {
                         type: 'string',
                         minLength: 1,
                         maxLength: 255,
@@ -189,10 +189,10 @@ export default async function studentTaskRoutes(fastify) {
                 error: 'User can not access task'
             });
         }
-        /** @type {{ name?: string, thumbnail?: string? }} */
-        const { name, thumbnail: thumbnailRaw } = request.body;
+        /** @type {{ title?: string, thumbnail?: string? }} */
+        const { title, thumbnail: thumbnailRaw } = request.body;
         const taskChanges = {
-            name,
+            title,
             thumbnail: (typeof thumbnailRaw !== 'string') ? thumbnailRaw : Buffer.from(thumbnailRaw, 'base64')
         };
         const result = await setTaskData(taskId, taskChanges);
