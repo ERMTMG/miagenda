@@ -4,7 +4,7 @@ import '../components/custom_app_bar.dart';
 import '../components/user_accesibility_info.dart';
 
 class ChooseDatePage extends StatefulWidget {
-  final ValueChanged<DateTime>? onConfirmDate;
+  final ValueChanged? onConfirmDate;
 
   const ChooseDatePage({
     super.key,
@@ -21,8 +21,8 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
 
   ArasaacPictogram? _pictoCalendario;
 
-  static const List<String> _weekDays = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-  static const List<String> _months = [
+  static const List _weekDays = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  static const List _months = [
     'Enero',
     'Febrero',
     'Marzo',
@@ -126,9 +126,19 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
       builder: (context, _) {
         final Color bgColor = _accessibilityInfo.backgroundColor;
         final Color textCol = _accessibilityInfo.textColor;
+        final Color primary = _accessibilityInfo.primaryColor;
+        final Color softPill = _accessibilityInfo.softPillColor;
+        final Color cardBg = _accessibilityInfo.cardColor;
+        final double fScale = _accessibilityInfo.fontScale;
+
+        // Fondo de las píldoras adaptado al tema elegido y al modo claro/oscuro
         final Color pillBg = _accessibilityInfo.isDarkMode
-            ? _accessibilityInfo.cardColor
-            : const Color(0xFFE6E1DF);
+            ? Color.alphaBlend(primary.withValues(alpha: 0.22), cardBg)
+            : softPill;
+
+        final Color arrowBg = _accessibilityInfo.isDarkMode
+            ? Color.alphaBlend(primary.withValues(alpha: 0.32), cardBg)
+            : Color.alphaBlend(primary.withValues(alpha: 0.18), softPill);
 
         return Scaffold(
           backgroundColor: bgColor,
@@ -137,7 +147,8 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
           ),
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 16.0),
+              padding:
+              const EdgeInsets.symmetric(horizontal: 18.0, vertical: 16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -148,7 +159,7 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
                     'Hoy es...',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 28,
+                      fontSize: 28 * fScale,
                       fontWeight: FontWeight.w400,
                       color: textCol,
                     ),
@@ -160,10 +171,13 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
                   _buildSelectorSection(
                     label: 'Día de la semana',
                     textColor: textCol,
+                    primaryColor: primary,
                     pillBackground: pillBg,
+                    arrowBackground: arrowBg,
+                    fontScale: fScale,
                     onPrevious: () => _changeWeekday(-1),
                     onNext: () => _changeWeekday(1),
-                    centerContent: _buildWeekdayStrip(),
+                    centerContent: _buildWeekdayStrip(primary),
                   ),
 
                   const SizedBox(height: 18),
@@ -172,7 +186,10 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
                   _buildSelectorSection(
                     label: 'Mes del año',
                     textColor: textCol,
+                    primaryColor: primary,
                     pillBackground: pillBg,
+                    arrowBackground: arrowBg,
+                    fontScale: fScale,
                     onPrevious: () => _changeMonth(-1),
                     onNext: () => _changeMonth(1),
                     centerContent: Row(
@@ -199,11 +216,11 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
                         const SizedBox(width: 12),
                         Flexible(
                           child: Text(
-                            _months[_selectedMonthIndex],
+                            _months[_selectedMonthIndex].toString(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 24,
+                              fontSize: 24 * fScale,
                               fontWeight: FontWeight.w400,
                               color: textCol,
                             ),
@@ -219,14 +236,17 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
                   _buildSelectorSection(
                     label: 'Día del mes',
                     textColor: textCol,
+                    primaryColor: primary,
                     pillBackground: pillBg,
+                    arrowBackground: arrowBg,
+                    fontScale: fScale,
                     onPrevious: () => _changeDay(-1),
                     onNext: () => _changeDay(1),
                     centerContent: Text(
                       '$_selectedDay',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 26,
+                        fontSize: 26 * fScale,
                         fontWeight: FontWeight.w400,
                         color: textCol,
                       ),
@@ -239,14 +259,17 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
                   _buildSelectorSection(
                     label: 'Año',
                     textColor: textCol,
+                    primaryColor: primary,
                     pillBackground: pillBg,
+                    arrowBackground: arrowBg,
+                    fontScale: fScale,
                     onPrevious: () => _changeYear(-1),
                     onNext: () => _changeYear(1),
                     centerContent: Text(
                       '$_selectedYear',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 26,
+                        fontSize: 26 * fScale,
                         fontWeight: FontWeight.w400,
                         color: textCol,
                       ),
@@ -266,9 +289,9 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
                         height: 78 * _accessibilityInfo.buttonScale.clamp(0.9, 1.2),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.transparent,
+                          color: pillBg,
                           border: Border.all(
-                            color: textCol,
+                            color: primary,
                             width: 4.0,
                           ),
                         ),
@@ -291,7 +314,7 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
 
           // PIE DE PÁGINA COPYRIGHT
           bottomNavigationBar: Container(
-            color: _accessibilityInfo.cardColor,
+            color: cardBg,
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: Row(
               children: [
@@ -313,8 +336,8 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
     );
   }
 
-  /// Tira pictográfica L M X J V S D con el día activo resaltado en amarillo lima y borde grueso
-  Widget _buildWeekdayStrip() {
+  /// Tira pictográfica L M X J V S D con el día activo resaltado
+  Widget _buildWeekdayStrip(Color primaryColor) {
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(
@@ -338,13 +361,13 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
               decoration: BoxDecoration(
                 color: isSelected ? const Color(0xFFD4E127) : Colors.white,
                 border: Border.all(
-                  color: Colors.black,
-                  width: isSelected ? 2.5 : 1.2,
+                  color: isSelected ? primaryColor : Colors.black87,
+                  width: isSelected ? 2.8 : 1.2,
                 ),
               ),
               alignment: Alignment.center,
               child: Text(
-                _weekDays[index],
+                _weekDays[index].toString(),
                 style: TextStyle(
                   fontSize: isSelected ? 20 : 14,
                   fontWeight: FontWeight.w700,
@@ -362,7 +385,10 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
   Widget _buildSelectorSection({
     required String label,
     required Color textColor,
+    required Color primaryColor,
     required Color pillBackground,
+    required Color arrowBackground,
+    required double fontScale,
     required VoidCallback onPrevious,
     required VoidCallback onNext,
     required Widget centerContent,
@@ -377,7 +403,7 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 18,
+            fontSize: 18 * fontScale,
             fontWeight: FontWeight.w400,
             color: textColor,
           ),
@@ -390,6 +416,9 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
               icon: Icons.keyboard_double_arrow_left,
               onTap: onPrevious,
               scale: scale,
+              backgroundColor: arrowBackground,
+              borderColor: primaryColor,
+              iconColor: textColor,
             ),
             const SizedBox(width: 10),
 
@@ -397,10 +426,15 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
             Expanded(
               child: Container(
                 constraints: BoxConstraints(minHeight: 54 * scale),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
                   color: pillBackground,
                   borderRadius: BorderRadius.circular(30),
+                  border: Border.all(
+                    color: primaryColor.withValues(alpha: 0.45),
+                    width: 1.5,
+                  ),
                 ),
                 alignment: Alignment.center,
                 child: centerContent,
@@ -413,6 +447,9 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
               icon: Icons.keyboard_double_arrow_right,
               onTap: onNext,
               scale: scale,
+              backgroundColor: arrowBackground,
+              borderColor: primaryColor,
+              iconColor: textColor,
             ),
           ],
         ),
@@ -424,22 +461,29 @@ class _ChooseDatePageState extends State<ChooseDatePage> {
     required IconData icon,
     required VoidCallback onTap,
     required double scale,
+    required Color backgroundColor,
+    required Color borderColor,
+    required Color iconColor,
   }) {
     return InkWell(
       borderRadius: BorderRadius.circular(20),
       onTap: onTap,
       child: Container(
         width: 44 * scale,
-        height: 32 * scale,
+        height: 34 * scale,
         decoration: BoxDecoration(
-          color: Colors.grey[350],
+          color: backgroundColor,
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: borderColor.withValues(alpha: 0.55),
+            width: 1.4,
+          ),
         ),
         alignment: Alignment.center,
         child: Icon(
           icon,
           size: 20 * scale,
-          color: Colors.black87,
+          color: iconColor,
         ),
       ),
     );
