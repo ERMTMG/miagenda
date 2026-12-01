@@ -1,6 +1,6 @@
 import { getClassMemberList } from "../../impl/class_management.js";
 import { checkTutorManagement } from "../../impl/tutor_management.js";
-import { canUserSeeVirtualTask, createNewVirtualTask, getVirtualTaskDetails, getVirtualTasksList } from "../../impl/virtual_tasks.js";
+import { addVirtualTaskStep, canUserSeeVirtualTask, createNewVirtualTask, getVirtualTaskDetails, getVirtualTasksList } from "../../impl/virtual_tasks.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -227,5 +227,70 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         } 
         const virtualTaskDetails = await getVirtualTaskDetails(virtualTaskId);
         return virtualTaskDetails;
-    })
+    });
+
+    fastify.post('/virtualTasks/:taskId/steps', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            },
+            body: {
+                type: 'object',
+                required: ['stepName', 'pictogramId'],
+                additionalProperties: false,
+                properties: {
+                    stepName: {
+                        type: 'string',
+                        minLength: 4,
+                        maxLength: 128,
+                    },
+                    pictogramId: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: 255
+                    },
+                    beginTime: {
+                        type: 'string',
+                        pattern: "^([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$"
+                    },
+                    endTime: {
+                        type: 'string',
+                        pattern: "^([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$"
+                    },
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const tutorId = request.userId;
+        /** @type {number} */ const virtualTaskId = request.params.taskId;
+        if(!(await canUserSeeVirtualTask(tutorId, virtualTaskId))) {
+            return reply.code(400).send({
+                error: 'User can not access virtual task'
+            });
+        }
+        /** @type {{ stepName: string, pictogramId: string, beginTime?: string, endTime?: string }} */
+        const { stepName, pictogramId, beginTime, endTime } = request.body;
+        if(beginTime === undefined && endTime !== undefined
+        || beginTime !== undefined && endTime === undefined) {
+            return reply.code(400).send({
+                error: 'Begin time and end time must be both present or absent'
+            });
+        }
+        const beginEndTimes = (beginTime === undefined || endTime === undefined) ? null : { beginTime, endTime };
+        const result = await addVirtualTaskStep(virtualTaskId, stepName, pictogramId, beginEndTimes);
+        if(result === 'intersect') {
+            return reply.code(400).send({
+                error: 'Task step must not intersect others'
+            });
+        }
+        return { added: result };
+    });
 }

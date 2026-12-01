@@ -284,3 +284,56 @@ export async function realizeVirtualTask(virtualTaskId, forDay, studentId) {
     ]);
     return result.insertId;
 }
+
+/**
+ * 
+ * @param {number} virtualTaskId 
+ * @param {{ beginTime: string, endTime: string }} beginEndTimes 
+ */
+async function doesVtStepIntersectPreexisting(virtualTaskId, beginEndTimes) {
+    const [beginTimeMinutes, endTimeMinutes] = [beginEndTimes.beginTime, beginEndTimes.endTime].map(hhmmssToMinutes);
+    const otherTasks = (await getVirtualTaskSteps(virtualTaskId))
+        .filter(task => (task.beginTime !== undefined))
+        .map(/** @param {VirtualTaskStep & {beginTime: string, endTime: string}} task */ (task) => {
+            return {
+                begin: hhmmssToMinutes(task.beginTime),
+                end: hhmmssToMinutes(task.endTime),
+            };
+        }); // otherTasks está ordenada con respecto a los tiempos de inicio. TODO: hacer algo con respecto a eso
+
+    const lastBeginBeforeTask = otherTasks.findLast(otherTask => (otherTask.begin <= beginTimeMinutes));
+    if(lastBeginBeforeTask !== undefined && lastBeginBeforeTask.end > beginTimeMinutes) {
+        return true;
+    }
+    const firstEndAfterTask = otherTasks.find(otherTask => (otherTask.end >= endTimeMinutes));
+    if(firstEndAfterTask !== undefined && firstEndAfterTask.begin < endTimeMinutes) {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * 
+ * @param {number} virtualTaskId 
+ * @param {string} stepName 
+ * @param {string} pictogramId 
+ * @param {{ beginTime: string, endTime: string } | null} beginEndTimes 
+ */
+export async function addVirtualTaskStep(virtualTaskId, stepName, pictogramId, beginEndTimes) {
+    const specifiesTime = beginEndTimes !== null;
+    if(specifiesTime && (await doesVtStepIntersectPreexisting(virtualTaskId, beginEndTimes))) {
+        return 'intersect';
+    }
+
+    const QUERY = (specifiesTime) 
+      ? 'INSERT INTO ma_vt_steps (vt_id, step_name, pictogram_id, begin_relative_time, end_relative_time) VALUES (?, ?, ?, ?, ?);'
+      : 'INSERT INTO ma_vt_steps (vt_id, step_name, pictogram_id) VALUES (?, ?, ?);';
+    const [result, _] = await getDbPool().execute(
+        QUERY, 
+        (specifiesTime) 
+          ? [virtualTaskId, stepName, pictogramId, beginEndTimes.beginTime, beginEndTimes.endTime]
+          : [virtualTaskId, stepName, pictogramId]
+    );
+    return (result.affectedRows > 0);
+}
