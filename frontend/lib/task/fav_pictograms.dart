@@ -102,7 +102,7 @@ class _FavPictogramsPageState extends State<FavPictogramsPage> {
 
               // Contenido central sin cajas grises vacías por defecto
               if (_isLoading)
-                const SizedBox(
+                SizedBox(
                   height: 220,
                   child: Center(
                     child: CircularProgressIndicator(

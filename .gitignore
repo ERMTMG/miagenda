@@ -14,3 +14,4 @@ frontend/lib/class_menu.dart
 frontend/lib/alta_clase.dart
 frontend/lib/api/admin_service.dart
 frontend/lib/api/auth_service.dart
+frontend/pubspec.lock

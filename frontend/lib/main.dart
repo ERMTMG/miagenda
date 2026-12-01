@@ -1,62 +1,125 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/accesible_login.dart';
+import 'api/auth_service.dart';
 import 'components/user_accesibility_info.dart';
-// importa tu página inicial...
 
 void main() {
   runApp(const SeluvisApp());
 }
 
-class SeluvisApp extends StatelessWidget {
+class SeluvisApp extends StatefulWidget {
   const SeluvisApp({super.key});
 
   @override
+  State<SeluvisApp> createState() => _SeluvisAppState();
+}
+
+class _SeluvisAppState extends State<SeluvisApp> {
+  final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
+
+  @override
+  void initState() {
+    super.initState();
+    // Si ya hay sesión activa (p. ej. tras un Hot Restart), trae la config de la API
+    if (AuthService().cookie != null) {
+      _accessibilityInfo.loadFromApi();
+    }
+  }
+
+  ThemeData _buildTheme({required bool isDark}) {
+    final palette = _accessibilityInfo.currentPalette;
+    final Color primary = palette.primaryColor;
+    final Color softPill = palette.softPillColor;
+    final Color bg = isDark ? palette.darkBackground : palette.lightBackground;
+    final Color cardBg =
+    isDark ? palette.cardColorDark : palette.cardColorLight;
+    final Color textCol = isDark ? Colors.white : Colors.black87;
+    final double btnScale = _accessibilityInfo.buttonScale;
+
+    final ButtonStyle scaledButtonStyle = ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size(0, 48 * btnScale)),
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(
+          horizontal: 16 * btnScale,
+          vertical: 10 * btnScale,
+        ),
+      ),
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: isDark ? Brightness.dark : Brightness.light,
+
+      // themeColor de la API ('purple' | 'blue' | 'red' | 'green' | 'orange')
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: primary,
+        primary: primary,
+        secondaryContainer: softPill,
+        surface: cardBg,
+        brightness: isDark ? Brightness.dark : Brightness.light,
+      ),
+      scaffoldBackgroundColor: bg,
+      cardColor: cardBg,
+      appBarTheme: AppBarTheme(
+        backgroundColor: primary,
+        foregroundColor: isDark ? Colors.white : Colors.black,
+        elevation: 0,
+      ),
+
+      // buttonSize de la API ('xs' | 's' | 'm' | 'l' | 'xl') propagado a los botones
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: primary,
+          foregroundColor: Colors.white,
+        ).merge(scaledButtonStyle),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: textCol,
+          side: BorderSide(color: primary),
+        ).merge(scaledButtonStyle),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: primary,
+        ).merge(scaledButtonStyle),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          iconSize: 24 * btnScale,
+          minimumSize: Size(44 * btnScale, 44 * btnScale),
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final accessibilityInfo = UserAccessibilityInfo();
-
     return ListenableBuilder(
-      listenable: accessibilityInfo,
+      listenable: _accessibilityInfo,
       builder: (context, _) {
-        final primary = accessibilityInfo.primaryColor;
-        final isDark = accessibilityInfo.isDarkMode;
-
         return MaterialApp(
           title: 'Seluvis',
           debugShowCheckedModeBanner: false,
 
-          // 1. Aquí se conecta el color único con toda la paleta nativa de Flutter
-          theme: ThemeData(
-            useMaterial3: true,
-            brightness: isDark ? Brightness.dark : Brightness.light,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: primary,
-              primary: primary,
-              brightness: isDark ? Brightness.dark : Brightness.light,
-            ),
-            scaffoldBackgroundColor: accessibilityInfo.backgroundColor,
-            appBarTheme: AppBarTheme(
-              backgroundColor: primary,
-              foregroundColor: Colors.white,
-            ),
-            elevatedButtonTheme: ElevatedButtonThemeData(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primary,
-                foregroundColor: Colors.white,
-              ),
-            ),
-          ),
+          // theme de la API ('light' | 'dark') + themeColor + buttonSize
+          theme: _buildTheme(isDark: false),
+          darkTheme: _buildTheme(isDark: true),
+          themeMode: _accessibilityInfo.isDarkMode
+              ? ThemeMode.dark
+              : ThemeMode.light,
 
-          // 2. Bonus: aplica también el tamaño de letra globalmente en toda la app
+          // fontSize de la API ('xs' | 's' | 'm' | 'l' | 'xl') aplicado globalmente
           builder: (context, child) {
             return MediaQuery(
               data: MediaQuery.of(context).copyWith(
-                textScaler: TextScaler.linear(accessibilityInfo.fontScale),
+                textScaler: TextScaler.linear(_accessibilityInfo.fontScale),
               ),
-              child: child!,
+              child: child ?? const SizedBox.shrink(),
             );
           },
 
-          home: const AccessibleLoginPage(), // Cambia esto por tu Home
+          home: const AccessibleLoginPage(),
         );
       },
     );

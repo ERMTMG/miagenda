@@ -554,7 +554,7 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
               // 3. LISTA DE 3 TARJETAS DE TAREAS POR PÁGINA (SOLO LECTURA)
               Expanded(
                 child: _isLoading
-                    ? const Center(
+                    ? Center(
                   child: CircularProgressIndicator(
                       color: AppColors.primaryLilac),
                 )

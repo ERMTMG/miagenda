@@ -513,7 +513,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(30),
-                      borderSide: const BorderSide(
+                      borderSide: BorderSide(
                         color: AppColors.primaryLilac,
                         width: 2.0,
                       ),

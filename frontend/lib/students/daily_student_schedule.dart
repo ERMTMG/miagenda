@@ -1,18 +1,19 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
 import '../api/student_task_manager.dart';
-import '../task/create_task_accesible.dart';
-import '../task/task_pool.dart'; // Ajusta la ruta si lo tienes en otra carpeta
-import 'weekly_student_schedule.dart';
-import '../task/task_view.dart';
 import '../components/app_colors.dart';
+import '../components/arasaac_pictogram_box.dart';
 import '../components/custom_app_bar.dart';
 import '../components/pill_pagination.dart';
-import '../components/arasaac_pictogram_box.dart';
+import '../task/create_task_accesible.dart';
 import '../task/modificar_tarea.dart';
-import 'dart:async';
+import '../task/task_pool.dart';
+import '../task/task_view.dart';
+import '../task/view_created_student_task.dart';
+import 'weekly_student_schedule.dart';
 
 class StudentTaskItem {
   final int? id;
@@ -93,6 +94,8 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
   ArasaacPictogram? _pictoHoja;
   ArasaacPictogram? _pictoCalendario;
   ArasaacPictogram? _pictoReloj;
+  ArasaacPictogram? _pictoSeleccionar;
+  ArasaacPictogram? _pictoAnadir;
 
   bool _isLoading = true;
   int _currentPage = 0;
@@ -150,6 +153,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     _activeRefreshTimer?.cancel();
     super.dispose();
   }
+
   DateTime? _parseBeginDateTime(Map<String, dynamic> map) {
     final dynamic rawBegin = map['beginDateTime'] ??
         map['beginTime'] ??
@@ -185,10 +189,14 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
           _arasaacService.searchPictograms('hoja'),
           _arasaacService.searchPictograms('calendario'),
           _arasaacService.searchPictograms('reloj'),
+          _arasaacService.searchPictograms('elegir'),
+          _arasaacService.searchPictograms('añadir'),
         ]);
         if (fixedResults[0].isNotEmpty) _pictoHoja = fixedResults[0].first;
         if (fixedResults[1].isNotEmpty) _pictoCalendario = fixedResults[1].first;
         if (fixedResults[2].isNotEmpty) _pictoReloj = fixedResults[2].first;
+        if (fixedResults[3].isNotEmpty) _pictoSeleccionar = fixedResults[3].first;
+        if (fixedResults[4].isNotEmpty) _pictoAnadir = fixedResults[4].first;
       } catch (e) {
         print('[DAILY] Error en pictogramas fijos: $e');
       }
@@ -196,69 +204,69 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
       final now = DateTime.now();
       final List todayMaps = [];
 
-    for (final raw in apiTasks) {
-    if (raw is! Map) continue;
-    final map = Map<String, dynamic>.from(raw);
+      for (final raw in apiTasks) {
+        if (raw is! Map) continue;
+        final map = Map<String, dynamic>.from(raw);
 
-    final DateTime? beginDt = _parseBeginDateTime(map);
-    if (beginDt != null &&
-    (beginDt.year != now.year ||
-    beginDt.month != now.month ||
-    beginDt.day != now.day)) {
-    continue;
-    }
-    todayMaps.add(map);
-    }
+        final DateTime? beginDt = _parseBeginDateTime(map);
+        if (beginDt != null &&
+            (beginDt.year != now.year ||
+                beginDt.month != now.month ||
+                beginDt.day != now.day)) {
+          continue;
+        }
+        todayMaps.add(map);
+      }
 
-    final List<StudentTaskItem> loadedTasks = [];
-    for (final map in todayMaps) {
-    final int? taskId = int.tryParse(
-    (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
-    );
-    if (taskId != null) {
-    final bool ok = await _taskManager.getTaskDetails(taskId);
-    if (ok) {
-    if (_taskManager.tareaActual['steps'] is List) {
-    map['steps'] = _taskManager.tareaActual['steps'];
-    }
-    map['originId'] = _taskManager.tareaActual['originId'];
-    map['beginDateTime'] ??= _taskManager.tareaActual['beginDateTime'] ??
-    _taskManager.tareaActual['beginTime'];
-    map['duration'] ??= _taskManager.tareaActual['duration'];
-    }
-    }
-    loadedTasks.add(_mapApiTaskToItem(map));
-    }
+      final List<StudentTaskItem> loadedTasks = [];
+      for (final map in todayMaps) {
+        final int? taskId = int.tryParse(
+          (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
+        );
+        if (taskId != null) {
+          final bool ok = await _taskManager.getTaskDetails(taskId);
+          if (ok) {
+            if (_taskManager.tareaActual['steps'] is List) {
+              map['steps'] = _taskManager.tareaActual['steps'];
+            }
+            map['originId'] = _taskManager.tareaActual['originId'];
+            map['beginDateTime'] ??= _taskManager.tareaActual['beginDateTime'] ??
+                _taskManager.tareaActual['beginTime'];
+            map['duration'] ??= _taskManager.tareaActual['duration'];
+          }
+        }
+        loadedTasks.add(_mapApiTaskToItem(map));
+      }
 
-    loadedTasks.sort((a, b) {
-    final dtA = a.beginDateTime ?? DateTime(2100);
-    final dtB = b.beginDateTime ?? DateTime(2100);
-    return dtA.compareTo(dtB);
-    });
+      loadedTasks.sort((a, b) {
+        final dtA = a.beginDateTime ?? DateTime(2100);
+        final dtB = b.beginDateTime ?? DateTime(2100);
+        return dtA.compareTo(dtB);
+      });
 
-    await Future.wait(
-    loadedTasks.map((task) async {
-    if (task.thumbnailBytes == null && task.directImageUrl == null) {
-    try {
-    final pictos = await _arasaacService.searchPictograms(task.keyword);
-    if (pictos.isNotEmpty) {
-    task.pictogram = pictos.first;
-    }
-    } catch (_) {}
-    }
-    }),
-    );
+      await Future.wait(
+        loadedTasks.map((task) async {
+          if (task.thumbnailBytes == null && task.directImageUrl == null) {
+            try {
+              final pictos = await _arasaacService.searchPictograms(task.keyword);
+              if (pictos.isNotEmpty) {
+                task.pictogram = pictos.first;
+              }
+            } catch (_) {}
+          }
+        }),
+      );
 
-    if (!mounted) return;
-    setState(() {
-    _tasks = loadedTasks;
-    _currentPage = 0;
-    _isLoading = false;
-    });
+      if (!mounted) return;
+      setState(() {
+        _tasks = loadedTasks;
+        _currentPage = 0;
+        _isLoading = false;
+      });
     } catch (e) {
-    print('Error cargando horario diario: $e');
-    if (!mounted) return;
-    setState(() => _isLoading = false);
+      print('Error cargando horario diario: $e');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
     }
   }
 
@@ -452,64 +460,40 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
   }
 
   Future<void> _handleTaskTap(StudentTaskItem task) async {
-    print(
-        '[TAP TAREA] id=${task.id} | esMia=${task.isCreatedByCurrentUser} | inicio=${task.beginDateTime} | ahora=${DateTime.now()} | canEdit=${task.canEdit}');
-    if (task.canEdit) {
-      final result = await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => EditTaskPage(
-            userRole: 'student',
-            taskId: task.id!,
-          ),
-        ),
-      );
-
-      if (result == true && mounted) {
-        await _loadTodayTasks();
-      }
-    } else {
-      await _openTaskDetail(task);
-    }
+    await _openTaskDetail(task);
   }
 
   Future<void> _openTaskDetail(StudentTaskItem task) async {
-    final String? effectiveTimeRange = task.timeRange ??
-        (task.startDateTimeLabel != null
-            ? '${task.startDateTimeLabel!.replaceAll('\n', ' ')}${task.durationLabel != null ? ' (${task.durationLabel})' : ''}'
-            : null);
+    final String? formattedTimeRange = task.timeRange != null
+        ? task.timeRange!.replaceAll('\n', '')
+        : (task.startDateTimeLabel != null
+        ? '${task.startDateTimeLabel!.replaceAll('\n', ' ')}${task.durationLabel != null ? ' (${task.durationLabel})' : ''}'
+        : null);
 
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => TaskViewPage(
-          taskId: task.id,
-          taskTitle: task.title,
-          taskKeyword: task.keyword,
-          timeRange: effectiveTimeRange,
-          beginDateTime: task.beginDateTime,
-          endDateTime: task.endDateTime,
-          mainImageUrl: task.resolvedImageUrl,
-          mainThumbnailBytes: task.thumbnailBytes,
-          initialSteps: task.customSteps?.cast<TaskStepViewItem>(),
-          alternativePlans:
-          task.alternativePlans?.cast<AlternativePlanViewItem>(),
-          initialCompletedSteps: task.completedSteps,
-          totalStepsCount: task.totalSteps,
-          initialIsCompletedInApi: task.isCompletedInApi,
+        builder: (context) => ViewCreatedStudentTaskPage(
+          taskData: {
+            'id': task.id,
+            'title': task.title,
+            if (formattedTimeRange != null) 'timeRange': formattedTimeRange,
+            'imageUrl': task.resolvedImageUrl,
+            'imageBinary': task.thumbnailBytes,
+            'beginDateTime': task.beginDateTime,
+            'endDateTime': task.endDateTime,
+            'isCompleted': task.isCompleted,
+            'isInProgress': task.isInProgress,
+            'isCreatedByCurrentUser': task.isCreatedByCurrentUser,
+            'canEdit': task.canEdit,
+            'steps': task.customSteps,
+          },
         ),
       ),
     );
 
-    if (result is Map && mounted) {
-      setState(() {
-        if (result['completedSteps'] is int) {
-          task.completedSteps = result['completedSteps'];
-        }
-        if (result['isCompletedInApi'] is bool) {
-          task.isCompletedInApi = result['isCompletedInApi'];
-        }
-      });
+    if (result == true && mounted) {
+      await _loadTodayTasks();
     }
   }
 
@@ -673,7 +657,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
               // 3. LISTA DE 3 TARJETAS DE TAREAS POR PÁGINA
               Expanded(
                 child: _isLoading
-                    ? const Center(
+                    ? Center(
                   child: CircularProgressIndicator(
                       color: AppColors.primaryLilac),
                 )
@@ -714,72 +698,108 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
 
               const SizedBox(height: 12),
 
-              // 5. BOTONES INFERIORES: "Seleccionar una tarea" + "+ Añadir tarea"
-              Row(
+              // 5. BOTONES INFERIORES UNO ENCIMA DEL OTRO CON PICTOGRAMA A LA IZQUIERDA
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _openTaskPool,
-                      icon: const Icon(
-                        Icons.playlist_add_check_rounded,
-                        color: Colors.black87,
-                        size: 24,
+                  ElevatedButton(
+                    onPressed: _openTaskPool,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.softLilacPill,
+                      foregroundColor: Colors.black87,
+                      minimumSize: const Size(double.infinity, 54),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
                       ),
-                      label: const Text(
-                        'Seleccionar una tarea',
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.black87,
+                      elevation: 0,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (_pictoSeleccionar != null)
+                          Image.network(
+                            _pictoSeleccionar!.imageUrl,
+                            width: 34,
+                            height: 34,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.playlist_add_check_rounded,
+                              color: Colors.black87,
+                              size: 28,
+                            ),
+                          )
+                        else
+                          const Icon(
+                            Icons.playlist_add_check_rounded,
+                            color: Colors.black87,
+                            size: 28,
+                          ),
+                        const SizedBox(width: 12),
+                        const Text(
+                          'Seleccionar una tarea',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.black87,
+                          ),
                         ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.softLilacPill,
-                        foregroundColor: Colors.black87,
-                        minimumSize: const Size(0, 50),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        elevation: 0,
-                      ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _openAddTask,
-                      icon: const Icon(
-                        Icons.add_circle,
-                        color: Colors.white,
-                        size: 24,
+                  const SizedBox(height: 10),
+                  ElevatedButton(
+                    onPressed: _openAddTask,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryLilac,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 54),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
                       ),
-                      label: const Text(
-                        'Añadir tarea',
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white,
+                      elevation: 0,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (_pictoAnadir != null)
+                          Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Image.network(
+                              _pictoAnadir!.imageUrl,
+                              width: 30,
+                              height: 30,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.add_circle,
+                                color: Colors.black87,
+                                size: 26,
+                              ),
+                            ),
+                          )
+                        else
+                          const Icon(
+                            Icons.add_circle,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        const SizedBox(width: 12),
+                        const Text(
+                          'Añadir tarea',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white,
+                          ),
                         ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryLilac,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 50),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        elevation: 0,
-                      ),
+                      ],
                     ),
                   ),
                 ],
@@ -939,6 +959,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
       ),
     );
   }
+
   Widget _buildTaskStatusIndicator(bool completed) {
     if (completed) {
       return Container(

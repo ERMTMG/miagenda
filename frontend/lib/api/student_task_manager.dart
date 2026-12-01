@@ -2,10 +2,13 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'auth_service.dart';
 
-
 class StudentTaskManager {
   final String baseUrl = 'http://10.0.2.2:3000';
   final AuthService _auth = AuthService();
+
+  String? lastError;
+  Map<String, dynamic> tareaActual = {};
+  Map<String, dynamic> configActual = {};
 
   /// Si [until] es null, el backend aplica su defecto (hoy + 7 días).
   Future<List<dynamic>> getTasks({DateTime? until}) async {
@@ -19,7 +22,6 @@ class StudentTaskManager {
     try {
       final Map<String, String> queryParams = {};
       if (until != null) {
-        // Fastify exige format: 'date-time' (ISO-8601 con zona horaria, ej. Z)
         queryParams['until'] = until.toUtc().toIso8601String();
       }
 
@@ -39,7 +41,7 @@ class StudentTaskManager {
         final data = jsonDecode(response.body);
         return data['tasks'] ?? [];
       } else {
-        print('Error al obtener tareas del alumno: ${response.statusCode} -${response.body}');
+        print('Error al obtener tareas del alumno: ${response.statusCode} - ${response.body}');
         return [];
       }
     } catch (e) {
@@ -55,10 +57,6 @@ class StudentTaskManager {
     return getTasks(until: endOfToday);
   }
 
-  String? lastError;
-
-  /// Crea una tarea personal para el alumno logueado (POST /api/student/tasks).
-  /// Devuelve el taskId creado o null si ha fallado (el motivo queda en [lastError]).
   /// Crea una nueva tarea del alumno (POST /api/student/tasks).
   Future<int?> createTask(Map<String, dynamic> payload) async {
     final String? cookie = _auth.cookie;
@@ -110,7 +108,6 @@ class StudentTaskManager {
   }
 
   /// Añade un paso a una tarea propia (POST /api/tasks/{taskId}/steps).
-  /// [beginTime] y [endTime] son tiempos relativos en formato "HH:mm:ss".
   Future<bool> addTaskStep(
       int taskId, {
         required String step,
@@ -159,8 +156,6 @@ class StudentTaskManager {
     }
   }
 
-  Map<String, dynamic> tareaActual = {};
-
   Future<bool> getTaskDetails(int taskId) async {
     final String? cookie = _auth.cookie;
     if (cookie == null) return false;
@@ -186,7 +181,7 @@ class StudentTaskManager {
     }
   }
 
-  /// Modifica nombre y/o miniatura de una tarea propia (PUT /api/tasks/{taskId}).
+  /// Modifica título y/o miniatura de una tarea propia (PUT /api/tasks/{taskId}).
   Future<bool> updateTask(int taskId, Map<String, dynamic> taskChanges) async {
     final String? cookie = _auth.cookie;
     lastError = null;
@@ -198,7 +193,7 @@ class StudentTaskManager {
 
     try {
       final response = await http.put(
-        Uri.parse('$baseUrl/api/tasks/$taskId'),
+        Uri.parse('$baseUrl/api/student/tasks/$taskId'),
         headers: {
           'Content-Type': 'application/json',
           'Cookie': cookie,
@@ -294,6 +289,7 @@ class StudentTaskManager {
   }
 
   /// Elimina una tarea propia junto con sus pasos (DELETE /api/tasks/{taskId}).
+  /// Elimina una tarea del alumno (DELETE /api/student/tasks/{taskId}).
   Future<bool> deleteTask(int taskId) async {
     final String? cookie = _auth.cookie;
     lastError = null;
@@ -305,7 +301,7 @@ class StudentTaskManager {
 
     try {
       final response = await http.delete(
-        Uri.parse('$baseUrl/api/tasks/$taskId'),
+        Uri.parse('$baseUrl/api/student/tasks/$taskId'),
         headers: {
           'Cookie': cookie,
         },
@@ -321,7 +317,8 @@ class StudentTaskManager {
       } else {
         try {
           final errData = jsonDecode(response.body);
-          lastError = (errData['error'] ?? 'Error al eliminar la tarea').toString();
+          lastError =
+              (errData['error'] ?? 'Error al eliminar la tarea').toString();
         } catch (_) {
           lastError = 'Error al eliminar la tarea (${response.statusCode})';
         }
@@ -334,6 +331,4 @@ class StudentTaskManager {
       return false;
     }
   }
-
 }
-

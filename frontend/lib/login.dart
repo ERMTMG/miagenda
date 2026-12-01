@@ -7,6 +7,7 @@ import 'professional/proffesional_menu.dart';
 import 'api/auth_service.dart';
 import 'tutor/tutor_menu.dart';
 import 'components/app_colors.dart';
+import 'components/user_accesibility_info.dart';
 
 const int PASSWORD_MAX_LENGTH = 8;
 
@@ -63,6 +64,7 @@ class _LoginPageState extends State<LoginPage> {
 
         final Widget menu;
         if (role == 'student') {
+          await UserAccessibilityInfo().loadFromApi();
           menu = const StudentSchedulePage();
         } else if (role == 'professional') {
           menu = const ProfessionalMenu();
@@ -126,7 +128,7 @@ class _LoginPageState extends State<LoginPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // ICONO
-                          const Icon(
+                          Icon(
                             Icons.lock_outline_rounded,
                             size: 64,
                             color: AppColors.primaryLilac,
@@ -213,7 +215,7 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                               );
                             },
-                            child: const Padding(
+                            child: Padding(
                               padding: EdgeInsets.symmetric(vertical: 8.0),
                               child: Column(
                                 children: [

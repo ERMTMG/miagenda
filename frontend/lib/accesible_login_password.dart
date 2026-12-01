@@ -5,6 +5,7 @@ import 'professional/proffesional_menu.dart';
 import 'api/arasaac_service.dart';
 import 'api/auth_service.dart';
 import 'components/app_colors.dart';
+import 'components/user_accesibility_info.dart';
 
 
 class PasswordSlotEntry {
@@ -221,6 +222,7 @@ class _AccessibleLoginPasswordPageState
     } else if (role == 'admin') {
       menu = const AdminMenu();
     } else {
+      await UserAccessibilityInfo().loadFromApi();
       menu = const StudentSchedulePage();
     }
 
@@ -422,7 +424,7 @@ class _AccessibleLoginPasswordPageState
               // CUADRÍCULA DE 3x4: 11 PICTOGRAMAS DE ARASAAC + BOTÓN "ACABAR"
               Expanded(
                 child: _isLoading
-                    ? const Center(
+                    ? Center(
                     child: CircularProgressIndicator(color: AppColors.primaryLilac))
                     : Center(
                   child: ConstrainedBox(
@@ -450,7 +452,7 @@ class _AccessibleLoginPasswordPageState
                                 borderRadius: BorderRadius.circular(18),
                               ),
                               child: _isSubmitting
-                                  ? const Center(
+                                  ? Center(
                                 child: CircularProgressIndicator(
                                   color: AppColors.primaryLilac,
                                 ),

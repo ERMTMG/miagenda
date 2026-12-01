@@ -381,7 +381,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text(
+              child: Text(
                 'Entendido',
                 style: TextStyle(
                   color: AppColors.primaryLilac,
@@ -581,7 +581,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 8),
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: AppColors.softLilacPill,
                             borderRadius: BorderRadius.only(
                               topLeft: Radius.circular(14),
@@ -654,7 +654,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                         // Lista de pasos o estado sin pasos
                         Expanded(
                           child: _isLoading
-                              ? const Center(
+                              ? Center(
                             child: CircularProgressIndicator(
                                 color: AppColors.primaryLilac),
                           )
@@ -850,7 +850,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
           child: Container(
             width: 36,
             height: 36,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.primaryLilac,
               shape: BoxShape.circle,
             ),

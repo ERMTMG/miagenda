@@ -546,7 +546,7 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 10),
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: AppColors.softLilacPill,
                           borderRadius: BorderRadius.only(
                             topLeft: Radius.circular(24),
@@ -567,7 +567,7 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
                       // Filas de tareas del día
                       Expanded(
                         child: _isLoading
-                            ? const Center(
+                            ? Center(
                           child: CircularProgressIndicator(
                               color: AppColors.primaryLilac),
                         )

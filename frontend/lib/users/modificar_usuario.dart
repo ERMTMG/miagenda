@@ -426,7 +426,7 @@ class _EditUserPageState extends State<EditUserPage> {
                       borderRadius: BorderRadius.circular(25),
                     ),
                     child: _isLoadingExtra
-                        ? const Padding(
+                        ? Padding(
                       padding: EdgeInsets.all(16.0),
                       child: Center(
                         child: CircularProgressIndicator(color: AppColors.primaryLilac),

@@ -29,18 +29,41 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
   ArasaacPictogram? _pictoColores;
 
   // Pictogramas de los 8 huecos de temas de colores
-  final List _themeKeywords = [
-    'hada',   // Índice 0: Seluvis Lila (por defecto)
-    'playa',  // Índice 1: Playa / Mar
-    'volcán', // Índice 2: Volcán / Cálido
-    'prado',  // Índice 3: Prado / Naturaleza
+  final List<String> _themeKeywords = [
+    'hada',   // 0: purple (Seluvis Lila)
+    'playa',  // 1: blue (Playa)
+    'volcán', // 2: red (Volcán)
+    'prado',  // 3: green (Prado)
+    'sol',    // 4: orange (Sol)
   ];
-  final List _themePictograms = List.filled(8, null);
+  final List<ArasaacPictogram?> _themePictograms =
+  List<ArasaacPictogram?>.filled(
+    UserAccessibilityInfo.availablePalettes.length,
+    null,
+  );
 
   @override
   void initState() {
     super.initState();
+    _accessibilityInfo.loadFromApi();
     _loadPictograms();
+  }
+
+  Future<void> _saveSetting(Future<bool> Function() action) async {
+    final bool ok = await action();
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _accessibilityInfo.lastError ??
+                'No se pudo guardar la configuración',
+          ),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
   }
 
   Future<void> _loadPictograms() async {
@@ -109,7 +132,8 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                     cardColor: cardBg,
                     primaryColor: primary,
                     textColor: textCol,
-                    onSelectScale: (scale) => _accessibilityInfo.setButtonScale(scale),
+                    onSelectScale: (scale) =>
+                        _saveSetting(() => _accessibilityInfo.setButtonScaleAndSave(scale as double)),
                   ),
 
                   const SizedBox(height: 16),
@@ -124,7 +148,8 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                     cardColor: cardBg,
                     primaryColor: primary,
                     textColor: textCol,
-                    onSelectScale: (scale) => _accessibilityInfo.setFontScale(scale),
+                    onSelectScale: (scale) =>
+                        _saveSetting(() => _accessibilityInfo.setFontScaleAndSave(scale as double)),
                   ),
 
                   const SizedBox(height: 16),
@@ -148,7 +173,7 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                             cardColor: cardBg,
                             primaryColor: primary,
                             textColor: textCol,
-                            onTap: () => _accessibilityInfo.setDarkMode(false),
+                            onTap: () => _saveSetting(() => _accessibilityInfo.setDarkModeAndSave(false)),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -161,7 +186,7 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                             cardColor: cardBg,
                             primaryColor: primary,
                             textColor: textCol,
-                            onTap: () => _accessibilityInfo.setDarkMode(true),
+                            onTap: () => _saveSetting(() => _accessibilityInfo.setDarkModeAndSave(true)),
                           ),
                         ),
                       ],
@@ -245,7 +270,7 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                                 _accessibilityInfo.selectedPaletteIndex == index;
 
                             return GestureDetector(
-                              onTap: () => _accessibilityInfo.setColorPalette(index),
+                              onTap: () => _saveSetting(() => _accessibilityInfo.setColorPaletteAndSave(index)),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 150),
                                 padding: const EdgeInsets.all(4),
