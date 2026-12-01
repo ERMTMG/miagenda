@@ -197,4 +197,103 @@ class ProfessionalManager {
     return [];
     }
   }
+
+  String _weekdayLetterFromDate(DateTime date) {
+    switch (date.weekday) {
+      case DateTime.monday:
+        return 'L';
+      case DateTime.tuesday:
+        return 'M';
+      case DateTime.wednesday:
+        return 'X';
+      case DateTime.thursday:
+        return 'J';
+      case DateTime.friday:
+        return 'V';
+      case DateTime.saturday:
+        return 'S';
+      case DateTime.sunday:
+      default:
+        return 'D';
+    }
+  }
+
+  /// Crea una tarea virtual individual para un alumno mediante
+  /// POST /api/tutor/managedStudents/:studentId/virtualTasks.
+  Future<int?> createStudentVirtualTask({
+    required int studentId,
+    required String title,
+    String? thumbnailBase64,
+    required DateTime beginTime,
+    required String durationSql,
+    String? weekdays,
+  }) async {
+    final String? cookie = _auth.cookie;
+    lastError = null;
+
+    if (cookie == null) {
+      lastError = 'No hay sesión activa.';
+      return null;
+    }
+
+    final String resolvedWeekdays =
+    (weekdays != null && weekdays.trim().isNotEmpty)
+        ? weekdays.trim()
+        : _weekdayLetterFromDate(beginTime);
+
+    try {
+      final uri = Uri.parse(
+        '$baseUrl/api/tutor/managedStudents/$studentId/virtualTasks',
+      );
+
+      final Map<String, dynamic> body = {
+        'title': title.trim(),
+        'thumbnail': thumbnailBase64,
+        'beginTime': beginTime.toUtc().toIso8601String(),
+        'beginDateTime': beginTime.toUtc().toIso8601String(),
+        'duration': durationSql,
+        'weekdays': resolvedWeekdays,
+      };
+
+      final response = await http.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+        body: jsonEncode(body),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map) {
+          final rawId = decoded['virtualTaskId'] ?? decoded['id'];
+          if (rawId is int) return rawId;
+          if (rawId is num) return rawId.toInt();
+          return int.tryParse(rawId?.toString() ?? '');
+        }
+        return null;
+      } else {
+        try {
+          final errData = jsonDecode(response.body);
+          lastError = (errData['error'] ??
+              errData['message'] ??
+              'Error al crear la tarea virtual (${response.statusCode})')
+              .toString();
+        } catch (_) {
+          lastError =
+          'Error al crear la tarea virtual (${response.statusCode})';
+        }
+        print(
+            'Error en createStudentVirtualTask($studentId): ${response.statusCode} - ${response.body}');
+        return null;
+      }
+    } catch (e) {
+      lastError = 'No se pudo conectar con el servidor.';
+      print('Excepción en createStudentVirtualTask($studentId): $e');
+      return null;
+    }
+  }
+
+
 }
