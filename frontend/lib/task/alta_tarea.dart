@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../api/arasaac_service.dart';
+import '../api/professional_manager.dart';
 import '../api/student_task_manager.dart';
 import 'select_pictogram.dart';
 import 'fav_pictograms.dart';
@@ -50,10 +51,16 @@ class AlternativePlanItem {
 
 class AddTaskPage extends StatefulWidget {
   final String userRole;
+  final int? targetStudentId;
+  final String? targetStudentName;
+  final bool isVirtualTask;
 
   const AddTaskPage({
     super.key,
     this.userRole = 'student',
+    this.targetStudentId,
+    this.targetStudentName,
+    this.isVirtualTask = false,
   });
 
   @override
@@ -64,6 +71,12 @@ class _AddTaskPageState extends State<AddTaskPage> {
   final _formKey = GlobalKey<FormState>();
 
   bool get _isStudent => widget.userRole == 'student';
+  bool get _isVirtualStudentTask =>
+      widget.isVirtualTask ||
+          (!_isStudent &&
+              (widget.targetStudentId != null ||
+                  (widget.targetStudentName != null &&
+                      widget.targetStudentName!.trim().isNotEmpty)));
   bool _isSaving = false;
 
   final TextEditingController _nameController = TextEditingController();
@@ -152,6 +165,96 @@ class _AddTaskPageState extends State<AddTaskPage> {
         }
       }
     });
+  }
+
+  Future<void> _saveVirtualStudentTask() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    if (widget.targetStudentId == null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('No se ha indicado el alumno destinatario'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_startDateTime == null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Por favor, selecciona la fecha y hora de inicio'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    final int totalMinutes = _durationTime != null
+        ? (_durationTime!.hour * 60 + _durationTime!.minute)
+        : 0;
+
+    if (totalMinutes <= 0) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Por favor, selecciona una duración mayor a 0 minutos'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    try {
+      final String? thumbnailBase64 =
+      await _encodeMediaToBase64(_mainCustomImageBytes, _mainPictogram);
+
+      final manager = ProfessionalManager();
+      final int? createdId = await manager.createStudentVirtualTask(
+        studentId: widget.targetStudentId!,
+        title: _nameController.text.trim(),
+        thumbnailBase64: thumbnailBase64,
+        beginTime: _startDateTime!,
+        durationSql: _formatDurationSql(_durationTime!),
+      );
+
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+
+      if (createdId == null) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              manager.lastError ?? 'Error al guardar la tarea virtual',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Tarea virtual "${_nameController.text.trim()}" guardada (ID: $createdId)',
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      navigator.pop(createdId);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Error inesperado: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   Future<void> _navegarAPictogramas(
@@ -266,7 +369,9 @@ class _AddTaskPageState extends State<AddTaskPage> {
     HapticFeedback.mediumImpact();
     if (_isSaving || !_formKey.currentState!.validate()) return;
 
-    if (_isStudent) {
+    if (_isVirtualStudentTask) {
+      await _saveVirtualStudentTask();
+    } else if (_isStudent) {
       await _saveStudentTask();
     } else {
       _saveOtherRoleTask();
@@ -301,7 +406,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
       return;
     }
 
-    // Validamos los pasos antes de crear la tarea en el servidor
     final List validSteps = _steps
         .map((s) => (s as TaskStepItem).textController.text.trim())
         .where((text) => text.isNotEmpty)
@@ -373,7 +477,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
         return;
       }
 
-      // Guardamos cada paso repartiendo proporcionalmente la duración total
       int failedSteps = 0;
       for (int i = 0; i < validSteps.length; i++) {
         final int startMin = (totalMinutes * i) ~/ validSteps.length;
@@ -493,9 +596,30 @@ class _AddTaskPageState extends State<AddTaskPage> {
                     color: Colors.black,
                   ),
                 ),
+                if (_isVirtualStudentTask) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLilac.withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      widget.targetStudentName != null &&
+                          widget.targetStudentName!.trim().isNotEmpty
+                          ? 'Tarea virtual · ${widget.targetStudentName!.trim()}'
+                          : 'Tarea virtual individual',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 18),
 
-                // Campo Nombre
                 TextFormField(
                   controller: _nameController,
                   enabled: !_isSaving,
@@ -525,7 +649,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
                 const SizedBox(height: 16),
 
-                // Selector de Tipo (solo roles distintos a alumno)
                 if (!_isStudent) ...[
                   Container(
                     padding: const EdgeInsets.all(8.0),
@@ -598,7 +721,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                   const SizedBox(height: 16),
                 ],
 
-                // Selectores de Fecha y Hora de Inicio + Duración con feedback visual
                 Row(
                   children: [
                     Expanded(
@@ -737,7 +859,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
                 const SizedBox(height: 22),
 
-                // Bloque de Pictograma Principal reutilizable (thumbnail)
                 PictogramSelectorBlock(
                   pictogram: _mainPictogram,
                   customImageBytes: _mainCustomImageBytes,
@@ -750,7 +871,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
                 const SizedBox(height: 24),
 
-                // BLOQUE 1: Pasos a seguir (visible también para alumnos)
                 _buildStepSection(
                   title: 'Pasos a seguir',
                   items: _steps,
@@ -776,14 +896,12 @@ class _AddTaskPageState extends State<AddTaskPage> {
                   },
                 ),
 
-                // BLOQUE 2: Planes alternativos (de momento solo otros roles)
                 if (!_isStudent) ...[
                   const SizedBox(height: 20),
                   _buildAlternativePlansSection(),
                 ],
                 const SizedBox(height: 26),
 
-                // Botón Terminado centrado con feedback visual activo/deshabilitado
                 Center(
                   child: ElevatedButton.icon(
                     onPressed: _isSaving ? null : _saveTask,
@@ -835,7 +953,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
         ),
       ),
 
-      // Botón flotante Volver
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: const FloatingBackButton(),
     );

@@ -132,9 +132,15 @@ export async function getClassesOfUser(userId) {
         c.class_name, 
         c.pictogram_id, 
         c.class_grade,
-        (SELECT COUNT(member_id) FROM ma_class_members m WHERE m.class_id = c.class_id) member_count
-    FROM ma_classes c LEFT JOIN ma_class_members m ON c.class_id = m.class_id 
-    WHERE m.member_id = ?;
+        (
+            SELECT COUNT(m.member_id)
+            FROM ma_class_members m
+            INNER JOIN ma_students s ON s.user_id = m.member_id
+            WHERE m.class_id = c.class_id
+        ) member_count
+        FROM ma_classes c
+        INNER JOIN ma_class_members m ON c.class_id = m.class_id
+        WHERE m.member_id = ?;
     `;
     /** @type {[object[], _]} */
     const [rows, _] = await getDbPool().query(QUERY, [userId]);

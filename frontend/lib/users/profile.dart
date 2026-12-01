@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../api/professional_manager.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
 import '../components/logout_button.dart';
@@ -8,8 +9,9 @@ import '../task/alta_tarea.dart';
 import './accesibilty_menu.dart';
 import '../students/view_schedule_daily.dart';
 
-class ProfilePage extends StatelessWidget {
-  final Map userData;
+class ProfilePage extends StatefulWidget {
+  final Map<String, dynamic> userData;
+  final bool? isCurrentUser;
   final VoidCallback? onPersonalizationTap;
   final VoidCallback? onScheduleAndTasksTap;
   final VoidCallback? onViewScheduleTap;
@@ -17,12 +19,25 @@ class ProfilePage extends StatelessWidget {
   const ProfilePage({
     super.key,
     this.userData = const {},
+    this.isCurrentUser,
     this.onPersonalizationTap,
     this.onScheduleAndTasksTap,
     this.onViewScheduleTap,
   });
 
-  static const Map _nombresRoles = {
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  final UserAccessibilityInfo _accessibility = UserAccessibilityInfo();
+  final ProfessionalManager _professionalManager = ProfessionalManager();
+
+  late Map<String, dynamic> _profileMap;
+  late bool _isOwnProfile;
+  bool _isLoading = false;
+
+  static const Map<String, String> _nombresRoles = {
     'student': 'Alumno',
     'professional': 'Profesional',
     'family-tutor': 'Tutor Familiar',
@@ -30,36 +45,81 @@ class ProfilePage extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) {
-    final UserAccessibilityInfo accessibility = UserAccessibilityInfo();
+  void initState() {
+    super.initState();
+    _profileMap = Map<String, dynamic>.from(widget.userData);
+    _isOwnProfile = widget.isCurrentUser ?? _profileMap.isEmpty;
 
-    final String fullName =
-    userData['name']?.toString().trim().isNotEmpty == true
-        ? userData['name'].toString().trim()
-        : 'Daniel';
+    if (_isOwnProfile) {
+      _loadOwnProfile();
+    }
+  }
+
+  Future<void> _loadOwnProfile() async {
+    setState(() => _isLoading = true);
+
+    final Map<String, dynamic> loaded = await _professionalManager.getProfile();
+    if (!mounted) return;
+
+    setState(() {
+      if (loaded.isNotEmpty) {
+        _profileMap = {
+          ..._profileMap,
+          ...loaded,
+        };
+      }
+      _isLoading = false;
+    });
+  }
+
+  String _formatDietaryRestrictions(dynamic raw) {
+    if (raw is List) {
+      final items = raw
+          .map((e) => e.toString().trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+      if (items.isEmpty) return 'Ninguna';
+      return items.join(', ');
+    }
+    if (raw != null && raw.toString().trim().isNotEmpty) {
+      return raw.toString().trim();
+    }
+    return 'Ninguna';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String rawName =
+    (_profileMap['name'] ?? _profileMap['username'] ?? '').toString().trim();
+    final String fullName = rawName.isNotEmpty
+        ? rawName
+        : (_isOwnProfile ? 'Usuario' : 'Alumno');
     final String firstName = fullName.split(' ').first;
-    final int? studentId = int.tryParse((userData['id'] ?? '').toString());
-    final String roleKey = userData['role']?.toString() ?? 'student';
+    final int? targetUserId = int.tryParse(
+      (_profileMap['id'] ?? _profileMap['userId'] ?? '').toString(),
+    );
+    final String roleKey = _profileMap['role']?.toString() ??
+        (_isOwnProfile ? 'professional' : 'student');
     final String roleLabel = (_nombresRoles[roleKey] ?? roleKey).toString();
     final String dietaryRestrictions =
-        userData['dietaryRestrictions']?.toString() ??
-            'Alimentación basada en plantas';
-    final String? userImageBase64 = userData['imageBinary']?.toString();
+    _formatDietaryRestrictions(_profileMap['dietaryRestrictions']);
+    final String? userImageBase64 =
+    (_profileMap['imageBinary'] ?? _profileMap['imgBlob'])?.toString();
     final bool hasCustomImage =
         userImageBase64 != null && userImageBase64.trim().isNotEmpty;
 
     return ListenableBuilder(
-      listenable: accessibility,
+      listenable: _accessibility,
       builder: (context, _) {
-        final Color bgColor = accessibility.backgroundColor;
-        final Color textCol = accessibility.textColor;
-        final Color primary = accessibility.primaryColor;
-        final Color cardBg = accessibility.cardColor;
-        final Color pillBg = accessibility.isDarkMode
+        final Color bgColor = _accessibility.backgroundColor;
+        final Color textCol = _accessibility.textColor;
+        final Color primary = _accessibility.primaryColor;
+        final Color cardBg = _accessibility.cardColor;
+        final Color pillBg = _accessibility.isDarkMode
             ? Color.alphaBlend(primary.withValues(alpha: 0.22), cardBg)
-            : accessibility.softPillColor;
-        final double btnScale = accessibility.buttonScale.clamp(0.85, 1.25);
-        final double fScale = accessibility.fontScale;
+            : _accessibility.softPillColor;
+        final double btnScale = _accessibility.buttonScale.clamp(0.85, 1.25);
+        final double fScale = _accessibility.fontScale;
 
         return Scaffold(
           backgroundColor: bgColor,
@@ -67,9 +127,13 @@ class ProfilePage extends StatelessWidget {
             title: 'Perfil de $firstName',
           ),
           body: SafeArea(
-            child: SingleChildScrollView(
-              padding:
-              const EdgeInsets.symmetric(horizontal: 22.0, vertical: 14.0),
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 22.0,
+                vertical: 14.0,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -81,7 +145,7 @@ class ProfilePage extends StatelessWidget {
 
                   const SizedBox(height: 8),
 
-                  // 2. AVATAR + NOMBRE Y PÍLDORA DE ROL ("Alumno")
+                  // 2. AVATAR + NOMBRE Y PÍLDORA DE ROL
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -93,8 +157,9 @@ class ProfilePage extends StatelessWidget {
                             ? CircleAvatar(
                           radius: 46,
                           backgroundColor: pillBg,
-                          backgroundImage:
-                          MemoryImage(base64Decode(userImageBase64)),
+                          backgroundImage: MemoryImage(
+                            base64Decode(userImageBase64),
+                          ),
                         )
                             : Icon(
                           Icons.account_circle_outlined,
@@ -144,9 +209,9 @@ class ProfilePage extends StatelessWidget {
 
                   const SizedBox(height: 28),
 
-                  // 3. BOTÓN PRESIONABLE "Ir a personalización" -> AccessibilityMenuPage
+                  // 3. BOTÓN PRESIONABLE "Ir a personalización" (siempre visible)
                   ElevatedButton(
-                    onPressed: onPersonalizationTap ??
+                    onPressed: widget.onPersonalizationTap ??
                             () {
                           Navigator.push(
                             context,
@@ -199,119 +264,116 @@ class ProfilePage extends StatelessWidget {
                       ],
                     ),
                   ),
+                    const SizedBox(height: 24),
 
-                  const SizedBox(height: 24),
-
-                  // 4. BLOQUE "Restricciones dietéticas"
-                  _buildNestedSectionCard(
-                    title: 'Restricciones dietéticas',
-                    headerColor: pillBg,
-                    bodyColor: cardBg,
-                    textColor: textCol,
-                    fontScale: fScale,
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: bgColor,
-                        borderRadius: BorderRadius.circular(25),
-                      ),
-                      child: Text(
-                        dietaryRestrictions,
-                        style: TextStyle(
-                          fontSize: 15 * fScale,
-                          fontWeight: FontWeight.w400,
-                          color: textCol,
+                  // 4, 5 y 6: Solo cuando se ve el perfil de otra persona
+                  if (!_isOwnProfile) ...[
+                    _buildNestedSectionCard(
+                      title: 'Restricciones dietéticas',
+                      headerColor: pillBg,
+                      bodyColor: cardBg,
+                      textColor: textCol,
+                      fontScale: fScale,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 14,
+                        ),
+                        decoration: BoxDecoration(
+                          color: bgColor,
+                          borderRadius: BorderRadius.circular(25),
+                        ),
+                        child: Text(
+                          dietaryRestrictions,
+                          style: TextStyle(
+                            fontSize: 15 * fScale,
+                            fontWeight: FontWeight.w400,
+                            color: textCol,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // 5. BOTÓN "Añadir tarea" -> alta_tarea.dart
-                  InkWell(
-                    borderRadius: BorderRadius.circular(28),
-                    onTap: onScheduleAndTasksTap ??
-                            () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => AddTaskPage(
-                                userRole: roleKey,
+                    const SizedBox(height: 24),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(28),
+                      onTap: widget.onScheduleAndTasksTap ??
+                              () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => AddTaskPage(
+                                  userRole: roleKey,
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                    child: Container(
-                      height: 56 * btnScale,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      decoration: BoxDecoration(
-                        color: pillBg,
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Añadir tarea',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 18 * fScale,
-                          fontWeight: FontWeight.w400,
-                          color: textCol,
+                            );
+                          },
+                      child: Container(
+                        height: 56 * btnScale,
+                        padding:
+                        const EdgeInsets.symmetric(horizontal: 20),
+                        decoration: BoxDecoration(
+                          color: pillBg,
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Añadir tarea',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18 * fScale,
+                            fontWeight: FontWeight.w400,
+                            color: textCol,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // 6. BOTÓN "Ver horario" -> view_schedule_daily.dart
-                  InkWell(
-                    borderRadius: BorderRadius.circular(28),
-                    onTap: onViewScheduleTap ??
-                            () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => ScheduleViewDailyPage(
-                                studentId: studentId,
-                                studentName: fullName,
+                    const SizedBox(height: 16),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(28),
+                      onTap: widget.onViewScheduleTap ??
+                              () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ScheduleViewDailyPage(
+                                  studentId: targetUserId,
+                                  studentName: fullName,
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                    child: Container(
-                      height: 56 * btnScale,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      decoration: BoxDecoration(
-                        color: pillBg,
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Ver horario',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 18 * fScale,
-                          fontWeight: FontWeight.w400,
-                          color: textCol,
+                            );
+                          },
+                      child: Container(
+                        height: 56 * btnScale,
+                        padding:
+                        const EdgeInsets.symmetric(horizontal: 20),
+                        decoration: BoxDecoration(
+                          color: pillBg,
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Ver horario',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18 * fScale,
+                            fontWeight: FontWeight.w400,
+                            color: textCol,
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 20),
+                  ],
 
-                  const SizedBox(height: 20),
-
-                  // 7. BOTÓN INFERIOR "Cerrar Sesión"
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8.0),
-                    child: LogoutButton(),
-                  ),
-
-                  const SizedBox(height: 14),
+                  // 7. BOTÓN INFERIOR "Cerrar Sesión" (en perfil propio)
+                  if (_isOwnProfile) ...[
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8.0),
+                      child: LogoutButton(),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
                 ],
               ),
             ),

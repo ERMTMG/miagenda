@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../api/class_service.dart';
+import '../api/professional_manager.dart';
 import '../components/custom_app_bar.dart';
 import '../components/user_accesibility_info.dart';
 import 'class_info.dart';
@@ -23,34 +23,13 @@ class ProfessionalMenu extends StatefulWidget {
 
 class _ProfessionalMenuState extends State<ProfessionalMenu> {
   final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
-  final ClassService _classService = ClassService();
+  final ProfessionalManager _professionalManager = ProfessionalManager();
 
   List _classes = [];
   bool _isLoading = true;
   int _currentPage = 1; // 1-indexed para coincidir con ClassService.getClasses
   int _totalPages = 1;
   static const int _itemsPerPage = 3;
-
-  static final List _mockClasses = [
-    {
-      'id': 101,
-      'name': '1º ESO A',
-      'course': '1º ESO A',
-      'studentsCount': 8,
-    },
-    {
-      'id': 102,
-      'name': '2º ESO B',
-      'course': '2º ESO B',
-      'studentsCount': 6,
-    },
-    {
-      'id': 103,
-      'name': 'Aula PT',
-      'course': 'Aula PT',
-      'studentsCount': 5,
-    },
-  ];
 
   @override
   void initState() {
@@ -64,57 +43,33 @@ class _ProfessionalMenuState extends State<ProfessionalMenu> {
     });
 
     try {
-      final rawClasses = await _classService.getClasses(
-        page,
+      final pageClasses = await _professionalManager.getMyClasses(
+        page: page,
         pageSize: _itemsPerPage,
-      );
-
-      final List enrichedClasses = await Future.wait(
-        rawClasses.map((item) async {
-          final Map<String, dynamic> classMap =
-          Map<String, dynamic>.from(item as Map);
-
-          final int? classId = (classMap['id'] as num?)?.toInt();
-
-          if (classMap['studentsCount'] == null &&
-              classMap['membersCount'] == null &&
-              classId != null) {
-            final members = await _classService.getMiembrosClase(classId);
-            classMap['studentsCount'] = members.length;
-          } else {
-            classMap['studentsCount'] =
-                classMap['studentsCount'] ?? classMap['membersCount'] ?? 0;
-          }
-
-          return classMap;
-        }),
+        forceRefresh: page == 1,
       );
 
       if (!mounted) return;
       setState(() {
-        if (enrichedClasses.isNotEmpty) {
-          _classes = enrichedClasses;
-          _currentPage = page;
-          _totalPages =
-          _classService.totalPages > 0 ? _classService.totalPages : 1;
+        _classes = pageClasses;
+        if (pageClasses.isEmpty && _professionalManager.totalPages <= 0) {
+          _currentPage = 0;
+          _totalPages = 0;
         } else {
-          // Clases de prueba para poder entrar cuando no hay clases en la API
-          _classes = _mockClasses
-              .map((c) => Map<String, dynamic>.from(c as Map))
-              .toList();
-          _currentPage = 1;
-          _totalPages = 1;
+          _currentPage = page;
+          _totalPages = _professionalManager.totalPages > 0
+              ? _professionalManager.totalPages
+              : 1;
         }
         _isLoading = false;
       });
     } catch (e) {
+      print('Error cargando clases del profesor: $e');
       if (!mounted) return;
       setState(() {
-        _classes = _mockClasses
-            .map((c) => Map<String, dynamic>.from(c as Map))
-            .toList();
-        _currentPage = 1;
-        _totalPages = 1;
+        _classes = [];
+        _currentPage = 0;
+        _totalPages = 0;
         _isLoading = false;
       });
     }
@@ -296,13 +251,14 @@ class _ProfessionalMenuState extends State<ProfessionalMenu> {
                               final classItem =
                               _classes[index] as Map<String, dynamic>;
                               final String className =
-                                  classItem['name']?.toString() ??
+                                  classItem['className']?.toString() ??
                                       classItem['course']?.toString() ??
                                       'Clase ${classItem['id'] ?? index + 1}';
-                              final int count =
-                                  (classItem['studentsCount'] as num?)
-                                      ?.toInt() ??
-                                      0;
+                              final int count = ((classItem['memberCount'] ??
+                                  classItem['studentsCount'] ??
+                                  classItem['membersCount'] ??
+                                  0) as num)
+                                  .toInt();
 
                               return Expanded(
                                 child: Padding(

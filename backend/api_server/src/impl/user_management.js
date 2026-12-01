@@ -436,12 +436,8 @@ export async function getUserById(userId) {
         userData.monitoredStudentIds = await getTutorManagedStudents(userId);
     }
 
-    const userClasses = (await getClassesOfUser(userId)).map((classRow) => {
-        const { memberCount, ...filteredClassRow } = classRow;
-        return filteredClassRow;
-    });
-
-    if(userClasses.length > 0) {
+    const userClasses = await getClassesOfUser(userId);
+    if (userClasses.length > 0) {
         userData.classes = userClasses;
     }
     
