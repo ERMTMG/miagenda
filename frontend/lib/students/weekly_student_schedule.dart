@@ -4,17 +4,17 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
 import '../api/student_task_manager.dart';
-import '../task/create_task_accesible.dart';
-import '../task/task_pool.dart';
-import '../task/view_created_student_task.dart';
-import 'daily_student_schedule.dart';
-import '../task/task_view.dart';
 import '../components/app_colors.dart';
+import '../components/arasaac_pictogram_box.dart';
 import '../components/custom_app_bar.dart';
 import '../components/pill_pagination.dart';
-import '../components/arasaac_pictogram_box.dart';
 import '../components/schedule_switch_pill.dart';
 import '../components/user_accesibility_info.dart';
+import '../task/create_task_accesible.dart';
+import '../task/task_pool.dart';
+import '../task/task_view.dart';
+import '../task/view_created_student_task.dart';
+import 'daily_student_schedule.dart';
 
 class WeeklyTaskItem {
   final int? id;
@@ -86,6 +86,9 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
   final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
 
   ArasaacPictogram? _pictoCalendario;
+  ArasaacPictogram? _pictoSeleccionar;
+  ArasaacPictogram? _pictoAnadir;
+
   bool _isLoading = true;
   bool _hasChanges = false;
   Timer? _activeRefreshTimer;
@@ -191,12 +194,20 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
       final List<dynamic> apiTasks =
       await _taskManager.getTasks(until: endOfWeek);
 
-      // 2. Pictograma de calendario aislado para no bloquear nunca la carga
+      // 2. Pictogramas aislados para no bloquear nunca la carga
       try {
-        final calRes = await _arasaacService.searchPictograms('calendario');
-        if (calRes.isNotEmpty) _pictoCalendario = calRes.first;
+        final pictoResults = await Future.wait([
+          _arasaacService.searchPictograms('calendario'),
+          _arasaacService.searchPictograms('elegir'),
+          _arasaacService.searchPictograms('añadir'),
+        ]);
+        if (pictoResults[0].isNotEmpty) _pictoCalendario = pictoResults[0].first;
+        if (pictoResults[1].isNotEmpty) {
+          _pictoSeleccionar = pictoResults[1].first;
+        }
+        if (pictoResults[2].isNotEmpty) _pictoAnadir = pictoResults[2].first;
       } catch (e) {
-        print('[WEEKLY] Error cargando pictograma de calendario: $e');
+        print('[WEEKLY] Error cargando pictogramas: $e');
       }
 
       final Set<String> validWeekKeys = _weekDays.map(_dateKey).toSet();
@@ -666,72 +677,108 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
 
                     const SizedBox(height: 12),
 
-                    // 4. BOTONES INFERIORES: "Seleccionar una tarea" + "+ Añadir tarea"
-                    Row(
+                    // 4. BOTONES INFERIORES UNO ENCIMA DEL OTRO CON PICTOGRAMA A LA IZQUIERDA
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: _openTaskPool,
-                            icon: const Icon(
-                              Icons.playlist_add_check_rounded,
-                              color: Colors.black87,
-                              size: 24,
+                        ElevatedButton(
+                          onPressed: _openTaskPool,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: softPill,
+                            foregroundColor: Colors.black87,
+                            minimumSize: Size(double.infinity, 54 * btnScale),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
                             ),
-                            label: const Text(
-                              'Seleccionar una tarea',
-                              maxLines: 2,
-                              textAlign: TextAlign.center,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.black87,
+                            elevation: 0,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (_pictoSeleccionar != null)
+                                Image.network(
+                                  _pictoSeleccionar!.imageUrl,
+                                  width: 34,
+                                  height: 34,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, __, ___) => const Icon(
+                                    Icons.playlist_add_check_rounded,
+                                    color: Colors.black87,
+                                    size: 28,
+                                  ),
+                                )
+                              else
+                                const Icon(
+                                  Icons.playlist_add_check_rounded,
+                                  color: Colors.black87,
+                                  size: 28,
+                                ),
+                              const SizedBox(width: 12),
+                              const Text(
+                                'Seleccionar una tarea',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.black87,
+                                ),
                               ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: softPill,
-                              foregroundColor: Colors.black87,
-                              minimumSize: Size(0, 50 * btnScale),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 8),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              elevation: 0,
-                            ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: _openAddTask,
-                            icon: const Icon(
-                              Icons.add_circle,
-                              color: Colors.white,
-                              size: 24,
+                        const SizedBox(height: 10),
+                        ElevatedButton(
+                          onPressed: _openAddTask,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primary,
+                            foregroundColor: Colors.white,
+                            minimumSize: Size(double.infinity, 54 * btnScale),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
                             ),
-                            label: const Text(
-                              'Añadir tarea',
-                              maxLines: 2,
-                              textAlign: TextAlign.center,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white,
+                            elevation: 0,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (_pictoAnadir != null)
+                                Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Image.network(
+                                    _pictoAnadir!.imageUrl,
+                                    width: 30,
+                                    height: 30,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) => const Icon(
+                                      Icons.add_circle,
+                                      color: Colors.black87,
+                                      size: 26,
+                                    ),
+                                  ),
+                                )
+                              else
+                                const Icon(
+                                  Icons.add_circle,
+                                  color: Colors.white,
+                                  size: 28,
+                                ),
+                              const SizedBox(width: 12),
+                              const Text(
+                                'Añadir tarea',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white,
+                                ),
                               ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: primary,
-                              foregroundColor: Colors.white,
-                              minimumSize: Size(0, 50 * btnScale),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 8),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              elevation: 0,
-                            ),
+                            ],
                           ),
                         ),
                       ],
