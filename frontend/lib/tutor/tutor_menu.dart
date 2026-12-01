@@ -23,15 +23,6 @@ class TutorMenu extends StatelessWidget {
                 children: [
                   const SizedBox(height: 56),
 
-                  // 1. Botón "Acceso a agenda"
-                  MenuOptionPill(
-                    icon: Icons.event_available_outlined,
-                    label: 'Acceso a agenda',
-                    onTap: () {
-                      // TODO: Conectar con la pantalla de agenda del tutor
-                    },
-                  ),
-                  const SizedBox(height: 24),
 
                   // 2. Botón "Ver mis tutelados"
                   MenuOptionPill(

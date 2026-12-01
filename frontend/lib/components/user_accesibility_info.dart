@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../api/auth_service.dart';
 import '../api/student_config_service.dart';
 
 class AccessibilityColorPalette {
@@ -31,8 +32,11 @@ class UserAccessibilityInfo extends ChangeNotifier {
   factory UserAccessibilityInfo() => _instance;
   UserAccessibilityInfo._internal();
 
+  final AuthService _auth = AuthService();
   final StudentConfigService _taskManager = StudentConfigService();
   String? lastError;
+
+  String? _cachedRole;
 
   static const double minButtonScale = 0.8;
   static const double maxButtonScale = 1.4;
@@ -117,25 +121,47 @@ class UserAccessibilityInfo extends ChangeNotifier {
   String _taskTimeView = 'progressbar'; // 'timer' | 'progressbar' | 'none'
   int _buttonPosition = 0;
 
-  double get buttonScale => _buttonScale;
-  double get fontScale => _fontScale;
-  bool get isDarkMode => _isDarkMode;
-  int get selectedPaletteIndex => _selectedPaletteIndex;
+  bool get isStudent {
+    if (!_auth.estaLogueado) {
+      _cachedRole = null;
+      return false;
+    }
+    if (_cachedRole == null) {
+      _refreshRoleFromApi();
+      return false;
+    }
+    return _cachedRole == 'student';
+  }
+
+  Future<void> _refreshRoleFromApi() async {
+    final String? role = await _auth.obtenerRolUsuario();
+    if (role != null && role != _cachedRole) {
+      _cachedRole = role.toLowerCase();
+      notifyListeners();
+    }
+  }
+
+  double get buttonScale => isStudent ? _buttonScale : defaultButtonScale;
+  double get fontScale => isStudent ? _fontScale : defaultFontScale;
+  bool get isDarkMode => isStudent ? _isDarkMode : false;
+  int get selectedPaletteIndex => isStudent ? _selectedPaletteIndex : 0;
   String get representationMode => _representationMode;
   String get taskTimeView => _taskTimeView;
   int get buttonPosition => _buttonPosition;
 
-  AccessibilityColorPalette get currentPalette => availablePalettes[
-  _selectedPaletteIndex.clamp(0, availablePalettes.length - 1)];
+  AccessibilityColorPalette get currentPalette => isStudent
+      ? availablePalettes[
+  _selectedPaletteIndex.clamp(0, availablePalettes.length - 1)]
+      : availablePalettes.first;
 
   Color get primaryColor => currentPalette.primaryColor;
   Color get softPillColor => currentPalette.softPillColor;
-  Color get backgroundColor => _isDarkMode
+  Color get backgroundColor => isDarkMode
       ? currentPalette.darkBackground
       : currentPalette.lightBackground;
   Color get cardColor =>
-      _isDarkMode ? currentPalette.cardColorDark : currentPalette.cardColorLight;
-  Color get textColor => _isDarkMode ? Colors.white : Colors.black87;
+      isDarkMode ? currentPalette.cardColorDark : currentPalette.cardColorLight;
+  Color get textColor => isDarkMode ? Colors.white : Colors.black87;
 
   // --- CONVERSORES ENTRE ESCALAS FLUTTER Y ENUMS DE LA API ---
 
@@ -175,6 +201,14 @@ class UserAccessibilityInfo extends ChangeNotifier {
   // --- CARGA Y GUARDADO CON LA API ---
 
   Future<bool> loadFromApi() async {
+    final String? role = await _auth.obtenerRolUsuario();
+    _cachedRole = role?.toLowerCase();
+
+    if (_cachedRole != 'student') {
+      notifyListeners();
+      return false;
+    }
+
     final bool ok = await _taskManager.getConfig();
     lastError = _taskManager.lastError;
     if (!ok) return false;
@@ -302,6 +336,7 @@ class UserAccessibilityInfo extends ChangeNotifier {
   }
 
   void resetAll() {
+    _cachedRole = null;
     _buttonScale = defaultButtonScale;
     _fontScale = defaultFontScale;
     _isDarkMode = false;

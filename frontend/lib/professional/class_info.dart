@@ -6,6 +6,7 @@ import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
 import '../components/user_accesibility_info.dart';
 import '../task/alta_tarea.dart';
+import '../task/task_pool.dart';
 
 class ClassInfoPage extends StatefulWidget {
   final Map<String, dynamic> classData;
@@ -117,7 +118,7 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
       if (mounted) {
         setState(() {
           _classPictoUrl =
-              'https://static.arasaac.org/pictograms/$idStr/${idStr}_300.png';
+          'https://static.arasaac.org/pictograms/$idStr/${idStr}_300.png';
         });
       }
       return;
@@ -168,12 +169,21 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
     );
   }
 
+  void _openCreatedTasksForClass() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const TaskPoolPage(userRole: 'professional'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final String className = _resolveClassName();
     final String? classGrade = _resolveClassGrade();
     final String? classImageBase64 =
-        widget.classData['imageBinary']?.toString();
+    widget.classData['imageBinary']?.toString();
     final bool hasCustomClassImage =
         classImageBase64 != null && classImageBase64.trim().isNotEmpty;
 
@@ -190,14 +200,14 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
             ? const Color(0xFF38333B)
             : const Color(0xFFECECEC);
         final double btnScale =
-            _accessibilityInfo.buttonScale.clamp(0.85, 1.25);
+        _accessibilityInfo.buttonScale.clamp(0.85, 1.25);
 
         final int totalPages =
-            _students.isEmpty ? 1 : (_students.length / _itemsPerPage).ceil();
+        _students.isEmpty ? 1 : (_students.length / _itemsPerPage).ceil();
         final int safePage = _currentPage.clamp(0, totalPages - 1);
         final int startIndex = safePage * _itemsPerPage;
         final List visibleStudents =
-            _students.skip(startIndex).take(_itemsPerPage).toList();
+        _students.skip(startIndex).take(_itemsPerPage).toList();
 
         return Scaffold(
           backgroundColor: bgColor,
@@ -207,7 +217,7 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
           body: SafeArea(
             child: SingleChildScrollView(
               padding:
-                  const EdgeInsets.symmetric(horizontal: 18.0, vertical: 14.0),
+              const EdgeInsets.symmetric(horizontal: 18.0, vertical: 14.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -225,25 +235,26 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                           color: innerCardBg,
                           child: hasCustomClassImage
                               ? Image.memory(
-                                  base64Decode(classImageBase64),
-                                  fit: BoxFit.cover,
-                                )
+                            base64Decode(classImageBase64),
+                            fit: BoxFit.cover,
+                          )
                               : (_classPictoUrl != null &&
-                                      _classPictoUrl!.isNotEmpty)
-                                  ? Image.network(
-                                      _classPictoUrl!,
-                                      fit: BoxFit.contain,
-                                      errorBuilder: (context, error, stackTrace) => Icon(
-                                        Icons.school_outlined,
-                                        size: 42,
-                                        color: textCol,
-                                      ),
-                                    )
-                                  : Icon(
-                                      Icons.school_outlined,
-                                      size: 42,
-                                      color: textCol,
-                                    ),
+                              _classPictoUrl!.isNotEmpty)
+                              ? Image.network(
+                            _classPictoUrl!,
+                            fit: BoxFit.contain,
+                            errorBuilder:
+                                (context, error, stackTrace) => Icon(
+                              Icons.school_outlined,
+                              size: 42,
+                              color: textCol,
+                            ),
+                          )
+                              : Icon(
+                            Icons.school_outlined,
+                            size: 42,
+                            color: textCol,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -304,7 +315,7 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: _itemsPerPage,
                             gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
+                            const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 3,
                               crossAxisSpacing: 10,
                               mainAxisSpacing: 14,
@@ -322,13 +333,13 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
 
                               final student = visibleStudents[index];
                               final String fullName = (student['name'] ??
-                                      student['username'] ??
-                                      'Alumno')
+                                  student['username'] ??
+                                  'Alumno')
                                   .toString();
                               final String firstName =
                                   fullName.trim().split(' ').first;
                               final String? studentImg =
-                                  student['imageBinary']?.toString();
+                              student['imageBinary']?.toString();
                               final bool hasStudentImg = studentImg != null &&
                                   studentImg.trim().isNotEmpty;
                               final int hairColorHex =
@@ -346,7 +357,7 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                                 ),
                                 child: Column(
                                   mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                  MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       firstName,
@@ -365,14 +376,14 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                                             vertical: 2.0),
                                         child: hasStudentImg
                                             ? CircleAvatar(
-                                                radius: 22,
-                                                backgroundImage: MemoryImage(
-                                                  base64Decode(studentImg),
-                                                ),
-                                              )
+                                          radius: 22,
+                                          backgroundImage: MemoryImage(
+                                            base64Decode(studentImg),
+                                          ),
+                                        )
                                             : _buildIllustratedAvatar(
-                                                Color(hairColorHex),
-                                              ),
+                                          Color(hairColorHex),
+                                        ),
                                       ),
                                     ),
                                     InkWell(
@@ -397,7 +408,7 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                                         decoration: BoxDecoration(
                                           color: softPill,
                                           borderRadius:
-                                              BorderRadius.circular(16),
+                                          BorderRadius.circular(16),
                                         ),
                                         alignment: Alignment.center,
                                         child: FittedBox(
@@ -408,9 +419,9 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                                               fontSize: 12,
                                               fontWeight: FontWeight.w400,
                                               color:
-                                                  _accessibilityInfo.isDarkMode
-                                                      ? Colors.black87
-                                                      : Colors.white,
+                                              _accessibilityInfo.isDarkMode
+                                                  ? Colors.black87
+                                                  : Colors.white,
                                             ),
                                           ),
                                         ),
@@ -427,10 +438,10 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                         // Barra de paginación: [ (<<)   1 de 1   (>>) ]
                         Padding(
                           padding:
-                              const EdgeInsets.symmetric(horizontal: 14.0),
+                          const EdgeInsets.symmetric(horizontal: 14.0),
                           child: Container(
                             constraints:
-                                BoxConstraints(minHeight: 34 * btnScale),
+                            BoxConstraints(minHeight: 34 * btnScale),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 4,
@@ -446,10 +457,10 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                                   borderRadius: BorderRadius.circular(14),
                                   onTap: safePage > 0
                                       ? () {
-                                          setState(() {
-                                            _currentPage = safePage - 1;
-                                          });
-                                        }
+                                    setState(() {
+                                      _currentPage = safePage - 1;
+                                    });
+                                  }
                                       : null,
                                   child: Container(
                                     width: 44,
@@ -488,10 +499,10 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                                   borderRadius: BorderRadius.circular(14),
                                   onTap: safePage < totalPages - 1
                                       ? () {
-                                          setState(() {
-                                            _currentPage = safePage + 1;
-                                          });
-                                        }
+                                    setState(() {
+                                      _currentPage = safePage + 1;
+                                    });
+                                  }
                                       : null,
                                   child: Container(
                                     width: 44,
@@ -540,6 +551,17 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                     onTap: widget.onTakeAttendanceTap,
                   ),
 
+                  const SizedBox(height: 16),
+
+                  // 5. BOTÓN "Ver tareas creadas de esta clase" -> task_pool.dart
+                  _buildCheckActionPill(
+                    label: 'Ver tareas creadas de esta clase',
+                    backgroundColor: outerCardBg,
+                    textColor: textCol,
+                    minHeight: 54 * btnScale,
+                    onTap: _openCreatedTasksForClass,
+                  ),
+
                   const SizedBox(height: 12),
                 ],
               ),
@@ -550,7 +572,7 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
           bottomNavigationBar: Container(
             color: _accessibilityInfo.cardColor,
             padding:
-                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: Row(
               children: [
                 Icon(Icons.copyright, size: 14, color: textCol),

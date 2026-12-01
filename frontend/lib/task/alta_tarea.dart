@@ -91,6 +91,10 @@ class _AddTaskPageState extends State<AddTaskPage> {
   DateTime? _startDateTime;
   TimeOfDay? _durationTime;
 
+  // Días de la semana seleccionados para tarea recurrente (0 = Lunes .. 6 = Domingo)
+  static const List<String> _weekDayLabels = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  final Set<int> _selectedRecurringDays = {};
+
   ArasaacPictogram? _mainPictogram;
   Uint8List? _mainCustomImageBytes;
 
@@ -569,6 +573,82 @@ class _AddTaskPageState extends State<AddTaskPage> {
     Navigator.pop(context, newTask);
   }
 
+  Widget _buildRecurringDaysBar() {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.grey[300],
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(_weekDayLabels.length, (index) {
+              final bool isSelected = _selectedRecurringDays.contains(index);
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2.0),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _isSaving
+                      ? null
+                      : () {
+                    HapticFeedback.selectionClick();
+                    setState(() {
+                      if (isSelected) {
+                        _selectedRecurringDays.remove(index);
+                      } else {
+                        _selectedRecurringDays.add(index);
+                      }
+                    });
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 140),
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isSelected
+                          ? AppColors.primaryLilac
+                          : const Color(0xFFD4C5CE),
+                      border: isSelected
+                          ? Border.all(
+                        color: AppColors.primaryLilac,
+                        width: 1.5,
+                      )
+                          : null,
+                    ),
+                    child: Text(
+                      _weekDayLabels[index],
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight:
+                        isSelected ? FontWeight.bold : FontWeight.w500,
+                        color: isSelected ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+        const SizedBox(width: 10),
+        const Expanded(
+          child: Text(
+            'días de tarea recurrente',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w400,
+              color: Colors.black87,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool hasStartDate = _startDateTime != null;
@@ -857,7 +937,10 @@ class _AddTaskPageState extends State<AddTaskPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 14),
+
+                _buildRecurringDaysBar(),
+                const SizedBox(height: 18),
 
                 PictogramSelectorBlock(
                   pictogram: _mainPictogram,

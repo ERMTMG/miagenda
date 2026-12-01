@@ -31,6 +31,15 @@ class _ProfessionalMenuState extends State<ProfessionalMenu> {
   int _totalPages = 1;
   static const int _itemsPerPage = 3;
 
+  static final List _mockClasses = [
+  {
+  'id': 101,
+  'className': '1º ESO A',
+  'course': '1º ESO A',
+  'memberCount': 6,
+  },
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -51,15 +60,18 @@ class _ProfessionalMenuState extends State<ProfessionalMenu> {
 
       if (!mounted) return;
       setState(() {
-        _classes = pageClasses;
-        if (pageClasses.isEmpty && _professionalManager.totalPages <= 0) {
-          _currentPage = 0;
-          _totalPages = 0;
-        } else {
+        if (pageClasses.isNotEmpty) {
+          _classes = pageClasses;
           _currentPage = page;
           _totalPages = _professionalManager.totalPages > 0
               ? _professionalManager.totalPages
               : 1;
+        } else {
+          _classes = _mockClasses
+              .map((c) => Map<String, dynamic>.from(c))
+              .toList();
+          _currentPage = 1;
+          _totalPages = 1;
         }
         _isLoading = false;
       });
@@ -67,9 +79,11 @@ class _ProfessionalMenuState extends State<ProfessionalMenu> {
       print('Error cargando clases del profesor: $e');
       if (!mounted) return;
       setState(() {
-        _classes = [];
-        _currentPage = 0;
-        _totalPages = 0;
+        _classes = _mockClasses
+            .map((c) => Map<String, dynamic>.from(c))
+            .toList();
+        _currentPage = 1;
+        _totalPages = 1;
         _isLoading = false;
       });
     }
@@ -454,18 +468,6 @@ class _ProfessionalMenuState extends State<ProfessionalMenu> {
                   ),
 
                   const SizedBox(height: 18),
-
-                  // 4. BOTÓN "Acceso a agenda"
-                  _buildWideActionPill(
-                    icon: Icons.edit_calendar_outlined,
-                    label: 'Acceso a agenda',
-                    backgroundColor: outerCardBg,
-                    textColor: textCol,
-                    minHeight: 58 * btnScale,
-                    onTap: widget.onScheduleAccessTap,
-                  ),
-
-                  const SizedBox(height: 16),
                 ],
               ),
             ),
