@@ -2,6 +2,7 @@ import { getDbPool } from "../db_pool.js";
 import { UserRole } from "../middleware/authentication.js";
 import { UserCreationData, UserOrderMode, UserFilterMode } from "../routes/admin/user_management.js";
 import crypto, { getRandomValues } from 'node:crypto';
+import { getClassesOfUser } from "./class_management.js";
 
 /**
  * Crea una sal aleatoria, _hashea_ la contraseña por defecto junto a ella, y devuelve el _hash_ y la sal.
@@ -435,6 +436,15 @@ export async function getUserById(userId) {
         userData.monitoredStudentIds = await getTutorManagedStudents(userId);
     }
 
+    const userClasses = (await getClassesOfUser(userId)).map((classRow) => {
+        const { memberCount, ...filteredClassRow } = classRow;
+        return filteredClassRow;
+    });
+
+    if(userClasses.length > 0) {
+        userData.classes = userClasses;
+    }
+    
     return userData;
 }
 
