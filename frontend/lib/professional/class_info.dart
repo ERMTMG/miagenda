@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
+import '../api/professional_manager.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
 import '../components/user_accesibility_info.dart';
@@ -27,44 +28,130 @@ class ClassInfoPage extends StatefulWidget {
 class _ClassInfoPageState extends State<ClassInfoPage> {
   final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
   final ArasaacService _arasaacService = ArasaacService();
+  final ProfessionalManager _professionalManager = ProfessionalManager();
 
-  late List _students;
-  ArasaacPictogram? _pictoClase;
+  List _students = [];
+  bool _isLoadingStudents = false;
+  String? _classPictoUrl;
   int _currentPage = 0;
-  static const int _itemsPerPage = 6; // Cuadrícula 3x2 como en la captura
-
-  static const List _defaultStudents = [
-    {'id': 1, 'name': 'Guille', 'role': 'student', 'avatarColor': 0xFF8D5524},
-    {'id': 2, 'name': 'Alicia', 'role': 'student', 'avatarColor': 0xFFFF69B4},
-    {'id': 3, 'name': 'Daniel', 'role': 'student', 'avatarColor': 0xFF2C223E},
-  ];
+  static const int _itemsPerPage = 6;
 
   @override
   void initState() {
     super.initState();
-    if (widget.classData['users'] != null &&
-        widget.classData['users'] is List) {
-      _students = (widget.classData['users'] as List)
-          .map((e) => Map<String, dynamic>.from(e as Map))
-          .toList();
-    } else {
-      _students = List.from(_defaultStudents);
-    }
-    _loadClassPictogram();
+    _students = _extractStudents(widget.classData);
+    _resolveClassVisuals();
+    _loadClassStudents();
   }
 
-  Future<void> _loadClassPictogram() async {
+  List _extractStudents(Map<String, dynamic> data) {
+    final rawList = data['students'] ?? data['users'] ?? data['members'];
+    if (rawList is List) {
+      return rawList
+          .whereType()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return [];
+  }
+
+  Future<void> _loadClassStudents() async {
+    setState(() => _isLoadingStudents = true);
+
+    final Set<int> classStudentIds = _extractStudentIds(widget.classData);
+    Set<int> filterIds = classStudentIds;
+
+    if (filterIds.isEmpty) {
+      if (_professionalManager.monitoredStudentIds.isEmpty &&
+          !_professionalManager.hasProfile) {
+        await _professionalManager.getProfile();
+      }
+      filterIds = _professionalManager.monitoredStudentIds.toSet();
+    }
+
+    final students = await _professionalManager.getStudentsFromUsersEndpoint(
+      allowedIds: filterIds,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _students = students;
+      _currentPage = 0;
+      _isLoadingStudents = false;
+    });
+  }
+
+  Set<int> _extractStudentIds(Map<String, dynamic> data) {
+    final Set<int> ids = {};
+    final dynamic rawList = data['studentIds'] ??
+        data['memberIds'] ??
+        data['students'] ??
+        data['users'] ??
+        data['members'];
+
+    if (rawList is List) {
+      for (final item in rawList) {
+        if (item is int) {
+          ids.add(item);
+        } else if (item is num) {
+          ids.add(item.toInt());
+        } else if (item is Map) {
+          final parsed = int.tryParse(
+              (item['id'] ?? item['userId'] ?? item['user_id'] ?? '')
+                  .toString());
+          if (parsed != null) ids.add(parsed);
+        } else if (item != null) {
+          final parsed = int.tryParse(item.toString());
+          if (parsed != null) ids.add(parsed);
+        }
+      }
+    }
+    return ids;
+  }
+
+  Future<void> _resolveClassVisuals() async {
+    final pictoId =
+        widget.classData['pictogramId'] ?? widget.classData['arasaacId'];
+    if (pictoId != null && pictoId.toString().trim().isNotEmpty) {
+      final idStr = pictoId.toString().trim();
+      if (mounted) {
+        setState(() {
+          _classPictoUrl =
+              'https://static.arasaac.org/pictograms/$idStr/${idStr}_300.png';
+        });
+      }
+      return;
+    }
+
     try {
       final results = await _arasaacService.searchPictograms('aula');
       if (!mounted) return;
       if (results.isNotEmpty) {
         setState(() {
-          _pictoClase = results.first;
+          _classPictoUrl = results.first.imageUrl;
         });
       }
     } catch (_) {
-      // Fallback visual si no hay conexión
+      // Sin conexión o sin pictograma disponible
     }
+  }
+
+  String _resolveClassName() {
+    final raw = widget.classData['className'] ??
+        widget.classData['name'] ??
+        widget.classData['course'];
+    if (raw != null && raw.toString().trim().isNotEmpty) {
+      return raw.toString().trim();
+    }
+    final id = widget.classData['id'] ?? widget.classData['classId'];
+    return id != null ? 'Clase $id' : 'Clase';
+  }
+
+  String? _resolveClassGrade() {
+    final raw = widget.classData['classGrade'] ?? widget.classData['grade'];
+    if (raw == null) return null;
+    final text = raw.toString().trim();
+    return text.isEmpty ? null : text;
   }
 
   void _openAddTaskForClass() {
@@ -83,10 +170,10 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
 
   @override
   Widget build(BuildContext context) {
-    final String className =
-        widget.classData['name']?.toString() ?? 'Clase 1';
+    final String className = _resolveClassName();
+    final String? classGrade = _resolveClassGrade();
     final String? classImageBase64 =
-    widget.classData['imageBinary']?.toString();
+        widget.classData['imageBinary']?.toString();
     final bool hasCustomClassImage =
         classImageBase64 != null && classImageBase64.trim().isNotEmpty;
 
@@ -102,14 +189,15 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
         final Color innerCardBg = _accessibilityInfo.isDarkMode
             ? const Color(0xFF38333B)
             : const Color(0xFFECECEC);
-        final double btnScale = _accessibilityInfo.buttonScale.clamp(0.85, 1.25);
+        final double btnScale =
+            _accessibilityInfo.buttonScale.clamp(0.85, 1.25);
 
         final int totalPages =
-        _students.isEmpty ? 1 : (_students.length / _itemsPerPage).ceil();
+            _students.isEmpty ? 1 : (_students.length / _itemsPerPage).ceil();
         final int safePage = _currentPage.clamp(0, totalPages - 1);
         final int startIndex = safePage * _itemsPerPage;
         final List visibleStudents =
-        _students.skip(startIndex).take(_itemsPerPage).toList();
+            _students.skip(startIndex).take(_itemsPerPage).toList();
 
         return Scaffold(
           backgroundColor: bgColor,
@@ -119,11 +207,11 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
           body: SafeArea(
             child: SingleChildScrollView(
               padding:
-              const EdgeInsets.symmetric(horizontal: 18.0, vertical: 14.0),
+                  const EdgeInsets.symmetric(horizontal: 18.0, vertical: 14.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. FILA SUPERIOR: Botón volver + Imagen de la clase + Nombre
+                  // 1. FILA SUPERIOR: Botón volver + Imagen de la clase + Nombre/Curso
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -137,37 +225,56 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                           color: innerCardBg,
                           child: hasCustomClassImage
                               ? Image.memory(
-                            base64Decode(classImageBase64),
-                            fit: BoxFit.cover,
-                          )
-                              : _pictoClase != null
-                              ? Image.network(
-                            _pictoClase!.imageUrl,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => Icon(
-                              Icons.school_outlined,
-                              size: 42,
-                              color: textCol,
-                            ),
-                          )
-                              : Icon(
-                            Icons.school_outlined,
-                            size: 42,
-                            color: textCol,
-                          ),
+                                  base64Decode(classImageBase64),
+                                  fit: BoxFit.cover,
+                                )
+                              : (_classPictoUrl != null &&
+                                      _classPictoUrl!.isNotEmpty)
+                                  ? Image.network(
+                                      _classPictoUrl!,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (context, error, stackTrace) => Icon(
+                                        Icons.school_outlined,
+                                        size: 42,
+                                        color: textCol,
+                                      ),
+                                    )
+                                  : Icon(
+                                      Icons.school_outlined,
+                                      size: 42,
+                                      color: textCol,
+                                    ),
                         ),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
-                        child: Text(
-                          className,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w400,
-                            color: textCol,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              className,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w400,
+                                color: textCol,
+                              ),
+                            ),
+                            if (classGrade != null) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                classGrade,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w400,
+                                  color: textCol.withValues(alpha: 0.75),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ],
@@ -184,139 +291,146 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                     ),
                     child: Column(
                       children: [
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: _itemsPerPage,
-                          gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            crossAxisSpacing: 10,
-                            mainAxisSpacing: 14,
-                            childAspectRatio: 0.78,
-                          ),
-                          itemBuilder: (context, index) {
-                            // Huecos vacíos hasta completar los 6 espacios de la cuadrícula
-                            if (index >= visibleStudents.length) {
+                        if (_isLoadingStudents)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 48.0),
+                            child: Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                          )
+                        else
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: _itemsPerPage,
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 14,
+                              childAspectRatio: 0.78,
+                            ),
+                            itemBuilder: (context, index) {
+                              if (index >= visibleStudents.length) {
+                                return Container(
+                                  decoration: BoxDecoration(
+                                    color: innerCardBg,
+                                    borderRadius: BorderRadius.circular(24),
+                                  ),
+                                );
+                              }
+
+                              final student = visibleStudents[index];
+                              final String fullName = (student['name'] ??
+                                      student['username'] ??
+                                      'Alumno')
+                                  .toString();
+                              final String firstName =
+                                  fullName.trim().split(' ').first;
+                              final String? studentImg =
+                                  student['imageBinary']?.toString();
+                              final bool hasStudentImg = studentImg != null &&
+                                  studentImg.trim().isNotEmpty;
+                              final int hairColorHex =
+                                  (student['avatarColor'] as num?)?.toInt() ??
+                                      0xFF5D4037;
+
                               return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 8,
+                                ),
                                 decoration: BoxDecoration(
                                   color: innerCardBg,
                                   borderRadius: BorderRadius.circular(24),
                                 ),
-                              );
-                            }
-
-                            final student = visibleStudents[index];
-                            final String fullName =
-                                student['name']?.toString() ?? 'Alumno';
-                            final String firstName = fullName.split(' ').first;
-                            final String? studentImg =
-                            student['imageBinary']?.toString();
-                            final bool hasStudentImg = studentImg != null &&
-                                studentImg.trim().isNotEmpty;
-                            final int hairColorHex =
-                                (student['avatarColor'] as num?)?.toInt() ??
-                                    0xFF5D4037;
-
-                            return Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: innerCardBg,
-                                borderRadius: BorderRadius.circular(24),
-                              ),
-                              child: Column(
-                                mainAxisAlignment:
-                                MainAxisAlignment.spaceBetween,
-                                children: [
-                                  // Nombre del alumno
-                                  Text(
-                                    firstName,
-                                    textAlign: TextAlign.center,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w400,
-                                      color: textCol,
+                                child: Column(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      firstName,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w400,
+                                        color: textCol,
+                                      ),
                                     ),
-                                  ),
-
-                                  // Avatar circular (foto real o avatar ilustrado)
-                                  Flexible(
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 2.0),
-                                      child: hasStudentImg
-                                          ? CircleAvatar(
-                                        radius: 22,
-                                        backgroundImage: MemoryImage(
-                                          base64Decode(studentImg),
+                                    Flexible(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 2.0),
+                                        child: hasStudentImg
+                                            ? CircleAvatar(
+                                                radius: 22,
+                                                backgroundImage: MemoryImage(
+                                                  base64Decode(studentImg),
+                                                ),
+                                              )
+                                            : _buildIllustratedAvatar(
+                                                Color(hairColorHex),
+                                              ),
+                                      ),
+                                    ),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(16),
+                                      onTap: () {
+                                        if (widget.onViewStudentProfileTap !=
+                                            null) {
+                                          widget.onViewStudentProfileTap!(
+                                            Map<String, dynamic>.from(student),
+                                          );
+                                        }
+                                      },
+                                      child: Container(
+                                        width: double.infinity,
+                                        constraints: BoxConstraints(
+                                          minHeight: 28 * btnScale,
                                         ),
-                                      )
-                                          : _buildIllustratedAvatar(
-                                        Color(hairColorHex),
-                                      ),
-                                    ),
-                                  ),
-
-                                  // Píldora "Ver perfil"
-                                  InkWell(
-                                    borderRadius: BorderRadius.circular(16),
-                                    onTap: () {
-                                      if (widget.onViewStudentProfileTap !=
-                                          null) {
-                                        widget.onViewStudentProfileTap!(
-                                          Map<String, dynamic>.from(student),
-                                        );
-                                      }
-                                    },
-                                    child: Container(
-                                      width: double.infinity,
-                                      constraints: BoxConstraints(
-                                        minHeight: 28 * btnScale,
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: softPill,
-                                        borderRadius:
-                                        BorderRadius.circular(16),
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          'Ver perfil',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w400,
-                                            color:
-                                            _accessibilityInfo.isDarkMode
-                                                ? Colors.black87
-                                                : Colors.white,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: softPill,
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            'Ver perfil',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w400,
+                                              color:
+                                                  _accessibilityInfo.isDarkMode
+                                                      ? Colors.black87
+                                                      : Colors.white,
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
 
                         const SizedBox(height: 16),
 
                         // Barra de paginación: [ (<<)   1 de 1   (>>) ]
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14.0),
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 14.0),
                           child: Container(
-                            constraints: BoxConstraints(minHeight: 34 * btnScale),
+                            constraints:
+                                BoxConstraints(minHeight: 34 * btnScale),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 4,
@@ -332,10 +446,10 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                                   borderRadius: BorderRadius.circular(14),
                                   onTap: safePage > 0
                                       ? () {
-                                    setState(() {
-                                      _currentPage = safePage - 1;
-                                    });
-                                  }
+                                          setState(() {
+                                            _currentPage = safePage - 1;
+                                          });
+                                        }
                                       : null,
                                   child: Container(
                                     width: 44,
@@ -374,10 +488,10 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                                   borderRadius: BorderRadius.circular(14),
                                   onTap: safePage < totalPages - 1
                                       ? () {
-                                    setState(() {
-                                      _currentPage = safePage + 1;
-                                    });
-                                  }
+                                          setState(() {
+                                            _currentPage = safePage + 1;
+                                          });
+                                        }
                                       : null,
                                   child: Container(
                                     width: 44,
@@ -435,7 +549,8 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
           // 5. PIE DE PÁGINA COPYRIGHT
           bottomNavigationBar: Container(
             color: _accessibilityInfo.cardColor,
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: Row(
               children: [
                 Icon(Icons.copyright, size: 14, color: textCol),
@@ -456,7 +571,6 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
     );
   }
 
-  /// Avatar ilustrado tipo emoji infantil cuando el alumno no tiene foto en base64
   Widget _buildIllustratedAvatar(Color hairColor) {
     return Container(
       width: 42,
