@@ -331,4 +331,67 @@ class StudentTaskManager {
       return false;
     }
   }
+
+  Future<List> getStudentVirtualTasksPool({
+    required DateTime forDay,
+    String basePath = '/api/student',
+  }) async {
+    final String? cookie = _auth.cookie;
+    lastError = null;
+
+    if (cookie == null) {
+      lastError = 'No hay sesión activa.';
+      return [];
+    }
+
+    final String formattedDay =
+        '${forDay.year.toString().padLeft(4, '0')}-'
+        '${forDay.month.toString().padLeft(2, '0')}-'
+        '${forDay.day.toString().padLeft(2, '0')}';
+
+    try {
+      final uri = Uri.parse('$baseUrl$basePath/virtualTasksPool').replace(
+        queryParameters: {'forDay': formattedDay},
+      );
+
+      final response = await http.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map) {
+          final rawList = decoded['virtualTasks'] ?? decoded['tasks'] ?? [];
+          if (rawList is List) {
+            return rawList
+                .whereType()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList();
+          }
+        }
+        return [];
+      } else {
+        try {
+          final errData = jsonDecode(response.body);
+          lastError = (errData['error'] ??
+              errData['message'] ??
+              'Error al obtener tareas (${response.statusCode})')
+              .toString();
+        } catch (_) {
+          lastError = 'Error al obtener tareas (${response.statusCode})';
+        }
+        print(
+            'Error en getStudentVirtualTasksPool: ${response.statusCode} - ${response.body}');
+        return [];
+      }
+    } catch (e) {
+      lastError = 'No se pudo conectar con el servidor.';
+      print('Excepción en getStudentVirtualTasksPool: $e');
+      return [];
+    }
+  }
 }
