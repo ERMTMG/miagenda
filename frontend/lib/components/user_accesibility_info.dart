@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import '../api/student_task_manager.dart';
+import '../api/student_config_service.dart';
 
 class AccessibilityColorPalette {
   final int id;
@@ -32,7 +33,7 @@ class UserAccessibilityInfo extends ChangeNotifier {
   factory UserAccessibilityInfo() => _instance;
   UserAccessibilityInfo._internal();
 
-  final StudentTaskManager _taskManager = StudentTaskManager();
+  final StudentConfigService _taskManager = StudentConfigService();
   String? lastError;
 
   static const double minButtonScale = 0.8;

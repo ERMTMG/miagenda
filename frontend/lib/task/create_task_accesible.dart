@@ -16,10 +16,12 @@ import 'set_duration.dart';
 
 class CreateTaskAccessiblePage extends StatefulWidget {
   final ValueChanged? onTaskSaved;
+  final Map<String, dynamic>? initialTaskData;
 
   const CreateTaskAccessiblePage({
     super.key,
     this.onTaskSaved,
+    this.initialTaskData,
   });
 
   @override
@@ -36,19 +38,76 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
 
   ArasaacPictogram? _mainPictogram;
   Uint8List? _mainCustomImageBytes;
+  String? _initialImageUrl;
+  bool _imageChanged = false;
 
   bool _isSaving = false;
 
-  bool get _isReadyToSave =>
-      _nameController.text.trim().isNotEmpty &&
-          _startDateTime != null &&
-          _durationTime != null &&
-          (_durationTime!.hour > 0 || _durationTime!.minute > 0);
+  bool get _isEditMode => widget.initialTaskData != null;
+
+  bool get _hasSelectedMedia =>
+      _mainPictogram != null ||
+          (_mainCustomImageBytes != null && _mainCustomImageBytes!.isNotEmpty) ||
+          (_initialImageUrl != null && _initialImageUrl!.isNotEmpty);
+
+  bool get _isReadyToSave {
+    if (_nameController.text.trim().isEmpty) return false;
+    if (_isEditMode) return true;
+    return _startDateTime != null &&
+        _durationTime != null &&
+        (_durationTime!.hour > 0 || _durationTime!.minute > 0);
+  }
 
   @override
   void initState() {
     super.initState();
+    _initFromExistingTask();
     _nameController.addListener(_onFormChanged);
+  }
+
+  void _initFromExistingTask() {
+    final data = widget.initialTaskData;
+    if (data == null) return;
+
+    final rawTitle = data['title'] ?? data['name'] ?? data['taskName'];
+    if (rawTitle != null) {
+      _nameController.text = rawTitle.toString().trim();
+    }
+
+    final rawBytes =
+        data['imageBinary'] ?? data['customImage'] ?? data['thumbnail'];
+    if (rawBytes is Uint8List && rawBytes.isNotEmpty) {
+      _mainCustomImageBytes = rawBytes;
+    } else if (rawBytes is String && rawBytes.trim().isNotEmpty) {
+      try {
+        final clean =
+        (rawBytes.contains(',') ? rawBytes.split(',').last : rawBytes)
+            .trim();
+        _mainCustomImageBytes = base64Decode(base64.normalize(clean));
+      } catch (_) {}
+    }
+
+    if (_mainCustomImageBytes == null) {
+      final rawUrl =
+          data['imageUrl'] ?? data['pictogramUrl'] ?? data['pictoUrl'];
+      if (rawUrl != null && rawUrl.toString().trim().isNotEmpty) {
+        _initialImageUrl = rawUrl.toString().trim();
+      } else {
+        final pictoId = data['pictogramId'] ?? data['arasaacId'];
+        if (pictoId != null && pictoId.toString().trim().isNotEmpty) {
+          _initialImageUrl =
+          'https://static.arasaac.org/pictograms/$pictoId/${pictoId}_300.png';
+        }
+      }
+    }
+  }
+
+  int? _resolveEditTaskId() {
+    final data = widget.initialTaskData;
+    if (data == null) return null;
+    final raw = data['id'] ?? data['taskId'] ?? data['task_id'];
+    if (raw == null) return null;
+    return int.tryParse(raw.toString());
   }
 
   void _onFormChanged() {
@@ -70,9 +129,13 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
       if (resultado is ArasaacPictogram) {
         _mainPictogram = resultado;
         _mainCustomImageBytes = null;
+        _initialImageUrl = null;
+        _imageChanged = true;
       } else if (resultado is Uint8List) {
         _mainCustomImageBytes = resultado;
         _mainPictogram = null;
+        _initialImageUrl = null;
+        _imageChanged = true;
       }
     });
   }
@@ -192,6 +255,11 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
       return;
     }
 
+    if (_isEditMode) {
+      await _updateExistingTask(taskName, messenger, navigator);
+      return;
+    }
+
     if (_startDateTime == null) {
       messenger.showSnackBar(
         const SnackBar(
@@ -268,6 +336,80 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
     }
   }
 
+  Future<void> _updateExistingTask(
+      String taskName,
+      ScaffoldMessengerState messenger,
+      NavigatorState navigator,
+      ) async {
+    final int? taskId = _resolveEditTaskId();
+    if (taskId == null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('No se encontró el identificador de la tarea'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    try {
+      final Map<String, dynamic> changes = {
+        'title': taskName,
+      };
+
+      Uint8List? updatedBytes = _mainCustomImageBytes;
+      if (_imageChanged) {
+        final String? thumbnailBase64 =
+        await _encodeMediaToBase64(_mainCustomImageBytes, _mainPictogram);
+        changes['thumbnail'] = thumbnailBase64;
+        updatedBytes =
+        thumbnailBase64 != null ? base64Decode(thumbnailBase64) : null;
+      }
+
+      final manager = StudentTaskManager();
+      final bool ok = await manager.updateTask(taskId, changes);
+
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+
+      if (!ok) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(manager.lastError ?? 'Error al modificar la tarea'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Tarea "$taskName" modificada correctamente'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      navigator.pop({
+        'updated': true,
+        'title': taskName,
+        'imageChanged': _imageChanged,
+        'imageBinary': updatedBytes,
+        'imageUrl': _imageChanged ? null : _initialImageUrl,
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Error inesperado: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -275,9 +417,7 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
       builder: (context, _) {
         final Color bgColor = _accessibilityInfo.backgroundColor;
         final Color textCol = _accessibilityInfo.textColor;
-        final Color activeAccent = _accessibilityInfo.isDarkMode
-            ? const Color(0xFFB39DDB)
-            : const Color(0xFF7B5EA7);
+        final Color activeAccent = _accessibilityInfo.primaryColor;
         final Color boxColor = _accessibilityInfo.isDarkMode
             ? _accessibilityInfo.cardColor
             : const Color(0xFFDADADA);
@@ -288,13 +428,12 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
 
         return Scaffold(
           backgroundColor: bgColor,
-          appBar: const SeluvisAppBar(
-            title: 'Crear nueva tarea',
+          appBar: SeluvisAppBar(
+            title: _isEditMode ? 'Modificar tarea' : 'Crear nueva tarea',
           ),
           body: SafeArea(
             child: Column(
               children: [
-                // ZONA DESPLAZABLE
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(24, 18, 24, 12),
@@ -339,158 +478,164 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                           ),
                         ),
 
-                        const SizedBox(height: 24),
-
-                        // 2. FECHA Y HORA DE INICIO
-                        Padding(
-                          padding: const EdgeInsets.only(left: 6.0, bottom: 8.0),
-                          child: Text(
-                            'Fecha y hora de inicio',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w400,
-                              color: textCol,
+                        // 2 y 3. FECHA Y DURACIÓN (solo al crear; PUT /api/student/tasks/:id solo edita título e imagen)
+                        if (!_isEditMode) ...[
+                          const SizedBox(height: 24),
+                          Padding(
+                            padding:
+                            const EdgeInsets.only(left: 6.0, bottom: 8.0),
+                            child: Text(
+                              'Fecha y hora de inicio',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w400,
+                                color: textCol,
+                              ),
                             ),
                           ),
-                        ),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(18),
-                          onTap: _isSaving ? null : _selectStartDateTime,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            constraints: BoxConstraints(
-                              minHeight: 58 * btnScale.clamp(0.9, 1.15),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 14,
-                            ),
-                            decoration: BoxDecoration(
-                              color: hasStartDate
-                                  ? activeAccent.withOpacity(0.18)
-                                  : boxColor,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
+                          InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: _isSaving ? null : _selectStartDateTime,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              constraints: BoxConstraints(
+                                minHeight: 58 * btnScale.clamp(0.9, 1.15),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 14,
+                              ),
+                              decoration: BoxDecoration(
                                 color: hasStartDate
-                                    ? activeAccent
-                                    : Colors.transparent,
-                                width: 2.2,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.calendar_month_rounded,
-                                  size: 30,
-                                  color: hasStartDate ? activeAccent : textCol,
+                                    ? activeAccent.withValues(alpha: 0.18)
+                                    : boxColor,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: hasStartDate
+                                      ? activeAccent
+                                      : Colors.transparent,
+                                  width: 2.2,
                                 ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Text(
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.calendar_month_rounded,
+                                    size: 30,
+                                    color:
+                                    hasStartDate ? activeAccent : textCol,
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Text(
+                                      hasStartDate
+                                          ? _formatDateTime(_startDateTime!)
+                                          : 'Pulsar para elegir fecha y hora',
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: hasStartDate
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
+                                        color: textCol,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
                                     hasStartDate
-                                        ? _formatDateTime(_startDateTime!)
-                                        : 'Pulsar para elegir fecha y hora',
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: hasStartDate
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                      color: textCol,
-                                    ),
+                                        ? Icons.check_circle_rounded
+                                        : Icons.arrow_forward_ios_rounded,
+                                    size: 22,
+                                    color:
+                                    hasStartDate ? activeAccent : textCol,
                                   ),
-                                ),
-                                Icon(
-                                  hasStartDate
-                                      ? Icons.check_circle_rounded
-                                      : Icons.arrow_forward_ios_rounded,
-                                  size: 22,
-                                  color: hasStartDate ? activeAccent : textCol,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 22),
-
-                        // 3. DURACIÓN
-                        Padding(
-                          padding: const EdgeInsets.only(left: 6.0, bottom: 8.0),
-                          child: Text(
-                            'Duración',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w400,
-                              color: textCol,
-                            ),
-                          ),
-                        ),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(18),
-                          onTap: _isSaving ? null : _selectDuration,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            constraints: BoxConstraints(
-                              minHeight: 58 * btnScale.clamp(0.9, 1.15),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 14,
-                            ),
-                            decoration: BoxDecoration(
-                              color: hasDuration
-                                  ? activeAccent.withOpacity(0.18)
-                                  : boxColor,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: hasDuration
-                                    ? activeAccent
-                                    : Colors.transparent,
-                                width: 2.2,
+                                ],
                               ),
                             ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.timer_outlined,
-                                  size: 30,
-                                  color: hasDuration ? activeAccent : textCol,
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Text(
-                                    hasDuration
-                                        ? _formatDurationLabel(_durationTime!)
-                                        : 'Pulsar para elegir duración',
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: hasDuration
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                      color: textCol,
-                                    ),
-                                  ),
-                                ),
-                                Icon(
-                                  hasDuration
-                                      ? Icons.check_circle_rounded
-                                      : Icons.arrow_forward_ios_rounded,
-                                  size: 22,
-                                  color: hasDuration ? activeAccent : textCol,
-                                ),
-                              ],
+                          ),
+                          const SizedBox(height: 22),
+                          Padding(
+                            padding:
+                            const EdgeInsets.only(left: 6.0, bottom: 8.0),
+                            child: Text(
+                              'Duración',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w400,
+                                color: textCol,
+                              ),
                             ),
                           ),
-                        ),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: _isSaving ? null : _selectDuration,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              constraints: BoxConstraints(
+                                minHeight: 58 * btnScale.clamp(0.9, 1.15),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 14,
+                              ),
+                              decoration: BoxDecoration(
+                                color: hasDuration
+                                    ? activeAccent.withValues(alpha: 0.18)
+                                    : boxColor,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: hasDuration
+                                      ? activeAccent
+                                      : Colors.transparent,
+                                  width: 2.2,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.timer_outlined,
+                                    size: 30,
+                                    color:
+                                    hasDuration ? activeAccent : textCol,
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Text(
+                                      hasDuration
+                                          ? _formatDurationLabel(_durationTime!)
+                                          : 'Pulsar para elegir duración',
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: hasDuration
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
+                                        color: textCol,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    hasDuration
+                                        ? Icons.check_circle_rounded
+                                        : Icons.arrow_forward_ios_rounded,
+                                    size: 22,
+                                    color:
+                                    hasDuration ? activeAccent : textCol,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
 
                         const SizedBox(height: 28),
 
-                        // 4. AÑADIR PICTOGRAMA PRINCIPAL
+                        // 4. PICTOGRAMA PRINCIPAL
                         Padding(
                           padding:
                           const EdgeInsets.only(left: 6.0, bottom: 12.0),
                           child: Text(
-                            'Añadir pictograma',
+                            _isEditMode
+                                ? 'Cambiar pictograma'
+                                : 'Añadir pictograma',
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w400,
@@ -501,6 +646,7 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                         _buildAccessiblePictogramPicker(
                           pictogram: _mainPictogram,
                           customImageBytes: _mainCustomImageBytes,
+                          fallbackImageUrl: _initialImageUrl,
                           boxColor: boxColor,
                           textCol: textCol,
                           btnScale: btnScale,
@@ -511,14 +657,14 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                               _navegarAPictogramas(const FavPictogramsPage()),
                           onRecentTap: () => _navegarAPictogramas(
                               const RecentPictogramsPage()),
-                          onClearTap: (!_isSaving &&
-                              (_mainPictogram != null ||
-                                  _mainCustomImageBytes != null))
+                          onClearTap: (!_isSaving && _hasSelectedMedia)
                               ? () {
                             HapticFeedback.selectionClick();
                             setState(() {
                               _mainPictogram = null;
                               _mainCustomImageBytes = null;
+                              _initialImageUrl = null;
+                              _imageChanged = true;
                             });
                           }
                               : null,
@@ -530,7 +676,7 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                   ),
                 ),
 
-                // 5. BARRA INFERIOR FIJA: Volver a la izquierda + Guardar (tick) a la derecha
+                // 5. BARRA INFERIOR FIJA: Volver + Guardar (tick)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 6, 24, 12),
                   child: Row(
@@ -583,7 +729,8 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
           // 6. PIE DE PÁGINA COPYRIGHT
           bottomNavigationBar: Container(
             color: _accessibilityInfo.cardColor,
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            padding:
+            const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: Row(
               children: [
                 Icon(Icons.copyright, size: 14, color: textCol),
@@ -607,6 +754,7 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
   Widget _buildAccessiblePictogramPicker({
     required ArasaacPictogram? pictogram,
     required Uint8List? customImageBytes,
+    String? fallbackImageUrl,
     required Color boxColor,
     required Color textCol,
     required double btnScale,
@@ -618,6 +766,41 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
   }) {
     final double boxDim = size * btnScale.clamp(0.9, 1.12);
     final double sideBtnDim = (size * 0.44) * btnScale.clamp(0.9, 1.12);
+
+    Widget preview;
+    if (customImageBytes != null && customImageBytes.isNotEmpty) {
+      preview = ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.memory(
+          customImageBytes,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) =>
+              _buildAddImagePlaceholder(boxDim * 0.65),
+        ),
+      );
+    } else if (pictogram != null) {
+      preview = ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.network(
+          pictogram.imageUrl,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) =>
+              _buildAddImagePlaceholder(boxDim * 0.65),
+        ),
+      );
+    } else if (fallbackImageUrl != null && fallbackImageUrl.isNotEmpty) {
+      preview = ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.network(
+          fallbackImageUrl,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) =>
+              _buildAddImagePlaceholder(boxDim * 0.65),
+        ),
+      );
+    } else {
+      preview = _buildAddImagePlaceholder(boxDim * 0.65);
+    }
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -636,25 +819,7 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                   color: boxColor,
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: customImageBytes != null
-                    ? ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.memory(
-                    customImageBytes,
-                    fit: BoxFit.contain,
-                  ),
-                )
-                    : pictogram != null
-                    ? ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.network(
-                    pictogram.imageUrl,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) =>
-                        _buildAddImagePlaceholder(boxDim * 0.65),
-                  ),
-                )
-                    : _buildAddImagePlaceholder(boxDim * 0.65),
+                child: preview,
               ),
             ),
             if (onClearTap != null)
@@ -680,9 +845,7 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
               ),
           ],
         ),
-
         const SizedBox(width: 18),
-
         Column(
           children: [
             InkWell(

@@ -1,10 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
 import '../api/student_task_manager.dart';
-import '../task/alta_tarea.dart';
-import '../task/modificar_tarea.dart';
+import '../task/create_task_accesible.dart';
+import '../task/task_pool.dart';
+import '../task/view_created_student_task.dart';
 import 'daily_student_schedule.dart';
 import '../task/task_view.dart';
 import '../components/app_colors.dart';
@@ -12,6 +14,7 @@ import '../components/custom_app_bar.dart';
 import '../components/pill_pagination.dart';
 import '../components/arasaac_pictogram_box.dart';
 import '../components/schedule_switch_pill.dart';
+import '../components/user_accesibility_info.dart';
 
 class WeeklyTaskItem {
   final int? id;
@@ -80,10 +83,12 @@ class WeeklyStudentSchedulePage extends StatefulWidget {
 class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
   final ArasaacService _arasaacService = ArasaacService();
   final StudentTaskManager _taskManager = StudentTaskManager();
+  final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
 
   ArasaacPictogram? _pictoCalendario;
   bool _isLoading = true;
   bool _hasChanges = false;
+  Timer? _activeRefreshTimer;
 
   late final DateTime _today;
   late final List<DateTime> _weekDays;
@@ -130,6 +135,18 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
     _weekDays = List.generate(7, (index) => monday.add(Duration(days: index)));
 
     _loadWeeklyTasks();
+    _activeRefreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+          (_) {
+        if (mounted) setState(() {});
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _activeRefreshTimer?.cancel();
+    super.dispose();
   }
 
   String _dateKey(DateTime date) {
@@ -143,6 +160,24 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
     final String dayName = _dayFullNames[date.weekday - 1];
     final String monthName = _monthNames[date.month - 1];
     return '$dayName, ${date.day} de $monthName';
+  }
+
+  DateTime? _parseBeginDateTime(Map<String, dynamic> map) {
+    final dynamic rawBegin = map['beginDateTime'] ??
+        map['beginTime'] ??
+        map['begin_datetime'] ??
+        map['begin_time'] ??
+        map['startDateTime'] ??
+        map['start_time'];
+
+    if (rawBegin == null) return null;
+    if (rawBegin is int) {
+      return DateTime.fromMillisecondsSinceEpoch(rawBegin).toLocal();
+    }
+
+    final String text = rawBegin.toString().trim();
+    if (text.isEmpty) return null;
+    return DateTime.tryParse(text)?.toLocal();
   }
 
   Future<void> _loadWeeklyTasks() async {
@@ -171,11 +206,7 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
     if (raw is! Map) continue;
     final map = Map<String, dynamic>.from(raw);
 
-    final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
-    if (rawBegin == null) continue;
-
-    final DateTime? beginDt =
-    DateTime.tryParse(rawBegin.toString())?.toLocal();
+    final DateTime? beginDt = _parseBeginDateTime(map);
     if (beginDt == null) continue;
 
     if (!validWeekKeys.contains(_dateKey(beginDt))) {
@@ -185,11 +216,10 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
     weekMaps.add(map);
     }
 
-    // 3. Cargamos detalles (pasos, autor y alumno) de cada tarea
+    // 3. Cargamos detalles (pasos, originId, fechas y duración) de cada tarea
     final Map<String, List<WeeklyTaskItem>> grouped = {
     for (final key in validWeekKeys) key: [],
     };
-    final List<WeeklyTaskItem> allLoadedTasks = [];
 
     for (final map in weekMaps) {
     final int? taskId = int.tryParse(
@@ -201,8 +231,10 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
     if (_taskManager.tareaActual['steps'] is List) {
     map['steps'] = _taskManager.tareaActual['steps'];
     }
-    map['by'] = _taskManager.tareaActual['by'];
-    map['forStudent'] = _taskManager.tareaActual['forStudent'];
+    map['originId'] = _taskManager.tareaActual['originId'];
+    map['beginDateTime'] ??= _taskManager.tareaActual['beginDateTime'] ??
+    _taskManager.tareaActual['beginTime'];
+    map['duration'] ??= _taskManager.tareaActual['duration'];
     }
     }
 
@@ -210,7 +242,6 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
     if (item.beginDateTime != null) {
     final String key = _dateKey(item.beginDateTime!);
     grouped.putIfAbsent(key, () => []).add(item);
-    allLoadedTasks.add(item);
     }
     }
 
@@ -221,35 +252,6 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
     final dtB = b.beginDateTime ?? DateTime(2100);
     return dtA.compareTo(dtB);
     });
-    }
-
-    // 4. Pictogramas ARASAAC solo para tareas sin miniatura propia
-    final uniqueKeywords = allLoadedTasks
-        .where((t) => t.thumbnailBytes == null && t.directImageUrl == null)
-        .map((t) => t.keyword)
-        .toSet()
-        .toList();
-
-    if (uniqueKeywords.isNotEmpty) {
-    final Map<String, ArasaacPictogram> pictoCache = {};
-    await Future.wait(
-    uniqueKeywords.map((kw) async {
-    try {
-    final pictos = await _arasaacService.searchPictograms(kw);
-    if (pictos.isNotEmpty) {
-    pictoCache[kw] = pictos.first;
-    }
-    } catch (_) {}
-    }),
-    );
-
-    for (final task in allLoadedTasks) {
-    if (task.thumbnailBytes == null &&
-    task.directImageUrl == null &&
-    pictoCache.containsKey(task.keyword)) {
-    task.pictogram = pictoCache[task.keyword];
-    }
-    }
     }
 
     if (!mounted) return;
@@ -274,10 +276,7 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
     final String title =
     (map['title'] ?? map['name'] ?? 'Sin título').toString();
 
-    final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
-    final DateTime? beginDateTime = rawBegin != null
-        ? DateTime.tryParse(rawBegin.toString())?.toLocal()
-        : null;
+    final DateTime? beginDateTime = _parseBeginDateTime(map);
 
     DateTime? endDateTime;
     if (beginDateTime != null && map['duration'] != null) {
@@ -289,6 +288,11 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
         endDateTime =
             beginDateTime.add(Duration(hours: h, minutes: m, seconds: s));
       }
+    } else if (beginDateTime != null && map['durationMinutes'] != null) {
+      final int? mins = int.tryParse(map['durationMinutes'].toString());
+      if (mins != null && mins > 0) {
+        endDateTime = beginDateTime.add(Duration(minutes: mins));
+      }
     }
 
     final String startStr = beginDateTime != null
@@ -298,11 +302,7 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
         ? '${endDateTime.hour.toString().padLeft(2, '0')}:${endDateTime.minute.toString().padLeft(2, '0')}'
         : startStr;
 
-    final dynamic authorId = map['by'] ?? map['authorId'];
-    final dynamic studentId = map['forStudent'];
-    final bool isCreatedByCurrentUser = authorId != null &&
-        studentId != null &&
-        authorId.toString() == studentId.toString();
+    final bool isCreatedByCurrentUser = map['originId'] == null;
 
     final List rawSteps = (map['steps'] is List) ? map['steps'] : [];
     final List<TaskStepViewItem> parsedSteps = rawSteps.isNotEmpty
@@ -392,60 +392,35 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
   }
 
   Future<void> _handleTaskTap(WeeklyTaskItem task) async {
-    if (task.canEdit) {
-      final result = await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => EditTaskPage(
-            userRole: 'student',
-            taskId: task.id!,
-          ),
-        ),
-      );
-
-      if (result == true && mounted) {
-        _hasChanges = true;
-        await _loadWeeklyTasks();
-      }
-    } else {
-      await _openWeeklyTaskDetail(task);
-    }
+    await _openWeeklyTaskDetail(task);
   }
 
   Future<void> _openWeeklyTaskDetail(WeeklyTaskItem task) async {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => TaskViewPage(
-          taskId: task.id,
-          taskTitle: task.title,
-          taskKeyword: task.keyword,
-          timeRange: '${task.startTime}-${task.endTime}',
-          beginDateTime: task.beginDateTime,
-          endDateTime: task.endDateTime,
-          mainImageUrl: task.resolvedImageUrl,
-          mainThumbnailBytes: task.thumbnailBytes,
-          initialSteps: task.customSteps,
-          alternativePlans: task.alternativePlans,
-          initialCompletedSteps: task.completedSteps,
-          totalStepsCount: task.totalSteps,
-          initialIsCompletedInApi: task.isCompletedInApi,
+        builder: (context) => ViewCreatedStudentTaskPage(
+          taskData: {
+            'id': task.id,
+            'title': task.title,
+            'timeRange': '${task.startTime}-${task.endTime}',
+            'imageUrl': task.resolvedImageUrl,
+            'imageBinary': task.thumbnailBytes,
+            'beginDateTime': task.beginDateTime,
+            'endDateTime': task.endDateTime,
+            'isCompleted': task.isCompleted,
+            'isInProgress': task.isInProgress,
+            'isCreatedByCurrentUser': task.isCreatedByCurrentUser,
+            'canEdit': task.canEdit,
+            'steps': task.customSteps,
+          },
         ),
       ),
     );
 
-    if (result is Map && mounted) {
-      setState(() {
-        if (result['completedSteps'] is int) {
-          task.completedSteps = result['completedSteps'];
-        }
-        if (result['isCompletedInApi'] is bool) {
-          if (task.isCompletedInApi != result['isCompletedInApi']) {
-            _hasChanges = true;
-          }
-          task.isCompletedInApi = result['isCompletedInApi'];
-        }
-      });
+    if (result == true && mounted) {
+      _hasChanges = true;
+      await _loadWeeklyTasks();
     }
   }
 
@@ -453,11 +428,25 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const AddTaskPage(userRole: 'student'),
+        builder: (context) => const CreateTaskAccessiblePage(),
       ),
     );
 
     if (result == true && mounted) {
+      _hasChanges = true;
+      await _loadWeeklyTasks();
+    }
+  }
+
+  Future<void> _openTaskPool() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const TaskPoolPage(userRole: 'student'),
+      ),
+    );
+
+    if (result != null && mounted) {
       _hasChanges = true;
       await _loadWeeklyTasks();
     }
@@ -478,223 +467,291 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
     final List<WeeklyTaskItem> pageTasks =
     dayTasks.isEmpty ? [] : dayTasks.sublist(startIndex, endIndex);
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          _volverAHorarioDiarioHoy();
-        }
-      },
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: const SeluvisAppBar(title: 'Mi horario semanal'),
-        body: SafeArea(
-          child: Padding(
-            padding:
-            const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
-            child: Column(
-              children: [
-                // 1. BOTÓN SUPERIOR "VER DÍA ACTUAL"
-                ScheduleSwitchPill(
-                  label: 'VER DÍA ACTUAL',
-                  pictogramUrl: _pictoCalendario?.imageUrl,
-                  onTap: _volverAHorarioDiarioHoy,
-                ),
-                const SizedBox(height: 16),
+    return ListenableBuilder(
+      listenable: _accessibilityInfo,
+      builder: (context, _) {
+        final Color bgColor = _accessibilityInfo.backgroundColor;
+        final Color primary = _accessibilityInfo.primaryColor;
+        final Color softPill = _accessibilityInfo.softPillColor;
+        final Color cardBg = _accessibilityInfo.cardColor;
+        final Color textCol = _accessibilityInfo.textColor;
+        final Color secondaryTextCol = _accessibilityInfo.isDarkMode
+            ? Colors.white70
+            : Colors.black54;
+        final Color dividerCol = _accessibilityInfo.isDarkMode
+            ? Colors.white24
+            : Colors.black38;
+        final double btnScale = _accessibilityInfo.buttonScale.clamp(0.85, 1.25);
 
-                // 2. SELECTOR SEMANAL DE 7 DÍAS (L .. D) RESPECTO A HOY
-                Container(
-                  width: double.infinity,
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryLilac,
-                    borderRadius: BorderRadius.circular(32),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: List.generate(7, (index) {
-                      final DateTime dayDate = _weekDays[index];
-                      final bool isSelected =
-                          _dateKey(dayDate) == _dateKey(_selectedDate);
-                      final bool isToday =
-                          _dateKey(dayDate) == _dateKey(_today);
-
-                      return Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3.0),
-                          child: GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _selectedDate = dayDate;
-                                _currentPage = 0;
-                              });
-                            },
-                            child: Container(
-                              height: 68,
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.completedGreen
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(24),
-                                border: isToday && !isSelected
-                                    ? Border.all(
-                                    color: AppColors.completedGreen,
-                                    width: 2.2)
-                                    : null,
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    _dayInitials[index],
-                                    style: const TextStyle(
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w500,
-                                      color: Colors.black,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${dayDate.day}',
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                      color: Colors.black87,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-                const SizedBox(height: 18),
-
-                // 3. CONTENEDOR PRINCIPAL DE AGENDA DEL DÍA SELECCIONADO
-                Expanded(
-                  child: Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: AppColors.taskCardBg,
-                      borderRadius: BorderRadius.circular(24),
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) {
+              _volverAHorarioDiarioHoy();
+            }
+          },
+          child: Scaffold(
+            backgroundColor: bgColor,
+            appBar: const SeluvisAppBar(title: 'Mi horario semanal'),
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 16.0, vertical: 14.0),
+                child: Column(
+                  children: [
+                    // 1. BOTÓN SUPERIOR "VER DÍA ACTUAL"
+                    ScheduleSwitchPill(
+                      label: 'VER DÍA ACTUAL',
+                      pictogramUrl: _pictoCalendario?.imageUrl,
+                      onTap: _volverAHorarioDiarioHoy,
                     ),
-                    child: Column(
-                      children: [
-                        // Cabecera lila suave con el nombre completo del día seleccionado
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 10),
-                          decoration: const BoxDecoration(
-                            color: AppColors.softLilacPill,
-                            borderRadius: BorderRadius.only(
-                              topLeft: Radius.circular(24),
-                              topRight: Radius.circular(24),
-                            ),
-                          ),
-                          child: Text(
-                            _formatFullSpanishDate(_selectedDate),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w400,
-                              color: Colors.black,
-                            ),
-                          ),
-                        ),
+                    const SizedBox(height: 16),
 
-                        // Filas de tareas del día
-                        Expanded(
-                          child: _isLoading
-                              ? const Center(
-                            child: CircularProgressIndicator(
-                                color: AppColors.primaryLilac),
-                          )
-                              : pageTasks.isEmpty
-                              ? const Center(
-                            child: Text(
-                              'No hay tareas para este día',
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.black54,
-                              ),
-                            ),
-                          )
-                              : Column(
-                            children: List.generate(
-                              pageTasks.length,
-                                  (index) => Expanded(
-                                child: _buildWeeklyTaskRow(
-                                    pageTasks[index]),
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        // Barra inferior de paginación: "<< 1 de 2 >>"
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10.0),
-                          child: PillPagination(
-                            currentPage: safePage,
-                            totalPages: totalPages,
-                            onPrevious: () =>
-                                setState(() => _currentPage = safePage - 1),
-                            onNext: () =>
-                                setState(() => _currentPage = safePage + 1),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                // 4. BOTÓN INFERIOR ANCHO "+ Añadir tarea"
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _openAddTask,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryLilac,
-                      foregroundColor: Colors.white,
+                    // 2. SELECTOR SEMANAL DE 7 DÍAS (L .. D) RESPECTO A HOY
+                    Container(
+                      width: double.infinity,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 11),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
+                          horizontal: 10, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: primary,
+                        borderRadius: BorderRadius.circular(32),
                       ),
-                      elevation: 0,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: List.generate(7, (index) {
+                          final DateTime dayDate = _weekDays[index];
+                          final bool isSelected =
+                              _dateKey(dayDate) == _dateKey(_selectedDate);
+                          final bool isToday =
+                              _dateKey(dayDate) == _dateKey(_today);
+
+                          return Expanded(
+                            child: Padding(
+                              padding:
+                              const EdgeInsets.symmetric(horizontal: 3.0),
+                              child: GestureDetector(
+                                onTap: () {
+                                  setState(() {
+                                    _selectedDate = dayDate;
+                                    _currentPage = 0;
+                                  });
+                                },
+                                child: Container(
+                                  height: 68,
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.completedGreen
+                                        : Colors.white,
+                                    borderRadius: BorderRadius.circular(24),
+                                    border: isToday && !isSelected
+                                        ? Border.all(
+                                        color: AppColors.completedGreen,
+                                        width: 2.2)
+                                        : null,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        _dayInitials[index],
+                                        style: const TextStyle(
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.black,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${dayDate.day}',
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
                     ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    const SizedBox(height: 18),
+
+                    // 3. CONTENEDOR PRINCIPAL DE AGENDA DEL DÍA SELECCIONADO
+                    Expanded(
+                      child: Container(
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: cardBg,
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Column(
+                          children: [
+                            // Cabecera con el nombre completo del día seleccionado
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: softPill,
+                                borderRadius: const BorderRadius.only(
+                                  topLeft: Radius.circular(24),
+                                  topRight: Radius.circular(24),
+                                ),
+                              ),
+                              child: Text(
+                                _formatFullSpanishDate(_selectedDate),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w400,
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ),
+
+                            // Filas de tareas del día
+                            Expanded(
+                              child: _isLoading
+                                  ? Center(
+                                child: CircularProgressIndicator(
+                                    color: primary),
+                              )
+                                  : pageTasks.isEmpty
+                                  ? Center(
+                                child: Text(
+                                  'No hay tareas para este día',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    color: secondaryTextCol,
+                                  ),
+                                ),
+                              )
+                                  : Column(
+                                children: List.generate(
+                                  pageTasks.length,
+                                      (index) => Expanded(
+                                    child: _buildWeeklyTaskRow(
+                                      pageTasks[index],
+                                      textCol: textCol,
+                                      secondaryTextCol:
+                                      secondaryTextCol,
+                                      dividerCol: dividerCol,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            // Barra inferior de paginación: "<< 1 de 2 >>"
+                            Padding(
+                              padding:
+                              const EdgeInsets.symmetric(vertical: 10.0),
+                              child: PillPagination(
+                                currentPage: safePage,
+                                totalPages: totalPages,
+                                onPrevious: () =>
+                                    setState(() => _currentPage = safePage - 1),
+                                onNext: () =>
+                                    setState(() => _currentPage = safePage + 1),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // 4. BOTONES INFERIORES: "Seleccionar una tarea" + "+ Añadir tarea"
+                    Row(
                       children: [
-                        Icon(Icons.add_circle, color: Colors.white, size: 28),
-                        SizedBox(width: 14),
-                        Text(
-                          'Añadir tarea',
-                          style: TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.w400,
-                            color: Colors.white,
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _openTaskPool,
+                            icon: const Icon(
+                              Icons.playlist_add_check_rounded,
+                              color: Colors.black87,
+                              size: 24,
+                            ),
+                            label: const Text(
+                              'Seleccionar una tarea',
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: softPill,
+                              foregroundColor: Colors.black87,
+                              minimumSize: Size(0, 50 * btnScale),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              elevation: 0,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _openAddTask,
+                            icon: const Icon(
+                              Icons.add_circle,
+                              color: Colors.white,
+                              size: 24,
+                            ),
+                            label: const Text(
+                              'Añadir tarea',
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: primary,
+                              foregroundColor: Colors.white,
+                              minimumSize: Size(0, 50 * btnScale),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              elevation: 0,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildWeeklyTaskRow(WeeklyTaskItem task) {
+  Widget _buildWeeklyTaskRow(
+      WeeklyTaskItem task, {
+        required Color textCol,
+        required Color secondaryTextCol,
+        required Color dividerCol,
+      }) {
     final bool completed = task.isCompleted;
     final bool isActiveNow = task.isInProgress;
     final String stepsText =
@@ -702,14 +759,20 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
         ? 'Sin pasos'
         : '${task.completedSteps}/${task.totalSteps} ${task.totalSteps == 1 ? 'paso' : 'pasos'}';
 
+    // Si la tarea está activa lleva fondo verde claro, así que forzamos texto oscuro legible
+    final Color rowTextColor = isActiveNow ? Colors.black : textCol;
+    final Color rowSubTextColor =
+    isActiveNow ? Colors.black87 : secondaryTextCol;
+
     return InkWell(
       onTap: () => _handleTaskTap(task),
       child: Container(
         decoration: BoxDecoration(
+          color: isActiveNow ? const Color(0xFFC8E6C9) : Colors.transparent,
           border: isActiveNow
-              ? Border.all(color: AppColors.completedGreen, width: 2.2)
-              : const Border(
-            bottom: BorderSide(color: Colors.black38, width: 1.0),
+              ? Border.all(color: const Color(0xFF2E7D32), width: 3.0)
+              : Border(
+            bottom: BorderSide(color: dividerCol, width: 1.0),
           ),
         ),
         child: Row(
@@ -719,9 +782,14 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
               width: 88,
               height: double.infinity,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 border: Border(
-                  right: BorderSide(color: Colors.black38, width: 1.0),
+                  right: BorderSide(
+                    color: isActiveNow
+                        ? const Color(0xFF2E7D32).withValues(alpha: 0.45)
+                        : dividerCol,
+                    width: 1.0,
+                  ),
                 ),
               ),
               child: Column(
@@ -729,32 +797,33 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                 children: [
                   Text(
                     task.startTime,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
-                      color: Colors.black,
+                      color: rowTextColor,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     task.endTime,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
-                      color: Colors.black54,
+                      color: rowSubTextColor,
                     ),
                   ),
                 ],
               ),
             ),
 
-            // Contenido derecho: Miniatura / Pictograma + Título y pasos + Indicador circular
+            // Contenido derecho: Miniatura / Imagen vacía + Título y pasos + Indicador
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12.0),
                 child: Row(
                   children: [
-                    if (task.thumbnailBytes != null)
+                    if (task.thumbnailBytes != null &&
+                        task.thumbnailBytes!.isNotEmpty)
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: Image.memory(
@@ -762,16 +831,20 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                           width: 64,
                           height: 64,
                           fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => _buildEmptyTaskImage(),
                         ),
                       )
-                    else
+                    else if (task.resolvedImageUrl != null &&
+                        task.resolvedImageUrl!.isNotEmpty)
                       ArasaacPictogramBox(
                         imageUrl: task.resolvedImageUrl,
                         size: 64,
                         borderRadius: 12,
                         padding: 0,
                         backgroundColor: Colors.transparent,
-                      ),
+                      )
+                    else
+                      _buildEmptyTaskImage(),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -780,10 +853,10 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                         children: [
                           Text(
                             task.title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w400,
-                              color: Colors.black,
+                              color: rowTextColor,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -791,91 +864,77 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                           const SizedBox(height: 4),
                           Text(
                             stepsText,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w400,
-                              color: Colors.black54,
+                              color: rowSubTextColor,
                             ),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: () async {
-                        if (!task.isInProgress) {
-                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Solo puedes completar una tarea mientras está en curso',
-                              ),
-                              backgroundColor: Colors.orange,
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
-                          return;
-                        }
-
-                        if (task.id == null) return;
-                        final bool ok =
-                        await _taskManager.toggleTaskCompletion(task.id!);
-                        if (!mounted) return;
-
-                        if (ok) {
-                          _hasChanges = true;
-                          setState(() {
-                            task.isCompletedInApi = !completed;
-                            task.completedSteps =
-                            task.isCompletedInApi ? task.totalSteps : 0;
-                            if (task.customSteps != null) {
-                              for (final step in task.customSteps!) {
-                                step.isCompleted = task.isCompletedInApi;
-                              }
-                            }
-                          });
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                _taskManager.lastError ??
-                                    'No se pudo actualizar la tarea',
-                              ),
-                              backgroundColor: Colors.red,
-                            ),
-                          );
-                        }
-                      },
-                      child: Opacity(
-                        opacity: task.isInProgress ? 1.0 : 0.45,
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: completed
-                                ? AppColors.completedGreen
-                                : Colors.grey[400],
-                            border: Border.all(
-                              color: Colors.black54,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: completed
-                              ? const Icon(
-                            Icons.check_rounded,
-                            size: 18,
-                            color: Colors.black,
-                          )
-                              : null,
-                        ),
-                      ),
-                    ),
+                    _buildWeeklyStatusIndicator(completed, rowTextColor),
                   ],
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyTaskImage() {
+    return Container(
+      width: 64,
+      height: 64,
+      decoration: BoxDecoration(
+        color: Colors.grey[200],
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.black26, width: 1.2),
+      ),
+      child: const Icon(
+        Icons.image_not_supported_outlined,
+        size: 28,
+        color: Colors.black38,
+      ),
+    );
+  }
+
+  Widget _buildWeeklyStatusIndicator(bool completed, Color iconColor) {
+    if (completed) {
+      return Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: const Color(0xFF4CAF50),
+          border: Border.all(color: const Color(0xFF2E7D32), width: 2.0),
+        ),
+        child: const Center(
+          child: Icon(
+            Icons.check_rounded,
+            size: 24,
+            color: Colors.white,
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: 36,
+      height: 36,
+      child: Image.asset(
+        'imgs/mano_abajo.png',
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => RotatedBox(
+          quarterTurns: 2,
+          child: Icon(
+            Icons.pan_tool_alt_rounded,
+            size: 30,
+            color: iconColor,
+          ),
         ),
       ),
     );

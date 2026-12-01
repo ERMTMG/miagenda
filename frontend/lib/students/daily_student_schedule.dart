@@ -13,6 +13,7 @@ import '../components/pill_pagination.dart';
 import '../components/arasaac_pictogram_box.dart';
 import '../task/modificar_tarea.dart';
 import 'dart:async';
+import '../task/view_created_student_task.dart'; // Ajusta la ruta si el archivo tiene otro nombre
 
 class StudentTaskItem {
   final int? id;
@@ -452,64 +453,40 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
   }
 
   Future<void> _handleTaskTap(StudentTaskItem task) async {
-    print(
-        '[TAP TAREA] id=${task.id} | esMia=${task.isCreatedByCurrentUser} | inicio=${task.beginDateTime} | ahora=${DateTime.now()} | canEdit=${task.canEdit}');
-    if (task.canEdit) {
-      final result = await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => EditTaskPage(
-            userRole: 'student',
-            taskId: task.id!,
-          ),
-        ),
-      );
-
-      if (result == true && mounted) {
-        await _loadTodayTasks();
-      }
-    } else {
-      await _openTaskDetail(task);
-    }
+    await _openTaskDetail(task);
   }
 
   Future<void> _openTaskDetail(StudentTaskItem task) async {
-    final String? effectiveTimeRange = task.timeRange ??
-        (task.startDateTimeLabel != null
-            ? '${task.startDateTimeLabel!.replaceAll('\n', ' ')}${task.durationLabel != null ? ' (${task.durationLabel})' : ''}'
-            : null);
+    final String? formattedTimeRange = task.timeRange != null
+        ? task.timeRange!.replaceAll('\n', '')
+        : (task.startDateTimeLabel != null
+        ? '${task.startDateTimeLabel!.replaceAll('\n', ' ')}${task.durationLabel != null ? ' (${task.durationLabel})' : ''}'
+        : null);
 
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => TaskViewPage(
-          taskId: task.id,
-          taskTitle: task.title,
-          taskKeyword: task.keyword,
-          timeRange: effectiveTimeRange,
-          beginDateTime: task.beginDateTime,
-          endDateTime: task.endDateTime,
-          mainImageUrl: task.resolvedImageUrl,
-          mainThumbnailBytes: task.thumbnailBytes,
-          initialSteps: task.customSteps?.cast<TaskStepViewItem>(),
-          alternativePlans:
-          task.alternativePlans?.cast<AlternativePlanViewItem>(),
-          initialCompletedSteps: task.completedSteps,
-          totalStepsCount: task.totalSteps,
-          initialIsCompletedInApi: task.isCompletedInApi,
+        builder: (context) => ViewCreatedStudentTaskPage(
+          taskData: {
+            'id': task.id,
+            'title': task.title,
+            if (formattedTimeRange != null) 'timeRange': formattedTimeRange,
+            'imageUrl': task.resolvedImageUrl,
+            'imageBinary': task.thumbnailBytes,
+            'beginDateTime': task.beginDateTime,
+            'endDateTime': task.endDateTime,
+            'isCompleted': task.isCompleted,
+            'isInProgress': task.isInProgress,
+            'isCreatedByCurrentUser': task.isCreatedByCurrentUser,
+            'canEdit': task.canEdit,
+            'steps': task.customSteps,
+          },
         ),
       ),
     );
 
-    if (result is Map && mounted) {
-      setState(() {
-        if (result['completedSteps'] is int) {
-          task.completedSteps = result['completedSteps'];
-        }
-        if (result['isCompletedInApi'] is bool) {
-          task.isCompletedInApi = result['isCompletedInApi'];
-        }
-      });
+    if (result == true && mounted) {
+      await _loadTodayTasks();
     }
   }
 

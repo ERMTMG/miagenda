@@ -193,7 +193,7 @@ class StudentTaskManager {
 
     try {
       final response = await http.put(
-        Uri.parse('$baseUrl/api/tasks/$taskId'),
+        Uri.parse('$baseUrl/api/student/tasks/$taskId'),
         headers: {
           'Content-Type': 'application/json',
           'Cookie': cookie,
@@ -289,6 +289,7 @@ class StudentTaskManager {
   }
 
   /// Elimina una tarea propia junto con sus pasos (DELETE /api/tasks/{taskId}).
+  /// Elimina una tarea del alumno (DELETE /api/student/tasks/{taskId}).
   Future<bool> deleteTask(int taskId) async {
     final String? cookie = _auth.cookie;
     lastError = null;
@@ -300,7 +301,7 @@ class StudentTaskManager {
 
     try {
       final response = await http.delete(
-        Uri.parse('$baseUrl/api/tasks/$taskId'),
+        Uri.parse('$baseUrl/api/student/tasks/$taskId'),
         headers: {
           'Cookie': cookie,
         },
@@ -316,115 +317,17 @@ class StudentTaskManager {
       } else {
         try {
           final errData = jsonDecode(response.body);
-          lastError = (errData['error'] ?? 'Error al eliminar la tarea').toString();
+          lastError =
+              (errData['error'] ?? 'Error al eliminar la tarea').toString();
         } catch (_) {
           lastError = 'Error al eliminar la tarea (${response.statusCode})';
         }
-        print('Error en deleteTask: ${response.statusCode} - ${response.body}');
+        print('Error en deleteTask: ${response.statusCode} -${response.body}');
         return false;
       }
     } catch (e) {
       lastError = 'No se pudo conectar con el servidor.';
       print('Excepción en deleteTask: $e');
-      return false;
-    }
-  }
-
-  /// Obtiene la configuración de accesibilidad del alumno (GET /api/student/config).
-  Future<bool> getConfig() async {
-    final String? cookie = _auth.cookie;
-    lastError = null;
-
-    if (cookie == null) {
-      lastError = 'No hay sesión activa.';
-      return false;
-    }
-
-    try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/api/student/config'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map) {
-          configActual = Map<String, dynamic>.from(decoded);
-          return true;
-        }
-        lastError = 'Formato de configuración no válido.';
-        return false;
-      } else {
-        try {
-          final errData = jsonDecode(response.body);
-          lastError = (errData['error'] ??
-              errData['message'] ??
-              'Error al cargar la configuración')
-              .toString();
-        } catch (_) {
-          lastError =
-          'Error al cargar la configuración (${response.statusCode})';
-        }
-        print('Error en getConfig: ${response.statusCode} - ${response.body}');
-        return false;
-      }
-    } catch (e) {
-      lastError = 'No se pudo conectar con el servidor.';
-      print('Excepción en getConfig: $e');
-      return false;
-    }
-  }
-
-  /// Actualiza la configuración de accesibilidad del alumno (PUT /api/student/config).
-  Future<bool> updateConfig(Map<String, dynamic> changes) async {
-    final String? cookie = _auth.cookie;
-    lastError = null;
-
-    if (cookie == null) {
-      lastError = 'No hay sesión activa.';
-      return false;
-    }
-
-    try {
-      final response = await http.put(
-        Uri.parse('$baseUrl/api/student/config'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-        body: jsonEncode(changes),
-      );
-
-      if (response.statusCode == 200) {
-        configActual.addAll(changes);
-        return true;
-      } else {
-        try {
-          final errData = jsonDecode(response.body);
-          final String rawErr =
-          (errData['error'] ?? errData['message'] ?? '').toString();
-          if (rawErr == 'No autonomy permission') {
-            lastError =
-            'No tienes permiso para cambiar tu configuración. Pide ayuda a tu tutor.';
-          } else {
-            lastError = rawErr.isNotEmpty
-                ? rawErr
-                : 'Error al guardar la configuración (${response.statusCode})';
-          }
-        } catch (_) {
-          lastError =
-          'Error al guardar la configuración (${response.statusCode})';
-        }
-        print(
-            'Error en updateConfig: ${response.statusCode} - ${response.body}');
-        return false;
-      }
-    } catch (e) {
-      lastError = 'No se pudo conectar con el servidor.';
-      print('Excepción en updateConfig: $e');
       return false;
     }
   }

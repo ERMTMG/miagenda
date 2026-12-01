@@ -13,7 +13,6 @@ class StudentConfigService {
   Map<String, dynamic> configActual = {};
 
   /// Obtiene la configuración de accesibilidad del alumno (GET /api/student/config).
-  /// Guarda los datos en [configActual] y devuelve true si la petición fue correcta.
   Future<bool> getConfig() async {
     final String? cookie = _auth.cookie;
     lastError = null;
@@ -51,7 +50,7 @@ class StudentConfigService {
           lastError =
           'Error al cargar la configuración (${response.statusCode})';
         }
-        print('Error en getConfig: ${response.statusCode} -${response.body}');
+        print('Error en getConfig: ${response.statusCode} - ${response.body}');
         return false;
       }
     } catch (e) {
@@ -102,7 +101,7 @@ class StudentConfigService {
           'Error al guardar la configuración (${response.statusCode})';
         }
         print(
-            'Error en updateConfig: ${response.statusCode} -${response.body}');
+            'Error en updateConfig: ${response.statusCode} - ${response.body}');
         return false;
       }
     } catch (e) {

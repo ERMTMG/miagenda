@@ -1,10 +1,13 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../api/student_task_manager.dart';
 import '../components/custom_app_bar.dart';
 import '../components/user_accesibility_info.dart';
+import 'dart:async';
+import 'create_task_accesible.dart';
 
-class ViewCreatedStudentTaskPage extends StatelessWidget {
+class ViewCreatedStudentTaskPage extends StatefulWidget {
   final Map<String, dynamic> taskData;
 
   const ViewCreatedStudentTaskPage({
@@ -16,9 +19,112 @@ class ViewCreatedStudentTaskPage extends StatelessWidget {
     },
   });
 
+  @override
+  State<ViewCreatedStudentTaskPage> createState() =>
+      _ViewCreatedStudentTaskPageState();
+}
+
+class _ViewCreatedStudentTaskPageState
+    extends State<ViewCreatedStudentTaskPage> {
+  final StudentTaskManager _taskManager = StudentTaskManager();
+  final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
+
+  late bool _isCompleted;
+  bool _isProcessing = false;
+  bool _hasChanges = false;
+
+  bool _confirmingDelete = false;
+  Timer? _deleteConfirmTimer;
+
+  @override
+  void dispose() {
+    _deleteConfirmTimer?.cancel();
+    super.dispose();
+  }
+
+  late String _currentTitle;
+  Uint8List? _currentCustomBytes;
+  String? _currentPictoUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    final rawCompleted =
+        widget.taskData['isCompleted'] ?? widget.taskData['completed'];
+    _isCompleted = rawCompleted == true || rawCompleted == 1;
+    _currentTitle = _resolveTitle();
+    _currentCustomBytes = _resolveCustomBytes();
+    _currentPictoUrl = _resolvePictogramUrl();
+  }
+
+  bool get _isTaskActive {
+    final dynamic rawBegin = widget.taskData['beginDateTime'];
+    final dynamic rawEnd = widget.taskData['endDateTime'];
+
+    final DateTime? begin = rawBegin is DateTime
+        ? rawBegin
+        : (rawBegin is String ? DateTime.tryParse(rawBegin)?.toLocal() : null);
+    final DateTime? end = rawEnd is DateTime
+        ? rawEnd
+        : (rawEnd is String ? DateTime.tryParse(rawEnd)?.toLocal() : null);
+
+    if (begin != null && end != null) {
+      final now = DateTime.now();
+      return !now.isBefore(begin) && !now.isAfter(end);
+    }
+
+    return widget.taskData['isInProgress'] == true;
+  }
+
+  Future<void> _openEditTask() async {
+    if (_isProcessing) return;
+
+    _deleteConfirmTimer?.cancel();
+    if (_confirmingDelete) {
+      setState(() => _confirmingDelete = false);
+    }
+
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CreateTaskAccessiblePage(
+          initialTaskData: {
+            ...widget.taskData,
+            'title': _currentTitle,
+            'imageBinary': _currentCustomBytes,
+            'imageUrl': _currentPictoUrl,
+          },
+        ),
+      ),
+    );
+
+    if (result is Map && result['updated'] == true && mounted) {
+      setState(() {
+        _hasChanges = true;
+        if (result['title'] is String &&
+            (result['title'] as String).trim().isNotEmpty) {
+          _currentTitle = (result['title'] as String).trim();
+        }
+        if (result['imageChanged'] == true) {
+          _currentCustomBytes = result['imageBinary'] as Uint8List?;
+          _currentPictoUrl = result['imageUrl'] as String?;
+        }
+      });
+    }
+  }
+
+  int? _resolveTaskId() {
+    final raw = widget.taskData['id'] ??
+        widget.taskData['taskId'] ??
+        widget.taskData['task_id'];
+    if (raw == null) return null;
+    return int.tryParse(raw.toString());
+  }
+
   String _resolveTitle() {
-    final raw =
-        taskData['title'] ?? taskData['name'] ?? taskData['taskName'];
+    final raw = widget.taskData['title'] ??
+        widget.taskData['name'] ??
+        widget.taskData['taskName'];
     if (raw != null && raw.toString().trim().isNotEmpty) {
       return raw.toString().trim();
     }
@@ -26,12 +132,12 @@ class ViewCreatedStudentTaskPage extends StatelessWidget {
   }
 
   String _resolveTimeRange() {
-    final direct = taskData['timeRange'] ?? taskData['schedule'];
+    final direct = widget.taskData['timeRange'] ?? widget.taskData['schedule'];
     if (direct != null && direct.toString().trim().isNotEmpty) {
       return direct.toString().trim();
     }
-    final start = taskData['startTime']?.toString().trim();
-    final end = taskData['endTime']?.toString().trim();
+    final start = widget.taskData['startTime']?.toString().trim();
+    final end = widget.taskData['endTime']?.toString().trim();
     if (start != null && start.isNotEmpty && end != null && end.isNotEmpty) {
       return '$start-$end';
     }
@@ -39,13 +145,13 @@ class ViewCreatedStudentTaskPage extends StatelessWidget {
   }
 
   String? _resolvePictogramUrl() {
-    final directUrl = taskData['pictogramUrl'] ??
-        taskData['imageUrl'] ??
-        taskData['pictoUrl'];
+    final directUrl = widget.taskData['pictogramUrl'] ??
+        widget.taskData['imageUrl'] ??
+        widget.taskData['pictoUrl'];
     if (directUrl != null && directUrl.toString().trim().isNotEmpty) {
       return directUrl.toString().trim();
     }
-    final pictoId = taskData['pictogramId'] ?? taskData['arasaacId'];
+    final pictoId = widget.taskData['pictogramId'] ?? widget.taskData['arasaacId'];
     if (pictoId != null && pictoId.toString().trim().isNotEmpty) {
       return 'https://static.arasaac.org/pictograms/$pictoId/${pictoId}_300.png';
     }
@@ -53,7 +159,7 @@ class ViewCreatedStudentTaskPage extends StatelessWidget {
   }
 
   Uint8List? _resolveCustomBytes() {
-    final raw = taskData['imageBinary'] ?? taskData['customImage'];
+    final raw = widget.taskData['imageBinary'] ?? widget.taskData['customImage'];
     if (raw is Uint8List) return raw;
     if (raw is String && raw.trim().isNotEmpty) {
       try {
@@ -66,225 +172,390 @@ class ViewCreatedStudentTaskPage extends StatelessWidget {
     return null;
   }
 
+  Future<void> _toggleCompleteTask() async {
+    if (_isProcessing) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+
+    if (!_isTaskActive) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Solo puedes completar una tarea mientras está activa'),
+          backgroundColor: Colors.orange,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    final int? taskId = _resolveTaskId();
+
+    if (taskId == null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('No se ha encontrado el identificador de la tarea'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isProcessing = true);
+
+    final bool ok = await _taskManager.toggleTaskCompletion(taskId);
+    if (!mounted) return;
+
+    setState(() {
+      _isProcessing = false;
+      if (ok) {
+        _isCompleted = !_isCompleted;
+        _hasChanges = true;
+      }
+    });
+
+
+
+    messenger.hideCurrentSnackBar();
+    if (ok) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            _isCompleted
+                ? '¡Tarea marcada como completada!'
+                : 'Tarea marcada como pendiente',
+          ),
+          backgroundColor: _isCompleted ? const Color(0xFF4CAF50) : Colors.orange,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } else {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            _taskManager.lastError ?? 'No se pudo actualizar el estado de la tarea',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleDeleteTap() async {
+    if (_isProcessing) return;
+
+    // Primera pulsación: armamos el botón durante 4 segundos
+    if (!_confirmingDelete) {
+      _deleteConfirmTimer?.cancel();
+      setState(() => _confirmingDelete = true);
+      _deleteConfirmTimer = Timer(const Duration(seconds: 4), () {
+        if (mounted && _confirmingDelete) {
+          setState(() => _confirmingDelete = false);
+        }
+      });
+      return;
+    }
+
+    // Segunda pulsación: borramos directamente
+    _deleteConfirmTimer?.cancel();
+
+    final int? taskId = _resolveTaskId();
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    if (taskId == null) {
+      setState(() => _confirmingDelete = false);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('No se ha encontrado el identificador de la tarea'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isProcessing = true;
+      _confirmingDelete = false;
+    });
+
+    final bool ok = await _taskManager.deleteTask(taskId);
+    if (!mounted) return;
+
+    setState(() => _isProcessing = false);
+
+    messenger.hideCurrentSnackBar();
+    if (ok) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Tarea eliminada correctamente'),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      navigator.pop(true);
+    } else {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            _taskManager.lastError ?? 'No se pudo eliminar la tarea',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final UserAccessibilityInfo accessibilityInfo = UserAccessibilityInfo();
-    final String title = _resolveTitle();
+    final String title = _currentTitle;
     final String timeRange = _resolveTimeRange();
-    final String? pictoUrl = _resolvePictogramUrl();
-    final Uint8List? customBytes = _resolveCustomBytes();
+    final String? pictoUrl = _currentPictoUrl;
+    final Uint8List? customBytes = _currentCustomBytes;
 
     return ListenableBuilder(
-      listenable: accessibilityInfo,
+      listenable: _accessibilityInfo,
       builder: (context, _) {
-        final Color bgColor = accessibilityInfo.backgroundColor;
-        final Color textCol = accessibilityInfo.textColor;
-        final Color primary = accessibilityInfo.primaryColor;
+        final Color bgColor = _accessibilityInfo.backgroundColor;
+        final Color textCol = _accessibilityInfo.textColor;
+        final Color primary = _accessibilityInfo.primaryColor;
         final Color primaryFg =
         ThemeData.estimateBrightnessForColor(primary) == Brightness.dark
             ? Colors.white
             : Colors.black;
-        final double btnScale = accessibilityInfo.buttonScale.clamp(0.85, 1.25);
-        final double fScale = accessibilityInfo.fontScale;
+        final double btnScale = _accessibilityInfo.buttonScale.clamp(0.85, 1.25);
+        final double fScale = _accessibilityInfo.fontScale;
 
-        return Scaffold(
-          backgroundColor: bgColor,
-          appBar: const SeluvisAppBar(
-            title: 'Vista de tarea',
-            showProfileIcon: true,
-          ),
-          body: SafeArea(
-            child: SingleChildScrollView(
-              padding:
-              const EdgeInsets.symmetric(horizontal: 22.0, vertical: 14.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 1. FILA SUPERIOR: Botón circular atrás + Título de la tarea
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => Navigator.pop(context),
-                        child: Container(
-                          width: 52 * btnScale,
-                          height: 52 * btnScale,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: textCol,
-                              width: 2.8,
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && !_isProcessing) {
+              Navigator.pop(context, _hasChanges);
+            }
+          },
+          child: Scaffold(
+            backgroundColor: bgColor,
+            appBar: const SeluvisAppBar(
+              title: 'Vista de tarea',
+              showProfileIcon: true,
+            ),
+            body: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 22.0, vertical: 14.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 1. FILA SUPERIOR: Botón circular atrás + Título de la tarea
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _isProcessing
+                              ? null
+                              : () => Navigator.pop(context, _hasChanges),
+                          child: Container(
+                            width: 52 * btnScale,
+                            height: 52 * btnScale,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: textCol,
+                                width: 2.8,
+                              ),
                             ),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              Icons.refresh_rounded,
-                              size: 32 * btnScale,
-                              color: textCol,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 40.0),
-                          child: Text(
-                            title,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 32 * fScale,
-                              fontWeight: FontWeight.w400,
-                              color: textCol,
+                            child: Center(
+                              child: Icon(
+                                Icons.refresh_rounded,
+                                size: 32 * btnScale,
+                                color: textCol,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 40.0),
+                            child: Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 32 * fScale,
+                                fontWeight: FontWeight.w400,
+                                color: textCol,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
 
-                  const SizedBox(height: 10),
+                    const SizedBox(height: 10),
 
-                  // 2. PICTOGRAMA CENTRAL
-                  Center(
-                    child: SizedBox(
-                      width: 145,
-                      height: 130,
-                      child: customBytes != null
-                          ? Image.memory(customBytes, fit: BoxFit.contain)
-                          : pictoUrl != null
-                          ? Image.network(
-                        pictoUrl,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Icon(
+                    // 2. PICTOGRAMA CENTRAL
+                    Center(
+                      child: SizedBox(
+                        width: 145,
+                        height: 130,
+                        child: customBytes != null
+                            ? Image.memory(customBytes, fit: BoxFit.contain)
+                            : pictoUrl != null
+                            ? Image.network(
+                          pictoUrl,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => Icon(
+                            Icons.draw_outlined,
+                            size: 96,
+                            color: textCol,
+                          ),
+                        )
+                            : Icon(
                           Icons.draw_outlined,
                           size: 96,
                           color: textCol,
                         ),
-                      )
-                          : Icon(
-                        Icons.draw_outlined,
-                        size: 96,
-                        color: textCol,
                       ),
                     ),
-                  ),
 
-                  const SizedBox(height: 22),
+                    const SizedBox(height: 22),
 
-                  // 3. FRANJA HORARIA CON RELOJ
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.access_time_outlined,
-                        size: 34,
-                        color: textCol,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        timeRange,
-                        style: TextStyle(
-                          fontSize: 25 * fScale,
-                          fontWeight: FontWeight.w400,
+                    // 3. FRANJA HORARIA CON RELOJ
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.access_time_outlined,
+                          size: 34,
                           color: textCol,
                         ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 36),
-
-                  // 4. BLOQUE CENTRAL DE 3 PÍLDORAS DE ACCIÓN
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Botón 1: Marcar como completada
-                        _buildActionPill(
-                          label: 'Marcar como completada',
-                          backgroundColor: primary,
-                          textColor: primaryFg,
-                          height: 48 * btnScale,
-                          fontSize: 21 * fScale,
-                          onTap: () {
-                            // Navigator.push(context, MaterialPageRoute(builder: (context) => const NombreDeClase()));
-                          },
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Botón 2: Modificar tarea
-                        _buildActionPill(
-                          label: 'Modificar tarea',
-                          backgroundColor: primary,
-                          textColor: primaryFg,
-                          height: 48 * btnScale,
-                          fontSize: 21 * fScale,
-                          leadingIcon: Icons.edit,
-                          onTap: () {
-                            // Navigator.push(context, MaterialPageRoute(builder: (context) => const NombreDeClase()));
-                          },
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Botón 3: Eliminar tarea
-                        _buildActionPill(
-                          label: 'Eliminar tarea',
-                          backgroundColor: primary,
-                          textColor: primaryFg,
-                          height: 48 * btnScale,
-                          fontSize: 21 * fScale,
-                          leadingIcon: Icons.delete_outline,
-                          onTap: () {
-                            // Navigator.push(context, MaterialPageRoute(builder: (context) => const NombreDeClase()));
-                          },
+                        const SizedBox(width: 10),
+                        Text(
+                          timeRange,
+                          style: TextStyle(
+                            fontSize: 25 * fScale,
+                            fontWeight: FontWeight.w400,
+                            color: textCol,
+                          ),
                         ),
                       ],
                     ),
-                  ),
 
-                  const SizedBox(height: 68),
+                    const SizedBox(height: 36),
 
-                  // 5. BOTÓN INFERIOR: "No puedo hacer esta tarea"
-                  _buildActionPill(
-                    label: 'No puedo hacer esta tarea',
-                    backgroundColor: primary,
-                    textColor: primaryFg,
-                    height: 50 * btnScale,
-                    fontSize: 21 * fScale,
-                    onTap: () {
-                      // Navigator.push(context, MaterialPageRoute(builder: (context) => const NombreDeClase()));
-                    },
-                  ),
+                    // 4. BLOQUE CENTRAL DE 3 PÍLDORAS DE ACCIÓN
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Botón 1: Marcar como completada / Tarea completada
+                          Opacity(
+                            opacity: _isTaskActive ? 1.0 : 0.45,
+                            child: _buildActionPill(
+                              label: _isCompleted
+                                  ? 'Tarea completada'
+                                  : 'Marcar como completada',
+                              backgroundColor: _isCompleted
+                                  ? const Color(0xFF4CAF50)
+                                  : (_isTaskActive ? primary : Colors.grey),
+                              textColor: (_isCompleted || !_isTaskActive)
+                                  ? Colors.white
+                                  : primaryFg,
+                              height: 48 * btnScale,
+                              fontSize: 21 * fScale,
+                              leadingIcon: _isCompleted
+                                  ? Icons.check_rounded
+                                  : (_isTaskActive
+                                  ? null
+                                  : Icons.lock_clock_outlined),
+                              isLoading: _isProcessing,
+                              onTap: _isProcessing ? null : _toggleCompleteTask,
+                            ),
+                          ),
 
-                  const SizedBox(height: 12),
-                ],
+                          const SizedBox(height: 16),
+
+                          // Botón 2: Modificar tarea
+                          _buildActionPill(
+                            label: 'Modificar tarea',
+                            backgroundColor: primary,
+                            textColor: primaryFg,
+                            height: 48 * btnScale,
+                            fontSize: 21 * fScale,
+                            leadingIcon: Icons.edit,
+                            onTap: _isProcessing
+                                ? null
+                                : _openEditTask,
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // Botón 3: Eliminar tarea
+                          // Botón 3: Eliminar tarea (confirmación en 2 pulsaciones)
+                          _buildActionPill(
+                            label: _confirmingDelete
+                                ? 'Pulsa otra vez para eliminar'
+                                : 'Eliminar tarea',
+                            backgroundColor: _confirmingDelete
+                                ? const Color(0xFFD32F2F)
+                                : primary,
+                            textColor:
+                            _confirmingDelete ? Colors.white : primaryFg,
+                            height: 48 * btnScale,
+                            fontSize: 21 * fScale,
+                            leadingIcon: _confirmingDelete
+                                ? Icons.delete_forever_rounded
+                                : Icons.delete_outline,
+                            onTap: _isProcessing ? null : _handleDeleteTap,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 68),
+
+                    // 5. BOTÓN INFERIOR: "No puedo hacer esta tarea"
+                    _buildActionPill(
+                      label: 'No puedo hacer esta tarea',
+                      backgroundColor: primary,
+                      textColor: primaryFg,
+                      height: 50 * btnScale,
+                      fontSize: 21 * fScale,
+                      onTap: _isProcessing
+                          ? null
+                          : () {
+                        // Pendiente de conectar con planes alternativos
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+                  ],
+                ),
               ),
             ),
-          ),
 
-          // 6. PIE DE PÁGINA COPYRIGHT
-          bottomNavigationBar: Container(
-            color: accessibilityInfo.cardColor,
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            child: Row(
-              children: [
-                Icon(Icons.copyright, size: 14, color: textCol),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Copyright Seluvis, 2026',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: textCol, fontSize: 11),
+            // 6. PIE DE PÁGINA COPYRIGHT
+            bottomNavigationBar: Container(
+              color: _accessibilityInfo.cardColor,
+              padding:
+              const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Row(
+                children: [
+                  Icon(Icons.copyright, size: 14, color: textCol),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Copyright Seluvis, 2026',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: textCol, fontSize: 11),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -299,7 +570,8 @@ class ViewCreatedStudentTaskPage extends StatelessWidget {
     required double height,
     required double fontSize,
     IconData? leadingIcon,
-    required VoidCallback onTap,
+    bool isLoading = false,
+    required VoidCallback? onTap,
   }) {
     return SizedBox(
       height: height,
@@ -308,13 +580,24 @@ class ViewCreatedStudentTaskPage extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: backgroundColor,
           foregroundColor: textColor,
+          disabledBackgroundColor: backgroundColor.withValues(alpha: 0.6),
+          disabledForegroundColor: textColor.withValues(alpha: 0.8),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 18),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
         ),
-        child: Row(
+        child: isLoading
+            ? SizedBox(
+          width: 24,
+          height: 24,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.8,
+            color: textColor,
+          ),
+        )
+            : Row(
           children: [
             if (leadingIcon != null)
               Container(
@@ -322,13 +605,13 @@ class ViewCreatedStudentTaskPage extends StatelessWidget {
                 height: 34,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.black, width: 1.8),
+                  border: Border.all(color: textColor, width: 1.8),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   leadingIcon,
                   size: 20,
-                  color: Colors.black,
+                  color: textColor,
                 ),
               )
             else
