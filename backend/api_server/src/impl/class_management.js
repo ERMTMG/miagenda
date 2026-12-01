@@ -230,3 +230,17 @@ export async function removeClass(classId) {
     const [result, _] = await getDbPool().execute(QUERY, [classId]);
     return (result.affectedRows > 0);
 }
+
+/**
+ * 
+ * @param {number} classId 
+ * @returns {Promise<string | null>}
+ */
+export async function getClassName(classId) {
+    const QUERY = `SELECT class_name FROM ma_classes WHERE class_id = ?;`;
+    const [rows, _] = await getDbPool().query(QUERY, [classId]);
+    if(rows.length !== 1) {
+        return null;
+    } 
+    return rows[0].class_name;
+}

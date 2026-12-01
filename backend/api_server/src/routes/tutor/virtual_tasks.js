@@ -1,6 +1,6 @@
 import { getClassMemberList } from "../../impl/class_management.js";
 import { checkTutorManagement } from "../../impl/tutor_management.js";
-import { createNewVirtualTask, getVirtualTasksList } from "../../impl/virtual_tasks.js";
+import { canUserSeeVirtualTask, createNewVirtualTask, getVirtualTaskDetails, getVirtualTasksList } from "../../impl/virtual_tasks.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -202,4 +202,30 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         const result = await createNewVirtualTask(tutorId, 'class', classId, virtualTaskCreationData);
         return { virtualTaskId: result };
     });
+
+    fastify.get('/virtualTasks/:taskId', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const tutorId = request.userId;
+        /** @type {number} */ const virtualTaskId = request.params.taskId;
+        if(!(await canUserSeeVirtualTask(tutorId, virtualTaskId))) {
+            return reply.code(400).send({
+                error: 'User can not access virtual task'
+            });
+        } 
+        const virtualTaskDetails = await getVirtualTaskDetails(virtualTaskId);
+        return virtualTaskDetails;
+    })
 }

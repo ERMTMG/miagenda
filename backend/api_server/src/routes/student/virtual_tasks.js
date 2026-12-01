@@ -1,4 +1,4 @@
-import { getVirtualTasksForStudent } from "../../impl/virtual_tasks.js";
+import { canUserSeeVirtualTask, getVirtualTaskDetails, getVirtualTasksForStudent } from "../../impl/virtual_tasks.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -45,4 +45,30 @@ export default async function studentVirtualTaskRoutes(fastify) {
             virtualTasks: virtualTasks
         };
     });
+
+    fastify.get('/virtualTasksPool/:taskId', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const studentId = request.userId;
+        /** @type {number} */ const virtualTaskId = request.params.taskId;
+        if(!(await canUserSeeVirtualTask(studentId, virtualTaskId))) {
+            return reply.code(400).send({
+                error: 'User can not access virtual task'
+            });
+        } 
+        const virtualTaskDetails = await getVirtualTaskDetails(virtualTaskId);
+        return virtualTaskDetails;
+    })
 }

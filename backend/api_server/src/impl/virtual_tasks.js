@@ -1,5 +1,8 @@
 import { getDbPool } from "../db_pool.js";
+import { UserRole } from "../middleware/authentication.js";
 import { VirtualTaskCreationData } from "../routes/tutor/virtual_tasks.js";
+import { getClassMemberList, getClassName } from "./class_management.js";
+import { getUserRole } from "./user_management.js";
 
 /**
  * @typedef {{
@@ -96,4 +99,137 @@ export async function getVirtualTasksForStudent(studentId, day) {
         AND FIND_IN_SET(?, v.routine_weekdays);`;
     /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, [studentId, studentId, day]);
     return rows.map(convertVirtualTaskRow);
+}
+
+/**
+ * 
+ * @param {number} virtualTaskId 
+ * @returns {Promise<{
+ *  title: string,
+ *  thumbnail: string?,
+ *  beginTime: string,
+ *  duration: string,
+ *  weekdays: string, 
+ *  assignedClassName?: string,
+ *  steps?: VirtualTaskStep[]
+ *  alternativeVtId?: number
+ * } | null>}
+ */
+export async function getVirtualTaskDetails(virtualTaskId) {
+    const QUERY = `SELECT 
+        v.assigned_class_id,
+        v.title,
+        v.thumbnail,
+        v.begin_time,
+        v.duration,
+        v.routine_weekdays
+    FROM ma_virtual_tasks v 
+    WHERE v.vt_id = ?;`;
+    const [rows, _] = await getDbPool().query(QUERY, [virtualTaskId]);
+    if(rows.length !== 1) {
+        return null;
+    }
+    /** @type {{ [k: string]: string, thumbnail: Buffer?, assigned_class_id: number? }} */ 
+    const rawData = rows[0];
+    const output = {
+        title: rawData.title,
+        thumbnail: rawData.thumbnail === null ? null : rawData.thumbnail.toString('base64'),
+        beginTime: rawData.begin_time,
+        duration: rawData.duration,
+        weekdays: rawData.routine_weekdays
+    };
+    if(rawData.assigned_class_id !== null) {
+        const className = await getClassName(rawData.assigned_class_id);
+        output.assignedClassName = className;
+    }
+    const steps = await getVirtualTaskSteps(virtualTaskId);
+    if(steps.length > 0) {
+        output.steps = steps;
+    }
+    const alternativeVtId = await getVirtualTaskAlternative(virtualTaskId);
+    if(alternativeVtId !== null) {
+        output.alternativeVtId = alternativeVtId;
+    }
+    return output;
+}
+
+/**
+ * @typedef {{
+ *  stepName: string,
+ *  pictogramId: string,
+ *  beginTime?: string,
+ *  endTime?: string
+ * }} VirtualTaskStep
+ * @param {number} virtualTaskId 
+ * @returns {Promise<VirtualTaskStep[]>}
+ */
+async function getVirtualTaskSteps(virtualTaskId) {
+    const QUERY = `SELECT
+        s.step_name,
+        s.pictogram_id,
+        s.begin_relative_time,
+        s.end_relative_time
+    FROM ma_task_steps s
+    WHERE s.vt_id = ?
+    ORDER BY s.begin_relative_time, s.step_name;`;
+    const [rows, _] = await getDbPool().query(QUERY, [virtualTaskId]);
+    return rows.map((row) => {
+        const transformedRow = {
+            stepName: row.step_name,
+            pictogramId: row.pictogram_id,
+        }
+        if(row.begin_relative_time !== null && row.end_relative_time !== null) {
+            transformedRow.beginTime = row.begin_relative_time;
+            transformedRow.endTime   = row.end_relative_time;
+        }
+        return transformedRow;
+    });
+}
+
+/**
+ * 
+ * @param {number} virtualTaskId 
+ * @returns {Promise<number | null>}
+ */
+async function getVirtualTaskAlternative(virtualTaskId) {
+    const QUERY = `SELECT a.alternative_vt_id FROM ma_vt_alternative_tasks a WHERE a.originat_vt_id = ?;`;
+    const [rows, _] = await getDbPool().query(QUERY, [virtualTaskId]);
+    if(rows.length !== 1) {
+        return null;
+    }
+    return Number(rows[0].alternative_vt_id);
+}
+
+/**
+ * 
+ * @param {number} userId 
+ * @param {number} virtualTaskId 
+ */
+export async function canUserSeeVirtualTask(userId, virtualTaskId) {
+    const userRole = await getUserRole(userId);
+    if(userRole === UserRole.STUDENT) {
+        const QUERY = `SELECT v.assigned_class_id, v.assigned_student_id FROM ma_virtual_tasks v WHERE v.vt_id = ?;`;
+        const [rows, _] = await getDbPool().query(QUERY, [virtualTaskId]);
+        if(rows.length !== 1) {
+            return false;
+        }
+        /** @type {number | null} */ const assignedStudentId = rows[0].assigned_student_id;
+        /** @type {number | null} */ const assignedClassId = rows[0].assigned_student_id;
+        if(assignedStudentId === null) {
+            if(assignedClassId === null) return false;
+            const assignedClassMembers = await getClassMemberList(assignedClassId);
+            return (assignedClassMembers.find(userId) !== undefined);
+        } else {
+            return (assignedStudentId === userId);
+        }
+    } else if(userRole === UserRole.PROFESSIONAL || userRole === UserRole.FAMILY_TUTOR) {
+        const QUERY = `SELECT v.author_user_id FROM ma_virtual_tasks v WHERE v.vt_id = ?;`;
+        const [rows, _] = await getDbPool().query(QUERY, [virtualTaskId]);
+        if(rows.length !== 1) {
+            return false;
+        }
+        return (Number(rows[0].author_user_id) === userId);
+    } else {
+        return false;
+    }
 }
