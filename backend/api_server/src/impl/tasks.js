@@ -35,7 +35,7 @@ function convertTaskRow(row) {
  * 
  * @param {string} hhmmss 
  */
-function hhmmssToMinutes(hhmmss) {
+export function hhmmssToMinutes(hhmmss) {
     const [hoursStr, minutesStr, ..._] = hhmmss.split(':');
     return Number(hoursStr) * 60 + Number(minutesStr);
 }
@@ -122,7 +122,7 @@ async function getTaskIntervals(studentId) {
  * @param {number} durationMinutes 
  * @returns {Promise<[boolean, ?number]>}
  */
-async function doesTaskIntersectPreexisting(studentId, beginDateTime, durationMinutes) {
+export async function doesTaskIntersectPreexisting(studentId, beginDateTime, durationMinutes) {
     const endDateTime = new Date(beginDateTime);
     endDateTime.setMinutes(beginDateTime.getMinutes() + durationMinutes);
     const thisTaskBeginTs = beginDateTime.getTime();

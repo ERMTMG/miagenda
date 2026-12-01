@@ -1,4 +1,4 @@
-import { canUserSeeVirtualTask, getVirtualTaskDetails, getVirtualTasksForStudent } from "../../impl/virtual_tasks.js";
+import { canUserSeeVirtualTask, getVirtualTaskDetails, getVirtualTasksForStudent, realizeVirtualTask } from "../../impl/virtual_tasks.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -70,5 +70,58 @@ export default async function studentVirtualTaskRoutes(fastify) {
         } 
         const virtualTaskDetails = await getVirtualTaskDetails(virtualTaskId);
         return virtualTaskDetails;
+    });
+
+    fastify.post('/virtualTasksPool/:taskId/realize', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            },
+            body: {
+                type: 'object',
+                required: ['forDay'],
+                additionalProperties: false,
+                properties: {
+                    forDay: {
+                        type: 'string',
+                        format: 'date'
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const studentId = request.userId;
+        /** @type {number} */ const virtualTaskId = request.params.taskId;
+        /** @type {Date}   */ const forDay = request.body.forDay;
+
+        if(!(await canUserSeeVirtualTask(studentId, virtualTaskId))) {
+            return reply.code(400).send({
+                error: 'User can not access virtual task'
+            });
+        } 
+
+        const result = await realizeVirtualTask(virtualTaskId, forDay, studentId);
+        if(result === 'date') {
+            return reply.code(400).send({
+                error: 'Invalid date for task'
+            });
+        } else if(result === 'intersect') {
+            return reply.code(400).send({
+                error: 'Task intersects existing tasks'
+            });
+        } else if(result === 'invalid') {
+            return reply.code(500).send({
+                error: 'Unreachable condition reached'
+            });
+        } 
+        return { taskId: result };
     })
 }

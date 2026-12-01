@@ -2,6 +2,7 @@ import { getDbPool } from "../db_pool.js";
 import { UserRole } from "../middleware/authentication.js";
 import { VirtualTaskCreationData } from "../routes/tutor/virtual_tasks.js";
 import { getClassMemberList, getClassName } from "./class_management.js";
+import { doesTaskIntersectPreexisting, hhmmssToMinutes } from "./tasks.js";
 import { getUserRole } from "./user_management.js";
 
 /**
@@ -232,4 +233,54 @@ export async function canUserSeeVirtualTask(userId, virtualTaskId) {
     } else {
         return false;
     }
+}
+
+/**
+ * 
+ * @param {number} virtualTaskId 
+ * @param {string} forDay 
+ * @param {number} studentId 
+ * @returns {Promise<number | 'date' | 'invalid' | 'intersect'>}
+ */
+export async function realizeVirtualTask(virtualTaskId, forDay, studentId) {
+    const virtualTaskDetails = await getVirtualTaskDetails(virtualTaskId);
+    if(virtualTaskDetails === null) {
+        return 'invalid';
+    }
+    const { title, thumbnail, beginTime, duration, weekdays } = virtualTaskDetails;
+    const beginDateTime = new Date(`${forDay}T${beginTime}.000Z`);
+    if(Number.isNaN(beginDateTime.getTime())) {
+        return 'date';
+    }
+    let weekDay = '';
+    switch (beginDateTime.getDay()) {
+        case 0: weekDay = 'D'; break;
+        case 1: weekDay = 'L'; break;
+        case 2: weekDay = 'M'; break;
+        case 3: weekDay = 'X'; break;
+        case 4: weekDay = 'J'; break;
+        case 5: weekDay = 'V'; break;
+        default: weekDay = 'S'; break;
+    }
+    if(!weekdays.includes(weekDay)) {
+        return 'date';
+    }
+    const durationMinutes = hhmmssToMinutes(duration);
+    const [intersectionCheck, _0] = await doesTaskIntersectPreexisting(studentId, beginDateTime, durationMinutes);
+    if(intersectionCheck) {
+        return 'intersect';
+    }
+    const QUERY = `INSERT INTO ma_student_tasks
+        (student_id, title, thumbnail, begin_date_time, duration, origin_vt_id)
+    VALUES 
+        (?, ?, ?, ?, ?, ?)`;
+    const [result, _1] = await getDbPool().execute(QUERY, [
+        studentId,
+        title,
+        (thumbnail === null) ? null : Buffer.from(thumbnail, 'base64'),
+        beginDateTime,
+        duration,
+        virtualTaskId
+    ]);
+    return result.insertId;
 }
