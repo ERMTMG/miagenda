@@ -469,7 +469,7 @@ class _EditTaskPageState extends State<EditTaskPage> {
       ),
       body: SafeArea(
         child: _isLoading
-            ? const Center(
+            ? Center(
           child: CircularProgressIndicator(color: AppColors.primaryLilac),
         )
             : _blockMessage != null
@@ -666,7 +666,7 @@ class _EditTaskPageState extends State<EditTaskPage> {
                           elevation: 0,
                         ),
                         child: _isSaving
-                            ? const SizedBox(
+                            ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(

@@ -409,7 +409,7 @@ class _ClassesMenuState extends State<ClassesMenu> {
               // LISTA DE CLASES CON DISEÑO DE CÁPSULAS Y BOTONES EXTERNOS
               Expanded(
                 child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: AppColors.primaryLilac))
+                    ? Center(child: CircularProgressIndicator(color: AppColors.primaryLilac))
                     : _classes.isEmpty
                     ? const Center(
                   child: Text(

@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'app_colors.dart';
-import '../api/student_task_manager.dart';
 import '../api/student_config_service.dart';
 
 class AccessibilityColorPalette {
@@ -51,11 +49,11 @@ class UserAccessibilityInfo extends ChangeNotifier {
       id: 0,
       apiColorName: 'purple',
       name: 'Seluvis Lila',
-      primaryColor: AppColors.primaryLilac,
-      softPillColor: AppColors.softLilacPill,
-      lightBackground: Colors.white,
+      primaryColor: Color.fromRGBO(168, 101, 140, 1.0),
+      softPillColor: Color.fromRGBO(201, 184, 194, 1.0),
+      lightBackground: Color.fromRGBO(232, 227, 224, 1.0),
       darkBackground: Color(0xFF181619),
-      cardColorLight: Color(0xFFE0E0E0),
+      cardColorLight: Color.fromRGBO(229, 224, 221, 1.0),
       cardColorDark: Color(0xFF2B272D),
     ),
     // 1: blue (Playa)

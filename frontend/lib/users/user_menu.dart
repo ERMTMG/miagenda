@@ -386,7 +386,7 @@ class _UsersMenuState extends State<UsersMenu> {
               // LISTA DE USUARIOS CON DISEÑO DE CÁPSULAS Y BOTONES EXTERNOS
               Expanded(
                 child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: AppColors.primaryLilac))
+                    ? Center(child: CircularProgressIndicator(color: AppColors.primaryLilac))
                     : _users.isEmpty
                     ? const Center(
                   child: Text(

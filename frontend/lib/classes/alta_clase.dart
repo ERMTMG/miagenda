@@ -121,14 +121,14 @@ class _AddClassPageState extends State<AddClassPage> {
                         ),
                         const SizedBox(width: 8),
                         IconButton(
-                          icon: const Icon(Icons.search, color: AppColors.primaryLilac, size: 30),
+                          icon: Icon(Icons.search, color: AppColors.primaryLilac, size: 30),
                           onPressed: performSearch,
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
                     if (isLoading)
-                      const Expanded(child: Center(child: CircularProgressIndicator(color: AppColors.primaryLilac)))
+                      Expanded(child: Center(child: CircularProgressIndicator(color: AppColors.primaryLilac)))
                     else if (searchResults.isEmpty)
                       const Expanded(child: Center(child: Text('Escribe una palabra y pulsa buscar', style: TextStyle(color: Colors.grey))))
                     else
@@ -376,7 +376,7 @@ class _AddClassPageState extends State<AddClassPage> {
                             borderSide: BorderSide.none,
                           ),
                           suffixIcon: IconButton(
-                            icon: const Icon(Icons.search, color: AppColors.primaryLilac),
+                            icon: Icon(Icons.search, color: AppColors.primaryLilac),
                             onPressed: _showPictogramSearchDialog,
                             tooltip: 'Buscar en ARASAAC',
                           ),

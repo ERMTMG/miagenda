@@ -167,7 +167,7 @@ class _EditClassPageState extends State<EditClassPage> {
                   ),
                   const SizedBox(height: 16),
                   if (isSearching)
-                    const Expanded(child: Center(child: CircularProgressIndicator(color: AppColors.primaryLilac)))
+                    Expanded(child: Center(child: CircularProgressIndicator(color: AppColors.primaryLilac)))
                   else if (searchResults.isEmpty)
                     const Expanded(child: Center(child: Text('Escribe para buscar')))
                   else
@@ -268,7 +268,7 @@ class _EditClassPageState extends State<EditClassPage> {
       ),
       body: SafeArea(
         child: _isLoading
-            ? const Center(child: CircularProgressIndicator(color: AppColors.primaryLilac))
+            ? Center(child: CircularProgressIndicator(color: AppColors.primaryLilac))
             : SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
           child: Form(

@@ -424,7 +424,7 @@ class _AccessibleLoginPasswordPageState
               // CUADRÍCULA DE 3x4: 11 PICTOGRAMAS DE ARASAAC + BOTÓN "ACABAR"
               Expanded(
                 child: _isLoading
-                    ? const Center(
+                    ? Center(
                     child: CircularProgressIndicator(color: AppColors.primaryLilac))
                     : Center(
                   child: ConstrainedBox(
@@ -452,7 +452,7 @@ class _AccessibleLoginPasswordPageState
                                 borderRadius: BorderRadius.circular(18),
                               ),
                               child: _isSubmitting
-                                  ? const Center(
+                                  ? Center(
                                 child: CircularProgressIndicator(
                                   color: AppColors.primaryLilac,
                                 ),

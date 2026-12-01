@@ -402,7 +402,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
 
               // 3. CUADRÍCULA DE 3x3 CON CUADRADOS MÁS PEQUEÑOS
               if (_isLoading)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 80.0),
                   child: Center(
                     child: CircularProgressIndicator(

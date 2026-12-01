@@ -650,7 +650,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
               // 3. LISTA DE 3 TARJETAS DE TAREAS POR PÁGINA
               Expanded(
                 child: _isLoading
-                    ? const Center(
+                    ? Center(
                   child: CircularProgressIndicator(
                       color: AppColors.primaryLilac),
                 )
