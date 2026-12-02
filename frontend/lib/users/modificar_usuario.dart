@@ -27,6 +27,7 @@ class _EditUserPageState extends State<EditUserPage> {
   final ImagePicker _picker = ImagePicker();
 
   String _selectedRole = 'Alumno';
+  bool _accessibilityEditPermission = false;
 
   List<TextEditingController> _allergensControllers = [];
   List<TextEditingController> _studentsControllers = [];
@@ -219,6 +220,86 @@ class _EditUserPageState extends State<EditUserPage> {
     }
   }
 
+  Widget _buildAccessibilityPermissionRow() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 14.0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(25),
+              ),
+              child: const Text(
+                'Permiso de edición de accesibilidad',
+                style: TextStyle(fontSize: 13, color: Colors.black),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(25),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _accessibilityEditPermission = true;
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: _accessibilityEditPermission ? Colors.grey[400] : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'ON',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: _accessibilityEditPermission ? FontWeight.bold : FontWeight.normal,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _accessibilityEditPermission = false;
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: !_accessibilityEditPermission ? Colors.grey[400] : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'OFF',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: !_accessibilityEditPermission ? FontWeight.bold : FontWeight.normal,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -360,8 +441,8 @@ class _EditUserPageState extends State<EditUserPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // Bloque Condicional Alumno (Alérgenos)
-                if (_selectedRole == 'Alumno')
+                // Bloque Condicional Alumno (Alérgenos + Permiso de accesibilidad)
+                if (_selectedRole == 'Alumno') ...[
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
@@ -415,6 +496,8 @@ class _EditUserPageState extends State<EditUserPage> {
                       ],
                     ),
                   ),
+                  _buildAccessibilityPermissionRow(),
+                ],
 
                 // Bloque Condicional Tutor / Profesional (Alumnos a cargo)
                 if (_selectedRole == 'Tutor' || _selectedRole == 'Profesional')
