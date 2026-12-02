@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import '../api/arasaac_service.dart';
 import '../api/student_task_manager.dart';
 import '../components/custom_app_bar.dart';
-import '../components/back_buttons.dart';
 import '../components/user_accesibility_info.dart';
 import 'select_pictogram.dart';
 import 'fav_pictograms.dart';
@@ -31,10 +30,15 @@ class CreateTaskAccessiblePage extends StatefulWidget {
 
 class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
   final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
+  final ArasaacService _arasaacService = ArasaacService();
   final TextEditingController _nameController = TextEditingController();
 
   DateTime? _startDateTime;
   TimeOfDay? _durationTime;
+
+  String? _namePictoUrl;
+  String? _datePictoUrl;
+  String? _durationPictoUrl;
 
   ArasaacPictogram? _mainPictogram;
   Uint8List? _mainCustomImageBytes;
@@ -63,6 +67,7 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
     super.initState();
     _initFromExistingTask();
     _nameController.addListener(_onFormChanged);
+    _loadFieldPictograms();
   }
 
   void _initFromExistingTask() {
@@ -99,6 +104,31 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
           'https://static.arasaac.org/pictograms/$pictoId/${pictoId}_300.png';
         }
       }
+    }
+  }
+
+  Future<void> _loadFieldPictograms() async {
+    try {
+      final results = await Future.wait([
+        _arasaacService.searchPictograms('ficha'),
+        _arasaacService.searchPictograms('calendario'),
+        _arasaacService.searchPictograms('duración'),
+      ]);
+
+      if (!mounted) return;
+      setState(() {
+        if (results[0].isNotEmpty) {
+          _namePictoUrl = results[0].first.imageUrl;
+        }
+        if (results[1].isNotEmpty) {
+          _datePictoUrl = results[1].first.imageUrl;
+        }
+        if (results[2].isNotEmpty) {
+          _durationPictoUrl = results[2].first.imageUrl;
+        }
+      });
+    } catch (_) {
+      // Sin conexión o sin pictogramas disponibles
     }
   }
 
@@ -410,6 +440,84 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
     }
   }
 
+  Widget _buildFieldLabel({
+    required String label,
+    required String? imageUrl,
+    required IconData fallbackIcon,
+    required Color textCol,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4.0, bottom: 8.0),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 38,
+            height: 38,
+            child: (imageUrl != null && imageUrl.isNotEmpty)
+                ? Image.network(
+              imageUrl,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => Icon(
+                fallbackIcon,
+                size: 28,
+                color: textCol,
+              ),
+            )
+                : Icon(
+              fallbackIcon,
+              size: 28,
+              color: textCol,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w400,
+                color: textCol,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCircularBackButton(Color bgColor, Color textCol) {
+    return InkWell(
+      customBorder: const CircleBorder(),
+      onTap: _isSaving
+          ? null
+          : () {
+        HapticFeedback.selectionClick();
+        Navigator.of(context).pop();
+      },
+      child: Container(
+        width: 60,
+        height: 60,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: bgColor,
+          border: Border.all(
+            color: textCol,
+            width: 3.5,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Transform.scale(
+          scaleX: -1,
+          child: Icon(
+            Icons.refresh_rounded,
+            size: 38,
+            color: textCol,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -441,16 +549,11 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // 1. NOMBRE DE LA TAREA
-                        Padding(
-                          padding: const EdgeInsets.only(left: 6.0, bottom: 8.0),
-                          child: Text(
-                            'Nombre',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w400,
-                              color: textCol,
-                            ),
-                          ),
+                        _buildFieldLabel(
+                          label: 'Nombre',
+                          imageUrl: _namePictoUrl,
+                          fallbackIcon: Icons.badge_outlined,
+                          textCol: textCol,
                         ),
                         Container(
                           height: 54 * btnScale.clamp(0.9, 1.15),
@@ -481,17 +584,11 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                         // 2 y 3. FECHA Y DURACIÓN (solo al crear; PUT /api/student/tasks/:id solo edita título e imagen)
                         if (!_isEditMode) ...[
                           const SizedBox(height: 24),
-                          Padding(
-                            padding:
-                            const EdgeInsets.only(left: 6.0, bottom: 8.0),
-                            child: Text(
-                              'Fecha y hora de inicio',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w400,
-                                color: textCol,
-                              ),
-                            ),
+                          _buildFieldLabel(
+                            label: 'Fecha y hora de inicio',
+                            imageUrl: _datePictoUrl,
+                            fallbackIcon: Icons.calendar_today_outlined,
+                            textCol: textCol,
                           ),
                           InkWell(
                             borderRadius: BorderRadius.circular(18),
@@ -519,13 +616,6 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                               ),
                               child: Row(
                                 children: [
-                                  Icon(
-                                    Icons.calendar_month_rounded,
-                                    size: 30,
-                                    color:
-                                    hasStartDate ? activeAccent : textCol,
-                                  ),
-                                  const SizedBox(width: 14),
                                   Expanded(
                                     child: Text(
                                       hasStartDate
@@ -553,17 +643,11 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                             ),
                           ),
                           const SizedBox(height: 22),
-                          Padding(
-                            padding:
-                            const EdgeInsets.only(left: 6.0, bottom: 8.0),
-                            child: Text(
-                              'Duración',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w400,
-                                color: textCol,
-                              ),
-                            ),
+                          _buildFieldLabel(
+                            label: 'Duración',
+                            imageUrl: _durationPictoUrl,
+                            fallbackIcon: Icons.timer_outlined,
+                            textCol: textCol,
                           ),
                           InkWell(
                             borderRadius: BorderRadius.circular(18),
@@ -591,13 +675,6 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                               ),
                               child: Row(
                                 children: [
-                                  Icon(
-                                    Icons.timer_outlined,
-                                    size: 30,
-                                    color:
-                                    hasDuration ? activeAccent : textCol,
-                                  ),
-                                  const SizedBox(width: 14),
                                   Expanded(
                                     child: Text(
                                       hasDuration
@@ -682,7 +759,7 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const StandardBackButton(),
+                      _buildCircularBackButton(bgColor, textCol),
                       InkWell(
                         customBorder: const CircleBorder(),
                         onTap: _isSaving ? null : _saveAccessibleTask,

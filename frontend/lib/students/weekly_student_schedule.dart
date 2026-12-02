@@ -87,7 +87,6 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
 
   ArasaacPictogram? _pictoCalendario;
   ArasaacPictogram? _pictoSeleccionar;
-  ArasaacPictogram? _pictoAnadir;
 
   bool _isLoading = true;
   bool _hasChanges = false;
@@ -199,13 +198,11 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
         final pictoResults = await Future.wait([
           _arasaacService.searchPictograms('calendario'),
           _arasaacService.searchPictograms('elegir'),
-          _arasaacService.searchPictograms('añadir'),
         ]);
         if (pictoResults[0].isNotEmpty) _pictoCalendario = pictoResults[0].first;
         if (pictoResults[1].isNotEmpty) {
           _pictoSeleccionar = pictoResults[1].first;
         }
-        if (pictoResults[2].isNotEmpty) _pictoAnadir = pictoResults[2].first;
       } catch (e) {
         print('[WEEKLY] Error cargando pictogramas: $e');
       }
@@ -213,70 +210,70 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
       final Set<String> validWeekKeys = _weekDays.map(_dateKey).toSet();
       final List weekMaps = [];
 
-    for (final raw in apiTasks) {
-    if (raw is! Map) continue;
-    final map = Map<String, dynamic>.from(raw);
+      for (final raw in apiTasks) {
+        if (raw is! Map) continue;
+        final map = Map<String, dynamic>.from(raw);
 
-    final DateTime? beginDt = _parseBeginDateTime(map);
-    if (beginDt == null) continue;
+        final DateTime? beginDt = _parseBeginDateTime(map);
+        if (beginDt == null) continue;
 
-    if (!validWeekKeys.contains(_dateKey(beginDt))) {
-    continue;
-    }
+        if (!validWeekKeys.contains(_dateKey(beginDt))) {
+          continue;
+        }
 
-    weekMaps.add(map);
-    }
+        weekMaps.add(map);
+      }
 
-    // 3. Cargamos detalles (pasos, originId, fechas y duración) de cada tarea
-    final Map<String, List<WeeklyTaskItem>> grouped = {
-    for (final key in validWeekKeys) key: [],
-    };
+      // 3. Cargamos detalles (pasos, originId, fechas y duración) de cada tarea
+      final Map<String, List<WeeklyTaskItem>> grouped = {
+        for (final key in validWeekKeys) key: [],
+      };
 
-    for (final map in weekMaps) {
-    final int? taskId = int.tryParse(
-    (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
-    );
-    if (taskId != null) {
-    final bool ok = await _taskManager.getTaskDetails(taskId);
-    if (ok) {
-    if (_taskManager.tareaActual['steps'] is List) {
-    map['steps'] = _taskManager.tareaActual['steps'];
-    }
-    map['originId'] = _taskManager.tareaActual['originId'];
-    map['beginDateTime'] ??= _taskManager.tareaActual['beginDateTime'] ??
-    _taskManager.tareaActual['beginTime'];
-    map['duration'] ??= _taskManager.tareaActual['duration'];
-    }
-    }
+      for (final map in weekMaps) {
+        final int? taskId = int.tryParse(
+          (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
+        );
+        if (taskId != null) {
+          final bool ok = await _taskManager.getTaskDetails(taskId);
+          if (ok) {
+            if (_taskManager.tareaActual['steps'] is List) {
+              map['steps'] = _taskManager.tareaActual['steps'];
+            }
+            map['originId'] = _taskManager.tareaActual['originId'];
+            map['beginDateTime'] ??= _taskManager.tareaActual['beginDateTime'] ??
+                _taskManager.tareaActual['beginTime'];
+            map['duration'] ??= _taskManager.tareaActual['duration'];
+          }
+        }
 
-    final WeeklyTaskItem item = _mapApiTaskToWeeklyItem(map);
-    if (item.beginDateTime != null) {
-    final String key = _dateKey(item.beginDateTime!);
-    grouped.putIfAbsent(key, () => []).add(item);
-    }
-    }
+        final WeeklyTaskItem item = _mapApiTaskToWeeklyItem(map);
+        if (item.beginDateTime != null) {
+          final String key = _dateKey(item.beginDateTime!);
+          grouped.putIfAbsent(key, () => []).add(item);
+        }
+      }
 
-    // Ordenamos las tareas de cada día cronológicamente
-    for (final list in grouped.values) {
-    list.sort((a, b) {
-    final dtA = a.beginDateTime ?? DateTime(2100);
-    final dtB = b.beginDateTime ?? DateTime(2100);
-    return dtA.compareTo(dtB);
-    });
-    }
+      // Ordenamos las tareas de cada día cronológicamente
+      for (final list in grouped.values) {
+        list.sort((a, b) {
+          final dtA = a.beginDateTime ?? DateTime(2100);
+          final dtB = b.beginDateTime ?? DateTime(2100);
+          return dtA.compareTo(dtB);
+        });
+      }
 
-    if (!mounted) return;
-    setState(() {
-    _tasksByDay
-    ..clear()
-    ..addAll(grouped);
-    _currentPage = 0;
-    _isLoading = false;
-    });
+      if (!mounted) return;
+      setState(() {
+        _tasksByDay
+          ..clear()
+          ..addAll(grouped);
+        _currentPage = 0;
+        _isLoading = false;
+      });
     } catch (e) {
-    print('Error cargando horario semanal: $e');
-    if (!mounted) return;
-    setState(() => _isLoading = false);
+      print('Error cargando horario semanal: $e');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
     }
   }
 
@@ -741,36 +738,16 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
                             ),
                             elevation: 0,
                           ),
-                          child: Row(
+                          child: const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              if (_pictoAnadir != null)
-                                Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Image.network(
-                                    _pictoAnadir!.imageUrl,
-                                    width: 30,
-                                    height: 30,
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (_, __, ___) => const Icon(
-                                      Icons.add_circle,
-                                      color: Colors.black87,
-                                      size: 26,
-                                    ),
-                                  ),
-                                )
-                              else
-                                const Icon(
-                                  Icons.add_circle,
-                                  color: Colors.white,
-                                  size: 28,
-                                ),
-                              const SizedBox(width: 12),
-                              const Text(
+                              Icon(
+                                Icons.add_circle_outline,
+                                color: Colors.white,
+                                size: 30,
+                              ),
+                              SizedBox(width: 12),
+                              Text(
                                 'Añadir tarea',
                                 style: TextStyle(
                                   fontSize: 16,

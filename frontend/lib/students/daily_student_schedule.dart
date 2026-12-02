@@ -95,7 +95,6 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
   ArasaacPictogram? _pictoCalendario;
   ArasaacPictogram? _pictoReloj;
   ArasaacPictogram? _pictoSeleccionar;
-  ArasaacPictogram? _pictoAnadir;
 
   bool _isLoading = true;
   int _currentPage = 0;
@@ -190,13 +189,11 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
           _arasaacService.searchPictograms('calendario'),
           _arasaacService.searchPictograms('reloj'),
           _arasaacService.searchPictograms('elegir'),
-          _arasaacService.searchPictograms('añadir'),
         ]);
         if (fixedResults[0].isNotEmpty) _pictoHoja = fixedResults[0].first;
         if (fixedResults[1].isNotEmpty) _pictoCalendario = fixedResults[1].first;
         if (fixedResults[2].isNotEmpty) _pictoReloj = fixedResults[2].first;
         if (fixedResults[3].isNotEmpty) _pictoSeleccionar = fixedResults[3].first;
-        if (fixedResults[4].isNotEmpty) _pictoAnadir = fixedResults[4].first;
       } catch (e) {
         print('[DAILY] Error en pictogramas fijos: $e');
       }
@@ -762,36 +759,16 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                       ),
                       elevation: 0,
                     ),
-                    child: Row(
+                    child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (_pictoAnadir != null)
-                          Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Image.network(
-                              _pictoAnadir!.imageUrl,
-                              width: 30,
-                              height: 30,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.add_circle,
-                                color: Colors.black87,
-                                size: 26,
-                              ),
-                            ),
-                          )
-                        else
-                          const Icon(
-                            Icons.add_circle,
-                            color: Colors.white,
-                            size: 28,
-                          ),
-                        const SizedBox(width: 12),
-                        const Text(
+                        Icon(
+                          Icons.add_circle_outline_rounded,
+                          color: Colors.black87,
+                          size: 32,
+                        ),
+                        SizedBox(width: 12),
+                        Text(
                           'Añadir tarea',
                           style: TextStyle(
                             fontSize: 16,
