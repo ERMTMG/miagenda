@@ -16,6 +16,8 @@ class TaskPoolPage extends StatefulWidget {
   final String userRole;
   final int? studentId;
   final String? studentName;
+  final int? classId;
+  final String? className;
   final DateTime? forDay;
   final ValueChanged? onSelectTask;
   final VoidCallback? onCreateTaskTap;
@@ -26,6 +28,8 @@ class TaskPoolPage extends StatefulWidget {
     this.userRole = 'student',
     this.studentId,
     this.studentName,
+    this.classId,
+    this.className,
     this.forDay,
     this.onSelectTask,
     this.onCreateTaskTap,
@@ -75,10 +79,16 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
       tasks = await _professionalManager.getStudentVirtualTasks(
         studentId: widget.studentId!,
       );
-    } else {
+    } else if (widget.classId != null) {
+      tasks = await _professionalManager.getClassVirtualTasks(
+        classId: widget.classId!,
+      );
+    } else if (widget.userRole == 'student') {
       tasks = await _taskManager.getStudentVirtualTasksPool(
         forDay: _selectedDay,
       );
+    } else {
+      tasks = [];
     }
 
     if (!mounted) return;
@@ -180,7 +190,7 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
           totalStepsCount: parsedSteps.length,
           weekdaysLabel: weekdaysStr,
           durationLabel: durationStr,
-          isVirtualTaskManagement: widget.studentId != null,
+          isVirtualTaskManagement: true,
         ),
       ),
     );

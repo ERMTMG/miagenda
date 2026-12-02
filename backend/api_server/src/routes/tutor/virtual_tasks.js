@@ -71,11 +71,19 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         /** @type {number} */ const tutorId = request.userId;
         /** @type {number} */ const classId = request.params.classId;
         const classMembers = await getClassMemberList(classId);
-        if(classMembers.find(tutorId) === undefined) {
-            return reply.error(400).send({
-                error: 'Not in class'
-            });
-        }
+        const isMember = Array.isArray(classMembers) && classMembers.some((member) => {
+            if (typeof member === 'number') return member === tutorId;
+            if (member && typeof member === 'object') {
+                return Number(member.id ?? member.userId ?? member.user_id) === tutorId;
+            }
+            return Number(member) === tutorId;
+        });
+
+if (!isMember) {
+    return reply.code(400).send({
+        error: 'Not in class'
+    });
+}
         const virtualTasks = await getVirtualTasksList(tutorId, 'class', classId);
         return {
             total: virtualTasks.length,
@@ -190,9 +198,17 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         /** @type {number} */ const tutorId = request.userId;
         /** @type {number} */ const classId = request.params.classId;
         const classMembers = await getClassMemberList(classId);
-        if(classMembers.find(tutorId) === undefined) {
-            return reply.error(400).send({
-                error: 'Not in class'
+        const isMember = Array.isArray(classMembers) && classMembers.some((member) => {
+            if (typeof member === 'number') return member === tutorId;
+            if (member && typeof member === 'object') {
+                return Number(member.id ?? member.userId ?? member.user_id) === tutorId;
+            }
+            return Number(member) === tutorId;
+        });
+
+        if (!isMember) {
+            return reply.code(400).send({
+            error: 'Not in class'
             });
         }
         /** @type {{ title: string, thumbnail: string?, beginTime: string, duration: string, weekdays: string }} */ 

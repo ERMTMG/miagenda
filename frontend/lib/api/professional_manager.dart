@@ -518,4 +518,127 @@ class ProfessionalManager {
       return null;
     }
   }
+
+  Future<int?> createClassVirtualTask({
+    required int classId,
+    required String title,
+    String? thumbnailBase64,
+    required DateTime beginTime,
+    required String durationSql,
+    String weekdays = 'L,M,X,J,V',
+  }) async {
+    final String? cookie = _auth.cookie;
+    lastError = null;
+
+    if (cookie == null) {
+      lastError = 'No hay sesión activa.';
+      return null;
+    }
+
+    try {
+      final DateTime localBegin = beginTime.toLocal();
+      final String hh = localBegin.hour.toString().padLeft(2, '0');
+      final String mm = localBegin.minute.toString().padLeft(2, '0');
+      final String ss = localBegin.second.toString().padLeft(2, '0');
+      final String beginTimeSql = '$hh:$mm:$ss';
+
+      final uri = Uri.parse('$baseUrl/api/tutor/classes/$classId/virtualTasks');
+      final Map<String, dynamic> body = {
+        'title': title.trim(),
+        'thumbnail': thumbnailBase64,
+        'beginTime': beginTimeSql,
+        'duration': durationSql,
+        'weekdays': weekdays,
+      };
+
+      final response = await http.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+        body: jsonEncode(body),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map) {
+          final rawId = decoded['virtualTaskId'] ?? decoded['id'];
+          if (rawId is int) return rawId;
+          if (rawId != null) return int.tryParse(rawId.toString());
+        }
+        return null;
+      } else {
+        try {
+          final errData = jsonDecode(response.body);
+          lastError = (errData['error'] ??
+              errData['message'] ??
+              'Error al crear la tarea virtual de clase (${response.statusCode})')
+              .toString();
+        } catch (_) {
+          lastError =
+          'Error al crear la tarea virtual de clase (${response.statusCode})';
+        }
+        return null;
+      }
+    } catch (e) {
+      lastError = 'No se pudo conectar con el servidor.';
+      return null;
+    }
+  }
+
+  Future<List> getClassVirtualTasks({
+    required int classId,
+  }) async {
+    final String? cookie = _auth.cookie;
+    lastError = null;
+
+    if (cookie == null) {
+      lastError = 'No hay sesión activa.';
+      return [];
+    }
+
+    try {
+      final uri = Uri.parse('$baseUrl/api/tutor/classes/$classId/virtualTasks');
+      final response = await http.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map && decoded['tasks'] is List) {
+          return (decoded['tasks'] as List)
+              .whereType()
+              .map((t) => Map<String, dynamic>.from(t))
+              .toList();
+        }
+        if (decoded is List) {
+          return decoded
+              .whereType()
+              .map((t) => Map<String, dynamic>.from(t))
+              .toList();
+        }
+        return [];
+      } else {
+        try {
+          final errData = jsonDecode(response.body);
+          lastError = (errData['error'] ??
+              errData['message'] ??
+              'Error al obtener tareas virtuales de clase (${response.statusCode})')
+              .toString();
+        } catch (_) {
+          lastError =
+          'Error al obtener tareas virtuales de clase (${response.statusCode})';
+        }
+        return [];
+      }
+    } catch (e) {
+      lastError = 'No se pudo conectar con el servidor.';
+      return [];
+    }
+  }
 }

@@ -161,19 +161,36 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
       return;
     }
 
+    final int? classId = int.tryParse(
+      (widget.classData['id'] ?? widget.classData['classId'] ?? '').toString(),
+    );
+
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const AddTaskPage(userRole: 'professional'),
+        builder: (context) => AddTaskPage(
+          userRole: 'professional',
+          targetClassId: classId,
+          targetClassName: _resolveClassName(),
+          isVirtualTask: classId != null,
+        ),
       ),
     );
   }
 
   void _openCreatedTasksForClass() {
+    final int? classId = int.tryParse(
+      (widget.classData['id'] ?? widget.classData['classId'] ?? '').toString(),
+    );
+
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const TaskPoolPage(userRole: 'professional'),
+        builder: (context) => TaskPoolPage(
+          userRole: 'professional',
+          classId: classId,
+          className: _resolveClassName(),
+        ),
       ),
     );
   }

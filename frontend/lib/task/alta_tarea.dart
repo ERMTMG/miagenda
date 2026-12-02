@@ -53,6 +53,8 @@ class AddTaskPage extends StatefulWidget {
   final String userRole;
   final int? targetStudentId;
   final String? targetStudentName;
+  final int? targetClassId;
+  final String? targetClassName;
   final bool isVirtualTask;
 
   const AddTaskPage({
@@ -60,6 +62,8 @@ class AddTaskPage extends StatefulWidget {
     this.userRole = 'student',
     this.targetStudentId,
     this.targetStudentName,
+    this.targetClassId,
+    this.targetClassName,
     this.isVirtualTask = false,
   });
 
@@ -72,11 +76,14 @@ class _AddTaskPageState extends State<AddTaskPage> {
 
   bool get _isStudent => widget.userRole == 'student';
   bool get _isVirtualStudentTask =>
-      widget.isVirtualTask ||
-          (!_isStudent &&
-              (widget.targetStudentId != null ||
-                  (widget.targetStudentName != null &&
-                      widget.targetStudentName!.trim().isNotEmpty)));
+      !_isStudent && widget.targetStudentId != null;
+
+  bool get _isVirtualClassTask =>
+      !_isStudent &&
+          widget.targetStudentId == null &&
+          (widget.isVirtualTask || widget.targetClassId != null);
+
+  bool get _isAnyVirtualTask => _isVirtualStudentTask || _isVirtualClassTask;
   bool _isSaving = false;
 
   final TextEditingController _nameController = TextEditingController();
@@ -171,14 +178,17 @@ class _AddTaskPageState extends State<AddTaskPage> {
     });
   }
 
-  Future<void> _saveVirtualStudentTask() async {
+  Future<void> _saveVirtualTask() async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
 
-    if (widget.targetStudentId == null) {
+    final int? studentId = widget.targetStudentId;
+    final int? classId = widget.targetClassId;
+
+    if (studentId == null && classId == null) {
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('No se ha indicado el alumno destinatario'),
+          content: Text('No se ha indicado el alumno ni la clase destinataria'),
           backgroundColor: Colors.red,
         ),
       );
@@ -259,14 +269,32 @@ class _AddTaskPageState extends State<AddTaskPage> {
       final String? thumbnailBase64 =
       await _encodeMediaToBase64(_mainCustomImageBytes, _mainPictogram);
 
+      final String resolvedWeekdays = _selectedRecurringDays.isEmpty
+          ? 'L,M,X,J,V'
+          : ((_selectedRecurringDays.toList()..sort())
+          .map((idx) => _weekDayLabels[idx])
+          .join(','));
+
       final manager = ProfessionalManager();
-      final int? createdId = await manager.createStudentVirtualTask(
-        studentId: widget.targetStudentId!,
+      final int? createdId = studentId != null
+          ? await manager.createStudentVirtualTask(
+        studentId: studentId,
         title: _nameController.text.trim(),
         thumbnailBase64: thumbnailBase64,
         beginTime: _startDateTime!,
         durationSql: _formatDurationSql(_durationTime!),
+        weekdays: resolvedWeekdays,
+      )
+          : await manager.createClassVirtualTask(
+        classId: classId!,
+        title: _nameController.text.trim(),
+        thumbnailBase64: thumbnailBase64,
+        beginTime: _startDateTime!,
+        durationSql: _formatDurationSql(_durationTime!),
+        weekdays: resolvedWeekdays,
       );
+
+      if (!mounted) return;
 
       if (createdId == null) {
         setState(() => _isSaving = false);
@@ -290,7 +318,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
         final int endMin = (totalMinutes * (i + 1)) ~/ validSteps.length;
 
         final bool ok = await manager.addVirtualTaskStep(
-          virtualTaskId: createdId, // Aquí Dart ya sabe que createdId es int (no nulo)
+          virtualTaskId: createdId,
           stepName: validSteps[i],
           pictogramId: picId.isEmpty ? '1' : picId,
           beginTime: _minutesToSqlTime(startMin),
@@ -303,26 +331,25 @@ class _AddTaskPageState extends State<AddTaskPage> {
       if (!mounted) return;
       setState(() => _isSaving = false);
 
-      if (createdId == null) {
+      if (failedSteps == 0) {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              manager.lastError ?? 'Error al guardar la tarea virtual',
+              'Tarea virtual "${_nameController.text.trim()}" guardada (ID: $createdId)',
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: Colors.green,
           ),
         );
-        return;
-      }
-
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Tarea virtual "${_nameController.text.trim()}" guardada (ID: $createdId)',
+      } else {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Tarea creada (ID: $createdId), pero $failedSteps paso(s) no se pudieron guardar',
+            ),
+            backgroundColor: Colors.orange,
           ),
-          backgroundColor: Colors.green,
-        ),
-      );
+        );
+      }
 
       navigator.pop(createdId);
     } catch (e) {
@@ -449,8 +476,8 @@ class _AddTaskPageState extends State<AddTaskPage> {
     HapticFeedback.mediumImpact();
     if (_isSaving || !_formKey.currentState!.validate()) return;
 
-    if (_isVirtualStudentTask) {
-      await _saveVirtualStudentTask();
+    if (_isAnyVirtualTask) {
+      await _saveVirtualTask();
     } else if (_isStudent) {
       await _saveStudentTask();
     } else {
@@ -752,20 +779,21 @@ class _AddTaskPageState extends State<AddTaskPage> {
                     color: Colors.black,
                   ),
                 ),
-                if (_isVirtualStudentTask) ...[
+                if (_isAnyVirtualTask) ...[
                   const SizedBox(height: 6),
                   Container(
-                    padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     decoration: BoxDecoration(
                       color: AppColors.primaryLilac.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      widget.targetStudentName != null &&
+                      widget.targetClassName != null && widget.targetClassName!.trim().isNotEmpty
+                          ? 'Tarea virtual · Clase ${widget.targetClassName!.trim()}'
+                          : (widget.targetStudentName != null &&
                           widget.targetStudentName!.trim().isNotEmpty
                           ? 'Tarea virtual · ${widget.targetStudentName!.trim()}'
-                          : 'Tarea virtual individual',
+                          : 'Tarea virtual'),
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,

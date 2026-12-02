@@ -367,7 +367,6 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
                     const SizedBox(height: 16),
                     InkWell(
                       borderRadius: BorderRadius.circular(28),
