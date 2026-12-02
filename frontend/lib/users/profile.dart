@@ -303,7 +303,10 @@ class _ProfilePageState extends State<ProfilePage> {
                               context,
                               MaterialPageRoute(
                                 builder: (context) => AddTaskPage(
-                                  userRole: roleKey,
+                                  userRole: "professional",
+                                  targetStudentId: targetUserId,
+                                  targetStudentName: fullName,
+                                  isVirtualTask: targetUserId != null,
                                 ),
                               ),
                             );
