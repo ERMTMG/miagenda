@@ -475,4 +475,47 @@ class ProfessionalManager {
     }
   }
 
+  Future? getVirtualTaskDetails(int virtualTaskId) async {
+    final String? cookie = _auth.cookie;
+    lastError = null;
+
+    if (cookie == null) {
+      lastError = 'No hay sesión activa.';
+      return null;
+    }
+
+    try {
+      final uri = Uri.parse('$baseUrl/api/tutor/virtualTasks/$virtualTaskId');
+      final response = await http.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map) {
+          return Map<String, dynamic>.from(decoded);
+        }
+        return null;
+      } else {
+        try {
+          final errData = jsonDecode(response.body);
+          lastError = (errData['error'] ??
+              errData['message'] ??
+              'Error al obtener detalles de la tarea (${response.statusCode})')
+              .toString();
+        } catch (_) {
+          lastError =
+          'Error al obtener detalles de la tarea (${response.statusCode})';
+        }
+        return null;
+      }
+    } catch (e) {
+      lastError = 'No se pudo conectar con el servidor.';
+      return null;
+    }
+  }
 }

@@ -170,7 +170,7 @@ async function getVirtualTaskSteps(virtualTaskId) {
         s.pictogram_id,
         s.begin_relative_time,
         s.end_relative_time
-    FROM ma_task_steps s
+    FROM ma_vt_steps s
     WHERE s.vt_id = ?
     ORDER BY s.begin_relative_time, s.step_name;`;
     const [rows, _] = await getDbPool().query(QUERY, [virtualTaskId]);
@@ -193,7 +193,7 @@ async function getVirtualTaskSteps(virtualTaskId) {
  * @returns {Promise<number | null>}
  */
 async function getVirtualTaskAlternative(virtualTaskId) {
-    const QUERY = `SELECT a.alternative_vt_id FROM ma_vt_alternative_tasks a WHERE a.originat_vt_id = ?;`;
+    const QUERY = `SELECT a.alternative_vt_id FROM ma_vt_alternative_tasks a WHERE a.original_vt_id = ?;`;
     const [rows, _] = await getDbPool().query(QUERY, [virtualTaskId]);
     if(rows.length !== 1) {
         return null;

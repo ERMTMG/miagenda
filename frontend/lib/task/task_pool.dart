@@ -9,6 +9,7 @@ import '../components/back_buttons.dart';
 import '../components/user_accesibility_info.dart';
 import 'create_task_accesible.dart';
 import '../api/professional_manager.dart';
+import 'task_view.dart';
 
 class TaskPoolPage extends StatefulWidget {
   final List? tasks;
@@ -111,6 +112,78 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
     if (startIndex >= _allTasks.length) return [];
     final int endIndex = (startIndex + _itemsPerPage).clamp(0, _allTasks.length);
     return _allTasks.sublist(startIndex, endIndex);
+  }
+
+  Future<void> _openTaskInformation(Map<String, dynamic> task) async {
+    HapticFeedback.selectionClick();
+
+    final int? vtId = int.tryParse(
+      (task['id'] ?? task['vt_id'] ?? '').toString(),
+    );
+
+    Map<String, dynamic> mergedTask = Map<String, dynamic>.from(task);
+    if (vtId != null) {
+      final details = await _professionalManager.getVirtualTaskDetails(vtId);
+      if (details != null) {
+        mergedTask = {
+          ...mergedTask,
+          ...details,
+        };
+      }
+    }
+
+    if (!mounted) return;
+
+    final String title = _resolveTaskTitle(mergedTask);
+    final Uint8List? thumbBytes = _decodeThumbnail(mergedTask);
+    final String timeRange = _resolveTimeRange(mergedTask);
+    final String? durationStr = mergedTask['duration']?.toString();
+    final String? weekdaysStr =
+    (mergedTask['weekdays'] ?? mergedTask['routine_weekdays'])?.toString();
+
+    final List<TaskStepViewItem> parsedSteps = [];
+    if (mergedTask['steps'] is List) {
+      for (final rawStep in (mergedTask['steps'] as List)) {
+        if (rawStep is Map) {
+          final stepMap = Map<String, dynamic>.from(rawStep);
+          final String stepName = (stepMap['stepName'] ??
+              stepMap['step'] ??
+              stepMap['text'] ??
+              stepMap['title'] ??
+              'Paso')
+              .toString();
+          final String? picId =
+          (stepMap['pictogramId'] ?? stepMap['pictogram_id'])?.toString();
+          parsedSteps.add(
+            TaskStepViewItem(
+              text: stepName,
+              keyword: stepName.toLowerCase(),
+              directImageUrl: (picId != null && picId.isNotEmpty)
+                  ? 'https://static.arasaac.org/pictograms/$picId/${picId}_500.png'
+                  : null,
+            ),
+          );
+        }
+      }
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TaskViewPage(
+          taskId: vtId,
+          taskTitle: title,
+          taskKeyword: title.toLowerCase(),
+          timeRange: timeRange.isNotEmpty ? timeRange : null,
+          mainThumbnailBytes: thumbBytes,
+          initialSteps: parsedSteps.isNotEmpty ? parsedSteps : null,
+          totalStepsCount: parsedSteps.length,
+          weekdaysLabel: weekdaysStr,
+          durationLabel: durationStr,
+          isVirtualTaskManagement: widget.studentId != null,
+        ),
+      ),
+    );
   }
 
   Uint8List? _decodeThumbnail(Map<String, dynamic> task) {
@@ -470,7 +543,10 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
     final String? imageUrl =
         task['imageUrl']?.toString() ?? _defaultDrawPictogram?.imageUrl;
 
-    return Container(
+    return InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => _openTaskInformation(task),
+        child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: tileColor,
@@ -600,6 +676,7 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
           ),
         ],
       ),
+    ),
     );
   }
 }

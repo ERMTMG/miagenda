@@ -53,6 +53,12 @@ class TaskViewPage extends StatefulWidget {
   final int initialCompletedSteps;
   final int totalStepsCount;
   final bool initialIsCompletedInApi;
+  final bool isVirtualTaskManagement;
+  final String? weekdaysLabel;
+  final Future<void> Function()? onEditTask;
+  final Future<void> Function()? onDeleteTask;
+  final String? durationLabel;
+
 
   const TaskViewPage({
     super.key,
@@ -69,6 +75,11 @@ class TaskViewPage extends StatefulWidget {
     this.initialCompletedSteps = 0,
     this.totalStepsCount = 0,
     this.initialIsCompletedInApi = false,
+    this.isVirtualTaskManagement = false,
+    this.weekdaysLabel,
+    this.onEditTask,
+    this.onDeleteTask,
+    this.durationLabel,
   });
 
   @override
@@ -78,6 +89,7 @@ class TaskViewPage extends StatefulWidget {
 class _TaskViewPageState extends State<TaskViewPage> {
   final ArasaacService _arasaacService = ArasaacService();
   final StudentTaskManager _taskManager = StudentTaskManager();
+
 
   ArasaacPictogram? _mainPictogram;
   ArasaacPictogram? _pictoReloj;
@@ -104,6 +116,9 @@ class _TaskViewPageState extends State<TaskViewPage> {
   }
 
   String? get _readOnlyNotice {
+    if (widget.weekdaysLabel != null || widget.durationLabel != null) {
+      return null;
+    }
     if (widget.beginDateTime == null || widget.endDateTime == null) {
       return 'Sin franja horaria activa (solo lectura)';
     }
@@ -501,65 +516,21 @@ class _TaskViewPageState extends State<TaskViewPage> {
                 const SizedBox(height: 6),
 
                 // 3. RELOJ + FRANJA HORARIA
-                if (widget.timeRange != null && widget.timeRange!.isNotEmpty)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (_pictoReloj != null)
-                        Image.network(
-                          _pictoReloj!.imageUrl,
-                          width: 34,
-                          height: 34,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Icon(
-                            Icons.access_time,
-                            size: 30,
-                            color: Colors.black87,
-                          ),
-                        )
-                      else
-                        const Icon(
-                          Icons.access_time,
-                          size: 30,
-                          color: Colors.black87,
-                        ),
-                      const SizedBox(width: 8),
-                      Text(
-                        widget.timeRange!.replaceAll('\n', ''),
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                // Aviso visual si la tarea no está en curso
-                if (notice != null) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: Colors.orange.withOpacity(0.16),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.lock_clock,
-                            size: 16, color: Colors.deepOrange),
-                        const SizedBox(width: 6),
-                        Text(
-                          notice,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.deepOrange,
-                          ),
-                        ),
-                      ],
+                if ((widget.durationLabel != null && widget.durationLabel!.isNotEmpty) ||
+                    (widget.weekdaysLabel != null && widget.weekdaysLabel!.isNotEmpty)) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      if (widget.durationLabel != null && widget.durationLabel!.isNotEmpty)
+                        'Duración: ${widget.durationLabel!}',
+                      if (widget.weekdaysLabel != null && widget.weekdaysLabel!.isNotEmpty)
+                        'Días: ${widget.weekdaysLabel!}',
+                    ].join(' · '),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.black87,
                     ),
                   ),
                 ],
@@ -745,30 +716,120 @@ class _TaskViewPageState extends State<TaskViewPage> {
 
                 const SizedBox(height: 12),
 
-                // 5. BOTÓN INFERIOR "No puedo hacer esta tarea"
-                SizedBox(
-                  width: 310,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: _onCannotDoTask,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryLilac,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                if (widget.isVirtualTaskManagement)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: ElevatedButton.icon(
+                            onPressed: _isUpdatingApi || widget.onEditTask == null
+                                ? null
+                                : () async {
+                              setState(() => _isUpdatingApi = true);
+                              await widget.onEditTask!();
+                              if (mounted) setState(() => _isUpdatingApi = false);
+                            },
+                            icon: const Icon(Icons.edit_outlined, size: 20),
+                            label: const Text(
+                              'Modificar',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryLilac,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                    child: const Text(
-                      'No puedo hacer esta tarea',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w400,
-                        color: Colors.white,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: ElevatedButton.icon(
+                            onPressed: _isUpdatingApi || widget.onDeleteTask == null
+                                ? null
+                                : () async {
+                              final bool? confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  title: const Text('Eliminar tarea'),
+                                  content: Text(
+                                    '¿Seguro que quieres eliminar "${widget.taskTitle}"?',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, false),
+                                      child: const Text('Cancelar'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text(
+                                        'Eliminar',
+                                        style: TextStyle(
+                                          color: Colors.red,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirm == true) {
+                                setState(() => _isUpdatingApi = true);
+                                await widget.onDeleteTask!();
+                                if (mounted) setState(() => _isUpdatingApi = false);
+                              }
+                            },
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            label: const Text(
+                              'Eliminar',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red.shade600,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  SizedBox(
+                    width: 310,
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: _onCannotDoTask,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryLilac,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text(
+                        'No puedo hacer esta tarea',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
