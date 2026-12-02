@@ -215,7 +215,7 @@ export async function canUserSeeVirtualTask(userId, virtualTaskId) {
             return false;
         }
         /** @type {number | null} */ const assignedStudentId = rows[0].assigned_student_id;
-        /** @type {number | null} */ const assignedClassId = rows[0].assigned_student_id;
+        /** @type {number | null} */ const assignedClassId = rows[0].assigned_class_id;
         if(assignedStudentId === null) {
             if(assignedClassId === null) return false;
             const assignedClassMembers = await getClassMemberList(assignedClassId);

@@ -552,37 +552,37 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
           totalStepsCount: task.totalSteps,
           initialIsCompletedInApi: task.isCompletedInApi,
           showStudentAssignedActions: true,
-          onDeleteTask: task.id == null
-              ? null
-              : () async {
-            final ok = await _taskManager.deleteTask(task.id!);
-            if (!mounted) return;
-            if (ok) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Tarea eliminada correctamente'),
-                  backgroundColor: Colors.green,
-                ),
-              );
-              Navigator.pop(context, {'deleted': true});
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    _taskManager.lastError ??
-                        'No se pudo eliminar la tarea',
+            onDeleteTask: task.id == null
+                ? null
+                : () async {
+              final ok = await _taskManager.deleteTask(task.id!);
+              if (!mounted) return;
+              if (ok) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Tarea eliminada correctamente'),
+                    backgroundColor: Colors.green,
                   ),
-                  backgroundColor: Colors.red,
-                ),
-              );
-            }
+                );
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      _taskManager.lastError ??
+                          'No se pudo eliminar la tarea',
+                    ),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+                throw Exception('Delete failed');
+              }
           },
         ),
       ),
     );
 
-    if (result is Map && mounted) {
-      await _loadTodayTasks();
+    if (result is Map && result['deleted'] == true && mounted) {
+      await _loadTodayTasks(); // o await _loadWeeklyTasks(); en la semanal
     }
   }
 
