@@ -7,7 +7,6 @@ import '../api/student_task_manager.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
 import '../components/user_accesibility_info.dart';
-import 'create_task_accesible.dart';
 import '../api/professional_manager.dart';
 import 'task_view.dart';
 
@@ -45,12 +44,46 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
   final StudentTaskManager _taskManager = StudentTaskManager();
   final ProfessionalManager _professionalManager = ProfessionalManager();
 
+  static const String _handDownAssetPath = 'imgs/mano_abajo.png';
+
+  static final List _sampleTasks = [
+    {
+      'id': 99901,
+      'title': 'Lavarse las manos',
+      'timeRange': '09:00-09:15',
+      'completedSteps': 2,
+      'totalSteps': 4,
+      'steps': [
+        {'stepName': 'Abrir el grifo'},
+        {'stepName': 'Echar jabón'},
+        {'stepName': 'Frotar bien'},
+        {'stepName': 'Secarse con la toalla'},
+      ],
+    },
+  ];
+
   ArasaacPictogram? _defaultDrawPictogram;
   List _allTasks = [];
   bool _isLoading = false;
   late DateTime _selectedDay;
   int _currentPage = 1;
   static const int _itemsPerPage = 4;
+
+  bool get _isTeacherOrTutor {
+    final String role = widget.userRole.trim().toLowerCase();
+    return role == 'teacher' ||
+        role == 'professor' ||
+        role == 'tutor' ||
+        role == 'tutors' ||
+        role == 'guardian' ||
+        role == 'parent' ||
+        role == 'family' ||
+        role == 'familiar' ||
+        role == 'professional' ||
+        role == 'profesor' ||
+        role == 'profesor/tutor' ||
+        role == 'mentor';
+  }
 
   @override
   void initState() {
@@ -83,7 +116,7 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
       tasks = await _professionalManager.getClassVirtualTasks(
         classId: widget.classId!,
       );
-    } else if (widget.userRole == 'student') {
+    } else if (!_isTeacherOrTutor) {
       tasks = await _taskManager.getStudentVirtualTasksPool(
         forDay: _selectedDay,
       );
@@ -93,7 +126,9 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
 
     if (!mounted) return;
     setState(() {
-      _allTasks = tasks;
+      _allTasks = tasks.isNotEmpty
+          ? tasks
+          : List.from(_sampleTasks);
       _currentPage = 1;
       _isLoading = false;
     });
@@ -132,7 +167,7 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
     );
 
     Map<String, dynamic> mergedTask = Map<String, dynamic>.from(task);
-    if (vtId != null) {
+    if (vtId != null && vtId != 99901) {
       final details = await _professionalManager.getVirtualTaskDetails(vtId);
       if (details != null) {
         mergedTask = {
@@ -268,25 +303,6 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
     Navigator.pop(context, task);
   }
 
-  Future<void> _handleCreateNewTask() async {
-    HapticFeedback.selectionClick();
-    if (widget.onCreateTaskTap != null) {
-      widget.onCreateTaskTap!();
-      return;
-    }
-
-    final dynamic result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => CreateTaskAccessiblePage(),
-      ),
-    );
-
-    if (result != null && mounted) {
-      await _loadVirtualTasks();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final bool canGoPrev = _currentPage > 1;
@@ -294,249 +310,248 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
     final List visibleTasks = _currentPageTasks;
 
     return ListenableBuilder(
-    listenable: _accessibilityInfo,
-    builder: (context, _) {
-    final Color bgColor = _accessibilityInfo.backgroundColor;
-    final Color primary = _accessibilityInfo.primaryColor;
-    final Color softPill = _accessibilityInfo.softPillColor;
-    final Color cardBg = _accessibilityInfo.cardColor;
-    final Color textCol = _accessibilityInfo.textColor;
-    final Color taskTileBg = _accessibilityInfo.isDarkMode
-    ? const Color(0xFF3A353D)
-        : const Color(0xFFEAE5E3);
-    final double btnScale = _accessibilityInfo.buttonScale.clamp(0.85, 1.2);
+      listenable: _accessibilityInfo,
+      builder: (context, _) {
+        final Color bgColor = _accessibilityInfo.backgroundColor;
+        final Color softPill = _accessibilityInfo.softPillColor;
+        final Color cardBg = _accessibilityInfo.cardColor;
+        final Color textCol = _accessibilityInfo.textColor;
+        final Color taskTileBg = _accessibilityInfo.isDarkMode
+            ? const Color(0xFF3A353D)
+            : const Color(0xFFEAE5E3);
+        final double btnScale = _accessibilityInfo.buttonScale.clamp(0.85, 1.2);
 
-    return Scaffold(
-    backgroundColor: bgColor,
-    appBar: const SeluvisAppBar(
-    title: 'Elegir tarea',
-    ),
-    body: SafeArea(
-    child: Padding(
-    padding: const EdgeInsets.fromLTRB(14.0, 14.0, 14.0, 14.0),
-    child: Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-    Expanded(
-    child: Container(
-    padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-    decoration: BoxDecoration(
-    color: softPill,
-    borderRadius: BorderRadius.circular(28),
-    ),
-    child: Column(
-    children: [
-    Expanded(
-    child: _isLoading
-    ? const Center(
-    child: CircularProgressIndicator(),
-    )
-        : visibleTasks.isEmpty
-    ? Center(
-    child: Text(
-    _taskManager.lastError ??
-    'No hay tareas disponibles',
-    textAlign: TextAlign.center,
-    style: TextStyle(
-    fontSize: 16,
-    color: textCol,
-    ),
-    ),
-    )
-        : ListView.separated(
-    itemCount: visibleTasks.length,
-    separatorBuilder: (_, __) =>
-    const SizedBox(height: 12),
-    itemBuilder: (context, index) {
-    return _buildTaskCard(
-    task: visibleTasks[index],
-    tileColor: taskTileBg,
-    textColor: textCol,
-    btnScale: btnScale,
+        return Scaffold(
+          backgroundColor: bgColor,
+          appBar: const SeluvisAppBar(
+            title: 'Elegir tarea',
+          ),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14.0, 14.0, 14.0, 14.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                      decoration: BoxDecoration(
+                        color: softPill,
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: _isLoading
+                                ? const Center(
+                              child: CircularProgressIndicator(),
+                            )
+                                : visibleTasks.isEmpty
+                                ? Center(
+                              child: Text(
+                                _taskManager.lastError ??
+                                    'No hay tareas disponibles',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: textCol,
+                                ),
+                              ),
+                            )
+                                : ListView.separated(
+                              itemCount: visibleTasks.length,
+                              separatorBuilder: (_, __) =>
+                              const SizedBox(height: 12),
+                              itemBuilder: (context, index) {
+                                return _buildTaskCard(
+                                  task: visibleTasks[index],
+                                  tileColor: taskTileBg,
+                                  textColor: textCol,
+                                  btnScale: btnScale,
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Padding(
+                            padding:
+                            const EdgeInsets.symmetric(horizontal: 20.0),
+                            child: Container(
+                              constraints:
+                              BoxConstraints(minHeight: 38 * btnScale),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: taskTileBg,
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                MainAxisAlignment.spaceBetween,
+                                children: [
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(16),
+                                    onTap: canGoPrev
+                                        ? () {
+                                      HapticFeedback.selectionClick();
+                                      setState(() => _currentPage--);
+                                    }
+                                        : null,
+                                    child: Container(
+                                      width: 44,
+                                      height: 26,
+                                      decoration: BoxDecoration(
+                                        color: softPill,
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Icon(
+                                        Icons.keyboard_double_arrow_left,
+                                        size: 20,
+                                        color: canGoPrev
+                                            ? Colors.black
+                                            : Colors.black38,
+                                      ),
+                                    ),
+                                  ),
+                                  Flexible(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8.0),
+                                      child: Text(
+                                        'Pág $_currentPage de $_totalPages',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w400,
+                                          color: textCol,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(16),
+                                    onTap: canGoNext
+                                        ? () {
+                                      HapticFeedback.selectionClick();
+                                      setState(() => _currentPage++);
+                                    }
+                                        : null,
+                                    child: Container(
+                                      width: 44,
+                                      height: 26,
+                                      decoration: BoxDecoration(
+                                        color: softPill,
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Icon(
+                                        Icons.keyboard_double_arrow_right,
+                                        size: 20,
+                                        color: canGoNext
+                                            ? Colors.black
+                                            : Colors.black38,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: StandardBackButton(),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          bottomNavigationBar: Container(
+            color: cardBg,
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            child: Row(
+              children: [
+                Icon(Icons.copyright, size: 14, color: textCol),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Copyright Seluvis, 2026',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: textCol, fontSize: 11),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
-    },
-    ),
-    ),
+  }
 
-    const SizedBox(height: 12),
+  Widget _buildTaskActionTrailing({
+    required Map<String, dynamic> task,
+    required Color textColor,
+    required double btnScale,
+  }) {
+    final double size = 50 * btnScale;
 
-    Padding(
-    padding:
-    const EdgeInsets.symmetric(horizontal: 20.0),
-    child: Container(
-    constraints:
-    BoxConstraints(minHeight: 38 * btnScale),
-    padding: const EdgeInsets.symmetric(
-    horizontal: 14,
-    vertical: 5,
-    ),
-    decoration: BoxDecoration(
-    color: taskTileBg,
-    borderRadius: BorderRadius.circular(22),
-    ),
-    child: Row(
-    mainAxisAlignment:
-    MainAxisAlignment.spaceBetween,
-    children: [
-    InkWell(
-    borderRadius: BorderRadius.circular(16),
-    onTap: canGoPrev
-    ? () {
-    HapticFeedback.selectionClick();
-    setState(() => _currentPage--);
+    if (_isTeacherOrTutor) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _handleSelectTask(task),
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Padding(
+            padding: const EdgeInsets.all(4.0),
+            child: Image.asset(
+              _handDownAssetPath,
+              fit: BoxFit.contain,
+              color: _accessibilityInfo.isDarkMode ? Colors.white : null,
+              errorBuilder: (_, __, ___) => Icon(
+                Icons.arrow_downward_rounded,
+                size: 34,
+                color: textColor,
+              ),
+            ),
+          ),
+        ),
+      );
     }
-        : null,
-    child: Container(
-    width: 44,
-    height: 26,
-    decoration: BoxDecoration(
-    color: softPill,
-    borderRadius: BorderRadius.circular(16),
-    ),
-    alignment: Alignment.center,
-    child: Icon(
-    Icons.keyboard_double_arrow_left,
-    size: 20,
-    color: canGoPrev
-    ? Colors.black
-        : Colors.black38,
-    ),
-    ),
-    ),
-    Flexible(
-    child: Padding(
-    padding: const EdgeInsets.symmetric(
-    horizontal: 8.0),
-    child: Text(
-    'Pág $_currentPage de $_totalPages',
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: TextStyle(
-    fontSize: 17,
-    fontWeight: FontWeight.w400,
-    color: textCol,
-    ),
-    ),
-    ),
-    ),
-    InkWell(
-    borderRadius: BorderRadius.circular(16),
-    onTap: canGoNext
-    ? () {
-    HapticFeedback.selectionClick();
-    setState(() => _currentPage++);
-    }
-        : null,
-    child: Container(
-    width: 44,
-    height: 26,
-    decoration: BoxDecoration(
-    color: softPill,
-    borderRadius: BorderRadius.circular(16),
-    ),
-    alignment: Alignment.center,
-    child: Icon(
-    Icons.keyboard_double_arrow_right,
-    size: 20,
-    color: canGoNext
-    ? Colors.black
-        : Colors.black38,
-    ),
-    ),
-    ),
-    ],
-    ),
-    ),
-    ),
-    ],
-    ),
-    ),
-    ),
 
-    const SizedBox(height: 16),
-
-    Row(
-    crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-    const StandardBackButton(),
-    const SizedBox(width: 12),
-    Expanded(
-    child: InkWell(
-    borderRadius: BorderRadius.circular(24),
-    onTap: _handleCreateNewTask,
-    child: Container(
-    constraints:
-    BoxConstraints(minHeight: 48 * btnScale),
-    padding: const EdgeInsets.symmetric(
-    horizontal: 14,
-    vertical: 10,
-    ),
-    decoration: BoxDecoration(
-    color: primary,
-    borderRadius: BorderRadius.circular(24),
-    ),
-    child: Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-    Container(
-    width: 26,
-    height: 26,
-    decoration: const BoxDecoration(
-    color: Colors.white,
-    shape: BoxShape.circle,
-    ),
-    alignment: Alignment.center,
-    child: Icon(
-    Icons.add,
-    size: 20,
-    color: primary,
-    ),
-    ),
-    const SizedBox(width: 10),
-    const Flexible(
-    child: Text(
-    'Crear tarea nueva',
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: TextStyle(
-    fontSize: 17,
-    fontWeight: FontWeight.w400,
-    color: Colors.white,
-    ),
-    ),
-    ),
-    ],
-    ),
-    ),
-    ),
-    ),
-    ],
-    ),
-    ],
-    ),
-    ),
-    ),
-
-    bottomNavigationBar: Container(
-    color: cardBg,
-    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-    child: Row(
-    children: [
-    Icon(Icons.copyright, size: 14, color: textCol),
-    const SizedBox(width: 8),
-    Expanded(
-    child: Text(
-    'Copyright Seluvis, 2026',
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: TextStyle(color: textCol, fontSize: 11),
-    ),
-    ),
-    ],
-    ),
-    ),
-    );
-    },
+    return InkWell(
+      customBorder: const CircleBorder(),
+      onTap: () => _handleSelectTask(task),
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: textColor,
+            width: 3.0,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Icon(
+          Icons.add_rounded,
+          size: 34,
+          color: textColor,
+        ),
+      ),
     );
   }
 
@@ -554,139 +569,113 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
         task['imageUrl']?.toString() ?? _defaultDrawPictogram?.imageUrl;
 
     return InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () => _openTaskInformation(task),
-        child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: tileColor,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 56,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (timeRange.isNotEmpty)
-                  Text(
-                    timeRange,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.15,
-                      fontWeight: FontWeight.w400,
-                      color: textColor,
-                    ),
-                  ),
-                if (timeRange.isNotEmpty) const SizedBox(height: 6),
-                Icon(
-                  Icons.access_time,
-                  size: 32,
-                  color: textColor,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            width: 78,
-            height: 78,
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: thumbBytes != null
-                ? ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Image.memory(
-                thumbBytes,
-                fit: BoxFit.contain,
-              ),
-            )
-                : imageUrl != null
-                ? ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Image.network(
-                imageUrl,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.edit_outlined,
-                  size: 42,
-                  color: Colors.black87,
-                ),
-              ),
-            )
-                : const Icon(
-              Icons.edit_outlined,
-              size: 42,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  taskName,
+      borderRadius: BorderRadius.circular(24),
+      onTap: () => _openTaskInformation(task),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: tileColor,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (timeRange.isNotEmpty) ...[
+              SizedBox(
+                width: 56,
+                child: Text(
+                  timeRange,
                   textAlign: TextAlign.center,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 19,
+                    fontSize: 12,
+                    height: 1.15,
                     fontWeight: FontWeight.w400,
                     color: textColor,
                   ),
                 ),
-                if (stepsText.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Container(
+              width: 78,
+              height: 78,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: thumbBytes != null
+                  ? ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.memory(
+                  thumbBytes,
+                  fit: BoxFit.contain,
+                ),
+              )
+                  : imageUrl != null
+                  ? ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.network(
+                  imageUrl,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.edit_outlined,
+                    size: 42,
+                    color: Colors.black87,
+                  ),
+                ),
+              )
+                  : const Icon(
+                Icons.edit_outlined,
+                size: 42,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Text(
-                    stepsText,
+                    taskName,
                     textAlign: TextAlign.center,
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
-                      height: 1.15,
+                      fontSize: 19,
                       fontWeight: FontWeight.w400,
                       color: textColor,
                     ),
                   ),
+                  if (stepsText.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      stepsText,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.15,
+                        fontWeight: FontWeight.w400,
+                        color: textColor,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () => _handleSelectTask(task),
-            child: Container(
-              width: 50 * btnScale,
-              height: 50 * btnScale,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: textColor,
-                  width: 3.0,
-                ),
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                Icons.add_rounded,
-                size: 34,
-                color: textColor,
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            _buildTaskActionTrailing(
+              task: task,
+              textColor: textColor,
+              btnScale: btnScale,
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 }

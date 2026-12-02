@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../components/custom_app_bar.dart';
-import '../components/back_buttons.dart';
 import '../components/user_accesibility_info.dart';
 import '../users/profile.dart';
 import '../api/professional_manager.dart';
@@ -25,7 +24,7 @@ class _ViewTutoredPageState extends State<ViewTutoredPage> {
   final TextEditingController _searchController = TextEditingController();
   final ProfessionalManager _professionalManager = ProfessionalManager();
 
-  late List _tutoredStudents =[];
+  late List _tutoredStudents = [];
   String _searchQuery = '';
   int _currentPage = 0;
   bool _isLoading = false;
@@ -162,67 +161,58 @@ class _ViewTutoredPageState extends State<ViewTutoredPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. FILA SUPERIOR: Botón volver + Buscador en píldora malva suave
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const StandardBackButton(),
-                      const SizedBox(width: 22),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 28.0),
-                          child: Container(
-                            height: 40 * btnScale.clamp(0.9, 1.15),
-                            decoration: BoxDecoration(
-                              color: softPill,
-                              borderRadius: BorderRadius.circular(25),
+                  // 1. FILA SUPERIOR: Buscador en píldora malva suave
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14.0),
+                    child: Container(
+                      height: 40 * btnScale.clamp(0.9, 1.15),
+                      decoration: BoxDecoration(
+                        color: softPill,
+                        borderRadius: BorderRadius.circular(25),
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (value) {
+                          setState(() {
+                            _searchQuery = value;
+                            _currentPage = 0;
+                          });
+                        },
+                        style: const TextStyle(
+                          color: Colors.black87,
+                          fontSize: 15,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: '',
+                          prefixIcon: const Icon(
+                            Icons.search,
+                            color: Colors.black87,
+                            size: 20,
+                          ),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                            icon: const Icon(
+                              Icons.close,
+                              color: Colors.black87,
+                              size: 18,
                             ),
-                            child: TextField(
-                              controller: _searchController,
-                              onChanged: (value) {
-                                setState(() {
-                                  _searchQuery = value;
-                                  _currentPage = 0;
-                                });
-                              },
-                              style: const TextStyle(
-                                color: Colors.black87,
-                                fontSize: 15,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: '',
-                                prefixIcon: const Icon(
-                                  Icons.search,
-                                  color: Colors.black87,
-                                  size: 20,
-                                ),
-                                suffixIcon: _searchQuery.isNotEmpty
-                                    ? IconButton(
-                                  icon: const Icon(
-                                    Icons.close,
-                                    color: Colors.black87,
-                                    size: 18,
-                                  ),
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    setState(() {
-                                      _searchQuery = '';
-                                      _currentPage = 0;
-                                    });
-                                  },
-                                )
-                                    : null,
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 9,
-                                ),
-                              ),
-                            ),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {
+                                _searchQuery = '';
+                                _currentPage = 0;
+                              });
+                            },
+                          )
+                              : null,
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
                           ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
 
                   const SizedBox(height: 14),
