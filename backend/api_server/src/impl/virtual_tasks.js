@@ -219,7 +219,7 @@ export async function canUserSeeVirtualTask(userId, virtualTaskId) {
         if(assignedStudentId === null) {
             if(assignedClassId === null) return false;
             const assignedClassMembers = await getClassMemberList(assignedClassId);
-            return (assignedClassMembers.find(userId) !== undefined);
+            return (assignedClassMembers.indexOf(userId) !== -1);
         } else {
             return (assignedStudentId === userId);
         }
