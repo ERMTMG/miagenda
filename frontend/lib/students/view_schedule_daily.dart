@@ -10,6 +10,7 @@ import '../components/back_buttons.dart';
 import '../components/pill_pagination.dart';
 import '../components/arasaac_pictogram_box.dart';
 import 'view_schedule_weekly.dart'; // Ajusta a 'schedule_view_weekly.dart' si lo guardaste con ese nombre
+import '../api/professional_manager.dart';
 
 class DailyReadOnlyTaskItem {
   final int? id;
@@ -67,6 +68,7 @@ class ScheduleViewDailyPage extends StatefulWidget {
   final List? initialTasks;
   final VoidCallback? onViewWeekTap;
 
+
   const ScheduleViewDailyPage({
     super.key,
     this.studentId,
@@ -83,6 +85,7 @@ class ScheduleViewDailyPage extends StatefulWidget {
 class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
   final ArasaacService _arasaacService = ArasaacService();
   final StudentTaskManager _taskManager = StudentTaskManager();
+  final ProfessionalManager _professionalManager = ProfessionalManager();
 
   ArasaacPictogram? _pictoHoja;
   ArasaacPictogram? _pictoCalendario;
@@ -149,39 +152,49 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
         print('[DAILY READ-ONLY] Error en pictogramas fijos: $e');
       }
 
-      // 2. Obtener tareas (pasadas por parámetro o desde la API filtrando por alumno)
-      final List rawList = widget.initialTasks != null
-          ? List.from(widget.initialTasks!)
-          : await _taskManager.getTodayTasks();
+      final DateTime now = DateTime.now();
+      final DateTime endOfToday = DateTime(
+        now.year,
+        now.month,
+        now.day,
+        23,
+        59,
+        59,
+        999,
+      );
 
-      final now = DateTime.now();
+// 2. Obtener tareas (pasadas por parámetro o desde la API filtrando por alumno)
+      final List rawList;
+      if (widget.initialTasks != null) {
+        rawList = List.from(widget.initialTasks!);
+      } else if (widget.studentId != null) {
+        rawList = await _professionalManager.getManagedStudentTasks(
+          studentId: widget.studentId!,
+          until: endOfToday,
+        );
+      } else {
+        rawList = await _taskManager.getTodayTasks();
+      }
+
       final List todayMaps = [];
 
       for (final raw in rawList) {
         if (raw is! Map) continue;
         final map = Map<String, dynamic>.from(raw);
 
-        // Si tenemos studentId y la tarea trae forStudent/studentId, filtramos por ese alumno
-        if (widget.studentId != null) {
-          final dynamic targetStudent =
-              map['forStudent'] ?? map['studentId'] ?? map['student_id'];
-          if (targetStudent != null &&
-              targetStudent.toString() != widget.studentId.toString()) {
-            continue;
-          }
+        final dynamic rawBegin = map['beginDateTime'];
+        if (rawBegin == null) continue;
+
+        final DateTime? beginDt =
+        DateTime.tryParse(rawBegin.toString())?.toLocal();
+        if (beginDt == null) continue;
+
+        if (beginDt.year != now.year ||
+            beginDt.month != now.month ||
+            beginDt.day != now.day) {
+          continue;
         }
 
-        final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
-        if (rawBegin != null) {
-          final DateTime? beginDt =
-          DateTime.tryParse(rawBegin.toString())?.toLocal();
-          if (beginDt != null &&
-              (beginDt.year != now.year ||
-                  beginDt.month != now.month ||
-                  beginDt.day != now.day)) {
-            continue;
-          }
-        }
         todayMaps.add(map);
       }
 
@@ -233,33 +246,36 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
     final String title =
     (map['title'] ?? map['name'] ?? 'Sin título').toString();
 
-    final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
-    final DateTime? beginDateTime = rawBegin != null
-        ? DateTime.tryParse(rawBegin.toString())?.toLocal()
+    final DateTime? beginDateTime = map['beginDateTime'] != null
+        ? DateTime.tryParse(map['beginDateTime'].toString())?.toLocal()
         : null;
 
-    final String? timeRange = _buildTimeRange(rawBegin, map['duration']);
-    final String? durationLabel = _formatDuration(map);
+    final Duration? parsedDuration = _parseDuration(map['duration']);
+    final DateTime? endDateTime = (beginDateTime != null && parsedDuration != null)
+        ? beginDateTime.add(parsedDuration)
+        : null;
+
+    String? timeRange;
+    if (beginDateTime != null) {
+      final String startStr =
+          '${beginDateTime.hour.toString().padLeft(2, '0')}:${beginDateTime.minute.toString().padLeft(2, '0')}';
+      if (endDateTime != null) {
+        final String endStr =
+            '${endDateTime.hour.toString().padLeft(2, '0')}:${endDateTime.minute.toString().padLeft(2, '0')}';
+        timeRange = '$startStr-\n$endStr';
+      } else {
+        timeRange = startStr;
+      }
+    }
+
+    final String? durationLabel = _formatDurationFromDuration(parsedDuration);
+    final bool isCompletedApi = map['completed'] == true;
 
     final List rawSteps = (map['steps'] is List) ? map['steps'] : [];
     final List parsedSteps = rawSteps.isNotEmpty
         ? _parseStepsFromResult(rawSteps, title.toLowerCase())
         : [];
 
-    DateTime? endDateTime;
-    if (beginDateTime != null && map['duration'] != null) {
-      final parts = map['duration'].toString().split(':');
-      if (parts.length >= 2) {
-        final int h = int.tryParse(parts[0]) ?? 0;
-        final int m = int.tryParse(parts[1]) ?? 0;
-        final int s = parts.length >= 3 ? (int.tryParse(parts[2]) ?? 0) : 0;
-        endDateTime =
-            beginDateTime.add(Duration(hours: h, minutes: m, seconds: s));
-      }
-    }
-
-    final bool isCompletedApi =
-        map['completed'] == true || map['completed'] == 1;
     if (isCompletedApi) {
       for (final step in parsedSteps) {
         (step as TaskStepViewItem).isCompleted = true;
@@ -320,30 +336,23 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
     return startStr;
   }
 
-  String? _formatDuration(Map<String, dynamic> taskMap) {
-    if (taskMap['duration'] != null) {
-      final String raw = taskMap['duration'].toString();
-      final parts = raw.split(':');
-      if (parts.length >= 2) {
-        final int hours = int.tryParse(parts[0]) ?? 0;
-        final int mins = int.tryParse(parts[1]) ?? 0;
-        if (hours > 0 && mins > 0) return '${hours}h ${mins}m';
-        if (hours > 0) return '${hours}h';
-        if (mins > 0) return '${mins} min';
-      }
-      return raw;
-    }
+  Duration? _parseDuration(dynamic rawDuration) {
+    if (rawDuration == null) return null;
+    final parts = rawDuration.toString().split(':');
+    if (parts.length < 2) return null;
+    final int h = int.tryParse(parts[0]) ?? 0;
+    final int m = int.tryParse(parts[1]) ?? 0;
+    final int s = parts.length >= 3 ? (int.tryParse(parts[2]) ?? 0) : 0;
+    return Duration(hours: h, minutes: m, seconds: s);
+  }
 
-    if (taskMap['durationMinutes'] != null) {
-      final int? mins = int.tryParse(taskMap['durationMinutes'].toString());
-      if (mins != null && mins > 0) {
-        final int h = mins ~/ 60;
-        final int m = mins % 60;
-        if (h > 0 && m > 0) return '${h}h ${m}m';
-        if (h > 0) return '${h}h';
-        return '$m min';
-      }
-    }
+  String? _formatDurationFromDuration(Duration? d) {
+    if (d == null) return null;
+    final int hours = d.inHours;
+    final int mins = d.inMinutes.remainder(60);
+    if (hours > 0 && mins > 0) return '${hours}h ${mins}m';
+    if (hours > 0) return '${hours}h';
+    if (mins > 0) return '$mins min';
     return null;
   }
 

@@ -10,6 +10,7 @@ import '../components/back_buttons.dart';
 import '../components/pill_pagination.dart';
 import '../components/arasaac_pictogram_box.dart';
 import '../components/schedule_switch_pill.dart';
+import '../api/professional_manager.dart';
 
 class WeeklyReadOnlyTaskItem {
   final int? id;
@@ -80,6 +81,7 @@ class ScheduleViewWeeklyPage extends StatefulWidget {
 class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
   final ArasaacService _arasaacService = ArasaacService();
   final StudentTaskManager _taskManager = StudentTaskManager();
+  final ProfessionalManager _professionalManager = ProfessionalManager();
 
   ArasaacPictogram? _pictoCalendario;
   bool _isLoading = true;
@@ -148,13 +150,21 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
     setState(() => _isLoading = true);
 
     try {
-      // 1. Pedimos todas las tareas hasta el domingo a las 23:59:59 (o usamos las recibidas)
       final DateTime sunday = _weekDays.last as DateTime;
       final DateTime endOfWeek =
-      DateTime(sunday.year, sunday.month, sunday.day, 23, 59, 59);
-      final List apiTasks = widget.initialTasks != null
-          ? List.from(widget.initialTasks!)
-          : await _taskManager.getTasks(until: endOfWeek);
+      DateTime(sunday.year, sunday.month, sunday.day, 23, 59, 59, 999);
+
+      final List apiTasks;
+      if (widget.initialTasks != null) {
+        apiTasks = List.from(widget.initialTasks!);
+      } else if (widget.studentId != null) {
+        apiTasks = await _professionalManager.getManagedStudentTasks(
+          studentId: widget.studentId!,
+          until: endOfWeek,
+        );
+      } else {
+        apiTasks = await _taskManager.getTasks(until: endOfWeek);
+      }
 
       // 2. Pictograma de calendario aislado
       try {
@@ -182,7 +192,7 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
           }
         }
 
-        final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
+        final dynamic rawBegin = map['beginDateTime'];
         if (rawBegin == null) continue;
 
         final DateTime? beginDt =
@@ -286,7 +296,7 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
     final String title =
     (map['title'] ?? map['name'] ?? 'Sin título').toString();
 
-    final dynamic rawBegin = map['beginTime'] ?? map['begin_time'];
+    final dynamic rawBegin = map['beginDateTime'];
     final DateTime? beginDateTime = rawBegin != null
         ? DateTime.tryParse(rawBegin.toString())?.toLocal()
         : null;

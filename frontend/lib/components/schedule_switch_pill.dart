@@ -20,7 +20,7 @@ class ScheduleSwitchPill extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: AppColors.softLilacPill,
           borderRadius: BorderRadius.circular(28),
@@ -31,34 +31,39 @@ class ScheduleSwitchPill extends StatelessWidget {
             if (pictogramUrl != null)
               Image.network(
                 pictogramUrl!,
-                width: 36,
-                height: 36,
+                width: 32,
+                height: 32,
                 fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => const Icon(
                   Icons.calendar_month,
-                  size: 32,
+                  size: 28,
                   color: Colors.black87,
                 ),
               )
             else
               const Icon(
                 Icons.calendar_month,
-                size: 32,
+                size: 28,
                 color: Colors.black87,
               ),
-            const SizedBox(width: 14),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w400,
-                color: Colors.black,
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.black,
+                ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 8),
             const Icon(
               Icons.keyboard_double_arrow_right_rounded,
-              size: 34,
+              size: 30,
               color: Colors.black,
             ),
           ],

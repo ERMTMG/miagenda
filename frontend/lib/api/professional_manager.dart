@@ -295,5 +295,70 @@ class ProfessionalManager {
     }
   }
 
+  /// Obtiene las tareas de un alumno gestionado por el tutor/profesional
+  /// mediante GET /api/tutor/managedStudents/:studentId/tasks.
+  Future<List> getManagedStudentTasks({
+    required int studentId,
+    DateTime? until,
+  }) async {
+    final String? cookie = _auth.cookie;
+    lastError = null;
+
+    if (cookie == null) {
+      lastError = 'No hay sesión activa.';
+      return [];
+    }
+
+    try {
+      final Uri baseUri = Uri.parse(
+        '$baseUrl/api/tutor/managedStudents/$studentId/tasks',
+      );
+      final Uri uri = until != null
+          ? baseUri.replace(queryParameters: {
+        'until': until.toUtc().toIso8601String(),
+      })
+          : baseUri;
+
+      final response = await http.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map && decoded['tasks'] is List) {
+          return (decoded['tasks'] as List)
+              .whereType()
+              .map((t) => Map<String, dynamic>.from(t))
+              .toList();
+        }
+        if (decoded is List) {
+          return decoded
+              .whereType()
+              .map((t) => Map<String, dynamic>.from(t))
+              .toList();
+        }
+        return [];
+      } else {
+        try {
+          final errData = jsonDecode(response.body);
+          lastError = (errData['error'] ??
+              errData['message'] ??
+              'Error al obtener tareas del alumno (${response.statusCode})')
+              .toString();
+        } catch (_) {
+          lastError =
+          'Error al obtener tareas del alumno (${response.statusCode})';
+        }
+        return [];
+      }
+    } catch (e) {
+      lastError = 'No se pudo conectar con el servidor.';
+      return [];
+    }
+  }
 
 }
