@@ -4,6 +4,7 @@ import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
 import '../components/user_accesibility_info.dart';
 import '../users/profile.dart';
+import '../api/professional_manager.dart';
 
 class ViewTutoredPage extends StatefulWidget {
   final List? tutoredList;
@@ -22,28 +23,19 @@ class ViewTutoredPage extends StatefulWidget {
 class _ViewTutoredPageState extends State<ViewTutoredPage> {
   final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
   final TextEditingController _searchController = TextEditingController();
+  final ProfessionalManager _professionalManager = ProfessionalManager();
 
-  late List _tutoredStudents;
+  late List _tutoredStudents =[];
   String _searchQuery = '';
   int _currentPage = 0;
-  static const int _itemsPerPage = 9; // Cuadrícula 3x3 como en la captura
+  bool _isLoading = false;
 
-  static const List _defaultTutored = [
-    {'id': 1, 'name': 'Guille', 'role': 'student', 'avatarColor': 0xFF8D5524},
-    {'id': 2, 'name': 'Alicia', 'role': 'student', 'avatarColor': 0xFFFF69B4},
-    {'id': 3, 'name': 'Daniel', 'role': 'student', 'avatarColor': 0xFF2C223E},
-  ];
+  static const int _itemsPerPage = 9; // Cuadrícula 3x3 como en la captura
 
   @override
   void initState() {
     super.initState();
-    if (widget.tutoredList != null) {
-      _tutoredStudents = widget.tutoredList!
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
-    } else {
-      _tutoredStudents = List.from(_defaultTutored);
-    }
+    _loadTutoredStudents();
   }
 
   @override
@@ -59,6 +51,62 @@ class _ViewTutoredPageState extends State<ViewTutoredPage> {
       final name = (student['name'] ?? '').toString().toLowerCase();
       return name.contains(query);
     }).toList();
+  }
+
+  Future<void> _loadTutoredStudents() async {
+    if (widget.tutoredList != null) {
+      setState(() {
+        _tutoredStudents = widget.tutoredList!
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        _isLoading = false;
+      });
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final profile = await _professionalManager.getProfile();
+      final rawMonitored = profile['monitoredStudents'] ??
+          profile['monitoredStudentIds'] ??
+          [];
+
+      final Set<int> monitoredIds = (rawMonitored is List)
+          ? rawMonitored
+          .map((id) => int.tryParse(id.toString()))
+          .whereType<int>()
+          .toSet()
+          : <int>{};
+
+      if (monitoredIds.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _tutoredStudents = [];
+          _isLoading = false;
+        });
+        return;
+      }
+
+      final students = await _professionalManager.getStudentsFromUsersEndpoint(
+        allowedIds: monitoredIds,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _tutoredStudents = students
+            .whereType()
+            .map((s) => Map<String, dynamic>.from(s))
+            .toList();
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _tutoredStudents = [];
+        _isLoading = false;
+      });
+    }
   }
 
   void _openStudentProfile(Map<String, dynamic> studentData) {
@@ -190,7 +238,14 @@ class _ViewTutoredPageState extends State<ViewTutoredPage> {
                       ),
                       child: Column(
                         children: [
-                          if (filtered.isEmpty)
+                          if (_isLoading)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 36.0),
+                              child: Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                            )
+                          else if (filtered.isEmpty)
                             Padding(
                               padding:
                               const EdgeInsets.symmetric(vertical: 36.0),
