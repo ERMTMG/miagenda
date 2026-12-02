@@ -246,11 +246,16 @@ class ProfessionalManager {
         '$baseUrl/api/tutor/managedStudents/$studentId/virtualTasks',
       );
 
+      final DateTime localBegin = beginTime.toLocal();
+      final String hh = localBegin.hour.toString().padLeft(2, '0');
+      final String mm = localBegin.minute.toString().padLeft(2, '0');
+      final String ss = localBegin.second.toString().padLeft(2, '0');
+      final String beginTimeSql = '$hh:$mm:$ss';
+
       final Map<String, dynamic> body = {
         'title': title.trim(),
         'thumbnail': thumbnailBase64,
-        'beginTime': beginTime.toUtc().toIso8601String(),
-        'beginDateTime': beginTime.toUtc().toIso8601String(),
+        'beginTime': beginTimeSql,
         'duration': durationSql,
         'weekdays': resolvedWeekdays,
       };
@@ -297,10 +302,7 @@ class ProfessionalManager {
 
   /// Obtiene las tareas de un alumno gestionado por el tutor/profesional
   /// mediante GET /api/tutor/managedStudents/:studentId/tasks.
-  Future<List> getManagedStudentTasks({
-    required int studentId,
-    DateTime? until,
-  }) async {
+  Future<List> getManagedStudentTasks({ required int studentId,  DateTime? until,}) async {
     final String? cookie = _auth.cookie;
     lastError = null;
 
@@ -352,6 +354,118 @@ class ProfessionalManager {
         } catch (_) {
           lastError =
           'Error al obtener tareas del alumno (${response.statusCode})';
+        }
+        return [];
+      }
+    } catch (e) {
+      lastError = 'No se pudo conectar con el servidor.';
+      return [];
+    }
+  }
+
+  Future<bool> addVirtualTaskStep({
+    required int virtualTaskId,
+    required String stepName,
+    required String pictogramId,
+    String? beginTime,
+    String? endTime,
+  }) async {
+    final String? cookie = _auth.cookie;
+    lastError = null;
+
+    if (cookie == null) {
+      lastError = 'No hay sesión activa.';
+      return false;
+    }
+
+    try {
+      final uri = Uri.parse('$baseUrl/api/tutor/virtualTasks/$virtualTaskId/steps');
+      final Map<String, dynamic> body = {
+        'stepName': stepName.trim(),
+        'pictogramId': pictogramId.trim(),
+      };
+      if (beginTime != null && endTime != null) {
+        body['beginTime'] = beginTime;
+        body['endTime'] = endTime;
+      }
+
+      final response = await http.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+        body: jsonEncode(body),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return true;
+      }
+
+      try {
+        final errData = jsonDecode(response.body);
+        lastError = (errData['error'] ??
+            errData['message'] ??
+            'Error al añadir el paso (${response.statusCode})')
+            .toString();
+      } catch (_) {
+        lastError = 'Error al añadir el paso (${response.statusCode})';
+      }
+      return false;
+    } catch (e) {
+      lastError = 'No se pudo conectar con el servidor.';
+      return false;
+    }
+  }
+
+  Future<List> getStudentVirtualTasks({
+    required int studentId,
+  }) async {
+    final String? cookie = _auth.cookie;
+    lastError = null;
+
+    if (cookie == null) {
+      lastError = 'No hay sesión activa.';
+      return [];
+    }
+
+    try {
+      final uri = Uri.parse(
+        '$baseUrl/api/tutor/managedStudents/$studentId/virtualTasks',
+      );
+      final response = await http.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map && decoded['tasks'] is List) {
+          return (decoded['tasks'] as List)
+              .whereType()
+              .map((t) => Map<String, dynamic>.from(t))
+              .toList();
+        }
+        if (decoded is List) {
+          return decoded
+              .whereType()
+              .map((t) => Map<String, dynamic>.from(t))
+              .toList();
+        }
+        return [];
+      } else {
+        try {
+          final errData = jsonDecode(response.body);
+          lastError = (errData['error'] ??
+              errData['message'] ??
+              'Error al obtener tareas virtuales (${response.statusCode})')
+              .toString();
+        } catch (_) {
+          lastError =
+          'Error al obtener tareas virtuales (${response.statusCode})';
         }
         return [];
       }

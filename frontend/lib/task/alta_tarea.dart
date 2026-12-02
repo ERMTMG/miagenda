@@ -209,6 +209,50 @@ class _AddTaskPageState extends State<AddTaskPage> {
       return;
     }
 
+    final List<TaskStepItem> nonEmptyStepItems = _steps
+        .map((s) => s as TaskStepItem)
+        .where((item) => item.textController.text.trim().isNotEmpty)
+        .toList();
+
+    final List<String> validSteps =
+    nonEmptyStepItems.map((item) => item.textController.text.trim()).toList();
+
+    for (final text in validSteps) {
+      if (text.length < 4 || text.length > 64) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('El paso "$text" debe tener entre 4 y 64 caracteres'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+    }
+
+    final Set<String> uniqueSteps =
+    validSteps.map((s) => s.toLowerCase()).toSet();
+    if (uniqueSteps.length != validSteps.length) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('No puede haber dos pasos con el mismo nombre'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (validSteps.isNotEmpty && totalMinutes < validSteps.length) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'La duración debe ser de al menos ${validSteps.length} minutos para ${validSteps.length} pasos',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isSaving = true);
 
     try {
@@ -223,6 +267,38 @@ class _AddTaskPageState extends State<AddTaskPage> {
         beginTime: _startDateTime!,
         durationSql: _formatDurationSql(_durationTime!),
       );
+
+      if (createdId == null) {
+        setState(() => _isSaving = false);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(manager.lastError ?? 'Error al crear la tarea virtual'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      int failedSteps = 0;
+      for (int i = 0; i < validSteps.length; i++) {
+        final TaskStepItem stepItem = nonEmptyStepItems[i];
+        final String picId = (stepItem.pictogram?.id.toString() ??
+            _mainPictogram?.id.toString() ??
+            '1')
+            .trim();
+        final int startMin = (totalMinutes * i) ~/ validSteps.length;
+        final int endMin = (totalMinutes * (i + 1)) ~/ validSteps.length;
+
+        final bool ok = await manager.addVirtualTaskStep(
+          virtualTaskId: createdId, // Aquí Dart ya sabe que createdId es int (no nulo)
+          stepName: validSteps[i],
+          pictogramId: picId.isEmpty ? '1' : picId,
+          beginTime: _minutesToSqlTime(startMin),
+          endTime: _minutesToSqlTime(endMin),
+        );
+
+        if (!ok) failedSteps++;
+      }
 
       if (!mounted) return;
       setState(() => _isSaving = false);

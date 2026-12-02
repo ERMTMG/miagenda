@@ -8,6 +8,7 @@ import '../components/user_accesibility_info.dart';
 import '../task/alta_tarea.dart';
 import './accesibilty_menu.dart';
 import '../students/view_schedule_daily.dart';
+import '../task/task_pool.dart';
 
 class ProfilePage extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -303,7 +304,10 @@ class _ProfilePageState extends State<ProfilePage> {
                               context,
                               MaterialPageRoute(
                                 builder: (context) => AddTaskPage(
-                                  userRole: roleKey,
+                                  userRole: "professional",
+                                  targetStudentId: targetUserId,
+                                  targetStudentName: fullName,
+                                  isVirtualTask: targetUserId != null,
                                 ),
                               ),
                             );
@@ -364,7 +368,43 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                     const SizedBox(height: 20),
+                    const SizedBox(height: 16),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(28),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => TaskPoolPage(
+                              userRole: roleKey,
+                              studentId: targetUserId,
+                              studentName: fullName,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        height: 56 * btnScale,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        decoration: BoxDecoration(
+                          color: pillBg,
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Tareas creadas',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18 * fScale,
+                            fontWeight: FontWeight.w400,
+                            color: textCol,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
+
+
 
                   // 7. BOTÓN INFERIOR "Cerrar Sesión" (en perfil propio)
                   if (_isOwnProfile) ...[

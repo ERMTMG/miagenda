@@ -111,9 +111,9 @@ export default async function tutorVirtualTaskRoutes(fastify) {
                         nullable: true,
                         contentEncoding: 'base64',
                     },
-                    beginDateTime: {
+                    beginTime: {
                         type: 'string',
-                        format: 'date-time',
+                        pattern: "^([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$"
                     },
                     duration: {
                         type: 'string',
@@ -171,9 +171,9 @@ export default async function tutorVirtualTaskRoutes(fastify) {
                         nullable: true,
                         contentEncoding: 'base64',
                     },
-                    beginDateTime: {
+                    beginTime: {
                         type: 'string',
-                        format: 'date-time',
+                        pattern: "^([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$"
                     },
                     duration: {
                         type: 'string',

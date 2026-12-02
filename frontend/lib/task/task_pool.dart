@@ -8,10 +8,13 @@ import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
 import '../components/user_accesibility_info.dart';
 import 'create_task_accesible.dart';
+import '../api/professional_manager.dart';
 
 class TaskPoolPage extends StatefulWidget {
   final List? tasks;
   final String userRole;
+  final int? studentId;
+  final String? studentName;
   final DateTime? forDay;
   final ValueChanged? onSelectTask;
   final VoidCallback? onCreateTaskTap;
@@ -20,6 +23,8 @@ class TaskPoolPage extends StatefulWidget {
     super.key,
     this.tasks,
     this.userRole = 'student',
+    this.studentId,
+    this.studentName,
     this.forDay,
     this.onSelectTask,
     this.onCreateTaskTap,
@@ -33,6 +38,7 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
   final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
   final ArasaacService _arasaacService = ArasaacService();
   final StudentTaskManager _taskManager = StudentTaskManager();
+  final ProfessionalManager _professionalManager = ProfessionalManager();
 
   ArasaacPictogram? _defaultDrawPictogram;
   List _allTasks = [];
@@ -63,9 +69,16 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
 
     setState(() => _isLoading = true);
 
-    final tasks = await _taskManager.getStudentVirtualTasksPool(
-      forDay: _selectedDay,
-    );
+    final List tasks;
+    if (widget.studentId != null) {
+      tasks = await _professionalManager.getStudentVirtualTasks(
+        studentId: widget.studentId!,
+      );
+    } else {
+      tasks = await _taskManager.getStudentVirtualTasksPool(
+        forDay: _selectedDay,
+      );
+    }
 
     if (!mounted) return;
     setState(() {
