@@ -394,4 +394,108 @@ class StudentTaskManager {
       return [];
     }
   }
+
+  Future? getStudentVirtualTaskPoolDetails(int taskId) async {
+    final String? cookie = _auth.cookie;
+    lastError = null;
+
+    if (cookie == null) {
+      lastError = 'No hay sesión activa.';
+      return null;
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/student/virtualTasksPool/$taskId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map) {
+          return Map<String, dynamic>.from(decoded);
+        }
+        return null;
+      } else {
+        try {
+          final errData = jsonDecode(response.body);
+          lastError = (errData['error'] ??
+              errData['message'] ??
+              'Error al obtener detalles de la tarea (${response.statusCode})')
+              .toString();
+        } catch (_) {
+          lastError =
+          'Error al obtener detalles de la tarea (${response.statusCode})';
+        }
+        return null;
+      }
+    } catch (e) {
+      lastError = 'No se pudo conectar con el servidor.';
+      return null;
+    }
+  }
+
+  /// Añade una tarea virtual del pool al horario del alumno para [forDay]
+  /// (`POST /api/student/virtualTasksPool/{taskId}/realize`).
+  Future<int?> realizeVirtualTask(
+      int taskId, {
+        required DateTime forDay,
+      }) async {
+    final String? cookie = _auth.cookie;
+    lastError = null;
+
+    if (cookie == null) {
+      lastError = 'No hay sesión activa.';
+      return null;
+    }
+
+    final String formattedDay =
+        '${forDay.year.toString().padLeft(4, '0')}-'
+        '${forDay.month.toString().padLeft(2, '0')}-'
+        '${forDay.day.toString().padLeft(2, '0')}';
+
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/student/virtualTasksPool/$taskId/realize'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': cookie,
+        },
+        body: jsonEncode({'forDay': formattedDay}),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map && decoded['taskId'] != null) {
+          return int.tryParse(decoded['taskId'].toString());
+        }
+        return null;
+      } else {
+        try {
+          final errData = jsonDecode(response.body);
+          final String rawErr =
+          (errData['error'] ?? errData['message'] ?? '').toString();
+          if (rawErr == 'Task intersects existing tasks') {
+            lastError = 'Ya tienes otra tarea programada en ese horario.';
+          } else if (rawErr == 'Invalid date for task') {
+            lastError = 'La tarea no está disponible en esa fecha.';
+          } else {
+            lastError = rawErr.isNotEmpty
+                ? rawErr
+                : 'No se pudo añadir la tarea al horario (${response.statusCode})';
+          }
+        } catch (_) {
+          lastError =
+          'No se pudo añadir la tarea al horario (${response.statusCode})';
+        }
+        return null;
+      }
+    } catch (e) {
+      lastError = 'No se pudo conectar con el servidor.';
+      return null;
+    }
+  }
 }

@@ -165,10 +165,15 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
     final int? vtId = int.tryParse(
       (task['id'] ?? task['vt_id'] ?? '').toString(),
     );
+    final bool isStudentPool = !_isTeacherOrTutor &&
+        widget.studentId == null &&
+        widget.classId == null;
 
     Map<String, dynamic> mergedTask = Map<String, dynamic>.from(task);
     if (vtId != null && vtId != 99901) {
-      final details = await _professionalManager.getVirtualTaskDetails(vtId);
+      final details = isStudentPool
+          ? await _taskManager.getStudentVirtualTaskPoolDetails(vtId)
+          : await _professionalManager.getVirtualTaskDetails(vtId);
       if (details != null) {
         mergedTask = {
           ...mergedTask,
@@ -225,7 +230,8 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
           totalStepsCount: parsedSteps.length,
           weekdaysLabel: weekdaysStr,
           durationLabel: durationStr,
-          isVirtualTaskManagement: true,
+          isVirtualTaskManagement: !isStudentPool,
+          hideBottomActionButton: isStudentPool,
         ),
       ),
     );
@@ -294,13 +300,69 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
     return '$done/$total\npasos';
   }
 
-  void _handleSelectTask(Map<String, dynamic> task) {
+  Future<void> _handleSelectTask(Map<String, dynamic> task) async {
     HapticFeedback.lightImpact();
     if (widget.onSelectTask != null) {
       widget.onSelectTask!(task);
       return;
     }
-    Navigator.pop(context, task);
+
+    final bool isStudentPool = !_isTeacherOrTutor &&
+        widget.studentId == null &&
+        widget.classId == null;
+
+    if (!isStudentPool) {
+      Navigator.pop(context, task);
+      return;
+    }
+
+    final int? vtId = int.tryParse(
+      (task['id'] ?? task['vt_id'] ?? '').toString(),
+    );
+
+    if (vtId == null || vtId == 99901) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Esta tarea de ejemplo no se puede añadir al horario'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    final int? createdTaskId = await _taskManager.realizeVirtualTask(
+      vtId,
+      forDay: _selectedDay,
+    );
+
+    if (!mounted) return;
+
+    if (createdTaskId == null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            _taskManager.lastError ?? 'No se pudo añadir la tarea al horario',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Tarea "${_resolveTaskTitle(task)}" añadida a tu horario',
+        ),
+        backgroundColor: Colors.green,
+      ),
+    );
+
+    navigator.pop(createdTaskId);
   }
 
   @override

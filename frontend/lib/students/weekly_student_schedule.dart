@@ -236,13 +236,38 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
         if (taskId != null) {
           final bool ok = await _taskManager.getTaskDetails(taskId);
           if (ok) {
-            if (_taskManager.tareaActual['steps'] is List) {
+            if (_taskManager.tareaActual['steps'] is List &&
+                (_taskManager.tareaActual['steps'] as List).isNotEmpty) {
               map['steps'] = _taskManager.tareaActual['steps'];
             }
-            map['originId'] = _taskManager.tareaActual['originId'];
-            map['beginDateTime'] ??= _taskManager.tareaActual['beginDateTime'] ??
-                _taskManager.tareaActual['beginTime'];
+            if (_taskManager.tareaActual['alternativePlans'] is List &&
+                (_taskManager.tareaActual['alternativePlans'] as List)
+                    .isNotEmpty) {
+              map['alternativePlans'] =
+              _taskManager.tareaActual['alternativePlans'];
+            }
+            map['originId'] ??= _taskManager.tareaActual['originId'];
+            map['beginDateTime'] ??=
+                _taskManager.tareaActual['beginDateTime'] ??
+                    _taskManager.tareaActual['beginTime'];
             map['duration'] ??= _taskManager.tareaActual['duration'];
+          }
+        }
+
+        // Si proviene de una tarea virtual (originId != null) y aún no tiene pasos,
+        // los obtenemos de GET /api/student/virtualTasksPool/:originId
+        final int? originId = int.tryParse((map['originId'] ?? '').toString());
+        if (originId != null &&
+            (map['steps'] is! List || (map['steps'] as List).isEmpty)) {
+          final vtDetails =
+          await _taskManager.getStudentVirtualTaskPoolDetails(originId);
+          if (vtDetails != null) {
+            if (vtDetails['steps'] is List) {
+              map['steps'] = vtDetails['steps'];
+            }
+            if (vtDetails['alternativePlans'] is List) {
+              map['alternativePlans'] = vtDetails['alternativePlans'];
+            }
           }
         }
 
@@ -317,6 +342,12 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
         ? _parseStepsFromResult(rawSteps, title.toLowerCase())
         : [];
 
+    final List rawAltPlans =
+    (map['alternativePlans'] is List) ? map['alternativePlans'] : [];
+    final List<AlternativePlanViewItem> parsedAltPlans = rawAltPlans.isNotEmpty
+        ? _parseAlternativePlansFromResult(rawAltPlans, title.toLowerCase())
+        : [];
+
     final bool isCompletedApi =
         map['completed'] == true || map['completed'] == 1;
     if (isCompletedApi) {
@@ -354,6 +385,7 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
       isCompletedInApi: isCompletedApi,
       thumbnailBytes: thumbBytes,
       customSteps: parsedSteps.isNotEmpty ? parsedSteps : null,
+      alternativePlans: parsedAltPlans.isNotEmpty ? parsedAltPlans : null,
     );
   }
 
@@ -361,18 +393,19 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
       List rawSteps, String fallbackKeyword) {
     return rawSteps.map((step) {
       if (step is Map) {
-        final String desc = (step['step'] ??
+        final String desc = (step['stepName'] ??
+            step['step'] ??
             step['description'] ??
             step['text'] ??
             step['title'] ??
             step['name'] ??
             'Paso')
             .toString();
-        final dynamic picId = step['pictogramId'];
+        final dynamic picId = step['pictogramId'] ?? step['pictogram_id'];
         return TaskStepViewItem(
           text: desc,
           keyword: desc.toLowerCase(),
-          directImageUrl: picId != null
+          directImageUrl: (picId != null && picId.toString().isNotEmpty)
               ? 'https://static.arasaac.org/pictograms/$picId/${picId}_500.png'
               : null,
         );
@@ -381,6 +414,40 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
       return TaskStepViewItem(
         text: text,
         keyword: text.isNotEmpty ? text.toLowerCase() : fallbackKeyword,
+      );
+    }).toList();
+  }
+
+  List<AlternativePlanViewItem> _parseAlternativePlansFromResult(
+      List rawPlans, String fallbackKeyword) {
+    return rawPlans.map((plan) {
+      if (plan is Map) {
+        final String planName =
+        (plan['name'] ?? plan['title'] ?? 'Plan alternativo').toString();
+        final dynamic planPicId = plan['pictogramId'] ?? plan['pictogram_id'];
+        final List rawPlanSteps = (plan['steps'] is List) ? plan['steps'] : [];
+        final parsedPlanSteps =
+        _parseStepsFromResult(rawPlanSteps, planName.toLowerCase());
+
+        return AlternativePlanViewItem(
+          title: planName,
+          keyword: planName.toLowerCase(),
+          directImageUrl: (planPicId != null && planPicId.toString().isNotEmpty)
+              ? 'https://static.arasaac.org/pictograms/$planPicId/${planPicId}_500.png'
+              : null,
+          steps: parsedPlanSteps,
+        );
+      }
+      final String name = plan.toString();
+      return AlternativePlanViewItem(
+        title: name,
+        keyword: name.toLowerCase(),
+        steps: [
+          TaskStepViewItem(
+            text: name,
+            keyword: fallbackKeyword,
+          ),
+        ],
       );
     }).toList();
   }
@@ -404,29 +471,88 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
   }
 
   Future<void> _openWeeklyTaskDetail(WeeklyTaskItem task) async {
+    final String formattedTimeRange = '${task.startTime}-${task.endTime}';
+
+    // 1. Tarea creada por el propio alumno -> ViewCreatedStudentTaskPage
+    if (task.isCreatedByCurrentUser) {
+      final result = await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ViewCreatedStudentTaskPage(
+            taskData: {
+              'id': task.id,
+              'title': task.title,
+              'timeRange': formattedTimeRange,
+              'imageUrl': task.resolvedImageUrl,
+              'imageBinary': task.thumbnailBytes,
+              'beginDateTime': task.beginDateTime,
+              'endDateTime': task.endDateTime,
+              'isCompleted': task.isCompleted,
+              'isInProgress': task.isInProgress,
+              'isCreatedByCurrentUser': task.isCreatedByCurrentUser,
+              'canEdit': task.canEdit,
+              'steps': task.customSteps,
+            },
+          ),
+        ),
+      );
+
+      if (result == true && mounted) {
+        _hasChanges = true;
+        await _loadWeeklyTasks();
+      }
+      return;
+    }
+
+    // 2. Tarea creada/asignada por otro -> TaskViewPage
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => ViewCreatedStudentTaskPage(
-          taskData: {
-            'id': task.id,
-            'title': task.title,
-            'timeRange': '${task.startTime}-${task.endTime}',
-            'imageUrl': task.resolvedImageUrl,
-            'imageBinary': task.thumbnailBytes,
-            'beginDateTime': task.beginDateTime,
-            'endDateTime': task.endDateTime,
-            'isCompleted': task.isCompleted,
-            'isInProgress': task.isInProgress,
-            'isCreatedByCurrentUser': task.isCreatedByCurrentUser,
-            'canEdit': task.canEdit,
-            'steps': task.customSteps,
+        builder: (context) => TaskViewPage(
+          taskId: task.id,
+          taskTitle: task.title,
+          taskKeyword: task.keyword,
+          timeRange: formattedTimeRange,
+          beginDateTime: task.beginDateTime,
+          endDateTime: task.endDateTime,
+          mainImageUrl: task.resolvedImageUrl,
+          mainThumbnailBytes: task.thumbnailBytes,
+          initialSteps: task.customSteps,
+          alternativePlans: task.alternativePlans,
+          initialCompletedSteps: task.completedSteps,
+          totalStepsCount: task.totalSteps,
+          initialIsCompletedInApi: task.isCompletedInApi,
+          showStudentAssignedActions: true,
+          onDeleteTask: task.id == null
+              ? null
+              : () async {
+            final ok = await _taskManager.deleteTask(task.id!);
+            if (!mounted) return;
+            if (ok) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Tarea eliminada correctamente'),
+                  backgroundColor: Colors.green,
+                ),
+              );
+              Navigator.pop(context, {'deleted': true});
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    _taskManager.lastError ??
+                        'No se pudo eliminar la tarea',
+                  ),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
           },
         ),
       ),
     );
 
-    if (result == true && mounted) {
+    if (result is Map && mounted) {
       _hasChanges = true;
       await _loadWeeklyTasks();
     }
