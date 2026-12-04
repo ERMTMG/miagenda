@@ -1,6 +1,6 @@
 import { getClassMemberList } from "../../impl/class_management.js";
 import { checkTutorManagement } from "../../impl/tutor_management.js";
-import { addVirtualTaskStep, canUserSeeVirtualTask, createNewVirtualTask, getVirtualTaskDetails, getVirtualTasksList } from "../../impl/virtual_tasks.js";
+import { addVirtualTaskStep, canUserSeeVirtualTask, createNewVirtualTask, getVirtualTaskDetails, getVirtualTasksList, removeVirtualTaskStep } from "../../impl/virtual_tasks.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -298,4 +298,37 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         }
         return { added: result };
     });
+
+    fastify.delete('/virtualTasks/:taskId/steps/:stepName', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId', 'stepName'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    },
+                    stepName: {
+                        type: 'string',
+                        minLength: 4,
+                        maxLength: 128
+                    }
+                }
+            },
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const tutorId = request.userId;
+        /** @type {number} */ const virtualTaskId = request.params.taskId;
+        /** @type {string} */ const stepName = request.params.stepName;
+        if(!(await canUserSeeVirtualTask(tutorId, virtualTaskId))) {
+            return reply.code(400).send({
+                error: 'User can not access virtual task'
+            });
+        }
+
+        const result = await removeVirtualTaskStep(virtualTaskId, stepName);
+        return { removed: result }
+    })
 }

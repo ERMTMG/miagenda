@@ -345,3 +345,15 @@ export async function addVirtualTaskStep(virtualTaskId, stepName, pictogramId, b
     );
     return (result.affectedRows > 0);
 }
+
+/**
+ * 
+ * @param {number} virtualTaskId 
+ * @param {string} stepName 
+ * @returns {Promise<boolean>}
+ */
+export async function removeVirtualTaskStep(virtualTaskId, stepName) {
+    const QUERY = `DELETE FROM ma_vt_steps WHERE vt_id = ? AND step_name = ?;`;
+    const [result, _] = await getDbPool().execute(QUERY, [virtualTaskId, stepName]);
+    return (result.affectedRows > 0);
+}
