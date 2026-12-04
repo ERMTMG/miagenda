@@ -357,3 +357,33 @@ export async function removeVirtualTaskStep(virtualTaskId, stepName) {
     const [result, _] = await getDbPool().execute(QUERY, [virtualTaskId, stepName]);
     return (result.affectedRows > 0);
 }
+
+/**
+ * 
+ * @param {number} virtualTaskId 
+ * @param {number} alternativeTaskId 
+ */
+export async function setVirtualTaskAlternative(virtualTaskId, alternativeTaskId) {
+    const QUERY = `
+    INSERT INTO ma_vt_alternative_tasks 
+        (original_vt_id, alternative_vt_id) 
+    VALUES (?, ?)
+    ON DUPLICATE KEY 
+        UPDATE alternative_vt_id = VALUES(alternative_vt_id);`;
+    try {
+        const [result, _] = await getDbPool().execute(QUERY, [virtualTaskId, alternativeTaskId]);
+        return (result.affectedRows > 0);
+    } catch(e) {
+        return null;
+    }
+}
+
+/**
+ * 
+ * @param {number} virtualTaskId 
+ */
+export async function clearVirtualTaskAlternative(virtualTaskId) {
+    const QUERY = `DELETE FROM ma_vt_alternative_tasks WHERE original_vt_id = ?;`;
+    const [result, _] = await getDbPool().execute(QUERY, [virtualTaskId]);
+    return (result.affectedRows > 0);
+}
