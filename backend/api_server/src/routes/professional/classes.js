@@ -3,14 +3,14 @@ import { authenticate, requireRole, UserRole } from "../../middleware/authentica
 import * as fastify from 'fastify';
 
 /**
- * Define las rutas de la API para la gestión de configuración por parte de profesionales. PREFIJO: /api/professional
+ * Define las rutas de la API para la gestión de clases por parte de profesionales. PREFIJO: /api/professional
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function professionalClassRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.PROFESSIONAL));
 
-    fastify.get('/classes/:classId/members', { 
+    fastify.get('/classes/:classId/members', { // GET /api/professional/classes/:classId/members, obtener lista de alumnos de una clase.
         schema: {
             params: {
                 type: 'object',

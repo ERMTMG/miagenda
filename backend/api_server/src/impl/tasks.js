@@ -16,7 +16,7 @@ import { getUserRole } from "./user_management.js";
 export let TaskRow = {}
 
 /**
- * 
+ * Transforma una fila de salida de la base de datos correspondiente a una tarea a formato JSON estándar.
  * @param {object & { thumbnail: Buffer?, begin_date_time: Date }} row 
  * @returns {TaskRow}
  */
@@ -32,7 +32,7 @@ function convertTaskRow(row) {
 }
 
 /**
- * 
+ * Transforma un _string_ en formato `hh:mm:ss` a un número de minutos.
  * @param {string} hhmmss 
  */
 export function hhmmssToMinutes(hhmmss) {
@@ -41,9 +41,10 @@ export function hhmmssToMinutes(hhmmss) {
 }
 
 /**
- * 
+ * Obtiene la lista de todas las tareas creadas o incorporadas por un estudiante,
+ * desde el principio del día actual hasta la fecha límite dada (pueden terminar después)
  * @param {number} studentId 
- * @param {Date} until 
+ * @param {Date} until La fecha límite.
  */
 export async function getStudentTasksList(studentId, until) {
     const QUERY = `
@@ -69,7 +70,8 @@ export async function getStudentTasksList(studentId, until) {
 }
 
 /**
- * Comprueba si dos intervalos de tiempo se intersecan o no.
+ * Comprueba si dos intervalos de tiempo se intersecan o no. Los intervalos de tiempo vienen 
+ * dados como parejas `(begin, end)` de _timestamps_.
  * @param {number} beginTs1 
  * @param {number} endTs1 
  * @param {number} beginTs2 
@@ -85,7 +87,7 @@ function doIntervalsIntersect(beginTs1, endTs1, beginTs2, endTs2) {
 }
 
 /**
- * 
+ * Obtiene la lista de intervalos de tiempo correspondientes a las tareas de un estudiante.
  * @param {number} studentId 
  * @returns {Promise<Array<{
  *  id: number,
@@ -116,11 +118,12 @@ async function getTaskIntervals(studentId) {
 }
 
 /**
- * 
+ * Comprueba si el intervalo de tiempo de una tarea solapa con alguna tarea ya existente del alumno.
  * @param {number} studentId 
- * @param {Date} beginDateTime 
- * @param {number} durationMinutes 
- * @returns {Promise<[boolean, ?number]>}
+ * @param {Date} beginDateTime El inicio del intervalo
+ * @param {number} durationMinutes La duración del intervalo en minutos
+ * @returns {Promise<[boolean, ?number]>} El primer elemento de la pareja es el valor de verdad de si interseca o no. 
+ * El segundo elemento contiene `null` si el primero es `false`, y si no, el primer ID de tarea con el que se solapa.
  */
 export async function doesTaskIntersectPreexisting(studentId, beginDateTime, durationMinutes) {
     const endDateTime = new Date(beginDateTime);
@@ -143,10 +146,10 @@ export async function doesTaskIntersectPreexisting(studentId, beginDateTime, dur
 }
 
 /**
- * 
+ * Función encargada de insertar una nueva tarea con las características dadas en la base de datos.
  * @param {number} studentId 
  * @param {TaskCreationData} taskData
- * @return {Promise<number?>} 
+ * @return {Promise<number?>} Devuelve `null` si la tarea no se ha podido crear por razones de solapamiento.
  */
 export async function createNewStudentTask(studentId, taskData) {
     const { beginTime: beginDateTime, duration } = taskData;
@@ -168,9 +171,9 @@ export async function createNewStudentTask(studentId, taskData) {
 }
 
 /**
- * 
+ * Devuelve el estudiante autor de una tarea dada.
  * @param {number} taskId 
- * @returns {Promise<number?>}
+ * @returns {Promise<number?>} Devuelve `null` si el identificador de tarea no corresponde a ninguna tarea.
  */
 async function getTaskStudent(taskId) {
     const QUERY = `SELECT t.student_id FROM ma_student_tasks t WHERE t.task_id = ?;`;
@@ -182,7 +185,7 @@ async function getTaskStudent(taskId) {
 }
 
 /**
- * 
+ * Comprueba si un usuario tiene acceso a una tarea específica; es decir, si el usuario es el alumno autor de la tarea o un tutor suyo.
  * @param {number} userId 
  * @param {number} taskId 
  */
@@ -200,7 +203,7 @@ export async function canUserSeeTask(userId, taskId) {
 }
 
 /**
- * 
+ * Obtiene todos los detalles relevantes de una tarea. 
  * @param {number} taskId 
  * @returns {Promise<{
  *  title: string,
@@ -209,7 +212,7 @@ export async function canUserSeeTask(userId, taskId) {
  *  duration: string,
  *  completed: boolean,
  *  originId?: number
- * }?>}
+ * }?>} El campo `originId` no está presente si la tarea no está creada a partir de una tarea virtual.
  */
 export async function getTaskDetails(taskId) {
     const QUERY = `SELECT
@@ -244,7 +247,7 @@ export async function getTaskDetails(taskId) {
 }
 
 /**
- * 
+ * Modifica los datos de una tarea.
  * @param {number} taskId 
  * @param {TaskChanges} changes 
  */
@@ -266,7 +269,7 @@ export async function setTaskData(taskId, changes) {
 }
 
 /**
- * 
+ * Elimina una tarea completamente.
  * @param {number} taskId 
  */
 export async function removeTask(taskId) {
@@ -276,7 +279,7 @@ export async function removeTask(taskId) {
 }
 
 /**
- * 
+ * Marca una tarea como completada o deja de hacerlo si ya lo está.
  * @param {number} taskId 
  */
 export async function toggleTaskCompletion(taskId) {

@@ -238,9 +238,9 @@ export async function removeClass(classId) {
 }
 
 /**
- * 
+ * Obtiene el nombre de una clase a partir de su identificador.
  * @param {number} classId 
- * @returns {Promise<string | null>}
+ * @returns {Promise<string | null>} Devuelve `null` si el identificador no corresponde a ninguna clase
  */
 export async function getClassName(classId) {
     const QUERY = `SELECT class_name FROM ma_classes WHERE class_id = ?;`;

@@ -150,7 +150,7 @@ export default async function studentTaskRoutes(fastify) {
         return { completed: result };
     });
 
-    fastify.put('/tasks/:taskId', {
+    fastify.put('/tasks/:taskId', { // PUT /api/student/tasks/{taskId}, modifica los datos de una tarea
         schema: {
             params: {
                 type: 'object',
@@ -199,7 +199,7 @@ export default async function studentTaskRoutes(fastify) {
         return { modified: result };
     });
 
-    fastify.delete('/tasks/:taskId', {
+    fastify.delete('/tasks/:taskId', { // DELETE /api/student/tasks/{taskId}, elimina una tarea cread
         schema: {
             params: {
                 type: 'object',

@@ -11,7 +11,7 @@ export default async function tutorTaskRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRoleAnyOf([UserRole.PROFESSIONAL, UserRole.FAMILY_TUTOR]));
 
-    fastify.get('/managedStudents/:studentId/tasks', { // GET /api/tutor/managedStudents/{studentId}/tasks, obtiene todas las tareas de un alumno
+    fastify.get('/managedStudents/:studentId/tasks', { // GET /api/tutor/managedStudents/{studentId}/tasks, obtiene todas las tareas reales de un alumno
         schema: {
             querystring: {
                 type: 'object',

@@ -2,11 +2,11 @@ import * as fastify from 'fastify';
 import { getUserImgsList } from '../../impl/user_management.js';
 
 /**
- * Añade las rutas públicas de la API para funciones genéricas de comprobación de estado.
+ * Añade las rutas públicas de la API para funciones auxiliares para inicio de sesión accesible.
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function publicUserRoutes(fastify) {
-    fastify.get('/users', {
+    fastify.get('/users', { // GET /api/users, obtener lista reducida de usuarios para inicio de sesión accesible
         schema: {
             querystring: {
                 type: 'object',

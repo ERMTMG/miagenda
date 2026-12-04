@@ -3,14 +3,14 @@ import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../mid
 import * as fastify from 'fastify';
 
 /**
- * 
+ * Define las rutas de la API para la gestión de tareas virtuales/sugeridas a alumnos. PREFIJO: /api/student
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function studentVirtualTaskRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.STUDENT));
 
-    fastify.get('/virtualTasksPool', {
+    fastify.get('/virtualTasksPool', { // GET /api/student/virtualTasksPool, ver todas las tareas virtuales sugeridas a un alumno o a sus clases para un día
         schema: {
             querystring: {
                 type: 'object',
@@ -46,7 +46,7 @@ export default async function studentVirtualTaskRoutes(fastify) {
         };
     });
 
-    fastify.get('/virtualTasksPool/:taskId', {
+    fastify.get('/virtualTasksPool/:taskId', { // GET /api/student/virtualTasksPool/:taskId, ver detalles de una tarea virtual especifica
         schema: {
             params: {
                 type: 'object',
@@ -72,7 +72,7 @@ export default async function studentVirtualTaskRoutes(fastify) {
         return virtualTaskDetails;
     });
 
-    fastify.post('/virtualTasksPool/:taskId/realize', {
+    fastify.post('/virtualTasksPool/:taskId/realize', { // POST /api/student/virtualTasksPool/:taskId/realize, transformar tarea virtual en tarea real para un día
         schema: {
             params: {
                 type: 'object',

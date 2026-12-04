@@ -18,7 +18,7 @@ import { getUserRole } from "./user_management.js";
 
 
 /**
- * 
+ * Transforma una fila de salida de la base de datos correspondiente a una tarea virtual a formato JSON estándar.
  * @param {{[k: string]: string} & { thumbnail: Buffer?, vt_id: number }} row 
  * @returns {VirtualTaskRow}
  */
@@ -34,9 +34,9 @@ function convertVirtualTaskRow(row) {
 }
 
 /**
- * 
- * @param {'class' | 'student'} forType 
- * @param {number} id 
+ * Obtiene la lista de tareas virtuales creadas por un tutor dado, para una clase o un alumno dados.
+ * @param {'class' | 'student'} forType Si se desea obtener la lista de tareas para una clase o para un alumno.
+ * @param {number} id El identificador de la clase (si `forType === 'class'`) ó alumno (si `forType === 'student'`) cuyas tareas virtuales se quieren obtener.
  * @param {number} tutorId 
  * @returns {Promise<VirtualTaskRow[]>}
  */
@@ -57,12 +57,12 @@ export async function getVirtualTasksList(tutorId, forType, id) {
 }
 
 /**
- * 
+ * Crea una nueva tarea virtual para un alumno o clase. 
  * @param {number} tutorId 
- * @param {'class' | 'student'} forType 
- * @param {number} id 
+ * @param {'class' | 'student'} forType Si se desea asignar la tarea a una clase entera o a un alumno.
+ * @param {number} id El identificador de la clase (si `forType === 'class'`) ó alumno (si `forType === 'student'`) a quien se quiere asignar la tarea.
  * @param {VirtualTaskCreationData} virtualTaskCreationData 
- * @returns {Promise<number>}
+ * @returns {Promise<number>} Devuelve el identificador de la tarea nuevamente creada.
  */
 export async function createNewVirtualTask(tutorId, forType, id, virtualTaskCreationData) {
     const assignedField = (forType === 'class') ? 'assigned_class_id' : 'assigned_student_id';
@@ -79,7 +79,7 @@ export async function createNewVirtualTask(tutorId, forType, id, virtualTaskCrea
 }
 
 /**
- * 
+ * Obtiene las tareas virtuales asignadas a un alumno (ya sea directamente o por una de sus clases) que tienen ocurrencia en un día específico de la semana.
  * @param {number} studentId 
  * @param {'L' | 'M' | 'X' | 'J' | 'V' | 'S' | 'D'} day 
  */
@@ -103,7 +103,7 @@ export async function getVirtualTasksForStudent(studentId, day) {
 }
 
 /**
- * 
+ * Obtiene todos los detalles de una tarea virtual, incluidos pasos y tarea alternativa.
  * @param {number} virtualTaskId 
  * @returns {Promise<{
  *  title: string,
@@ -155,6 +155,7 @@ export async function getVirtualTaskDetails(virtualTaskId) {
 }
 
 /**
+ * Obtiene una lista de los pasos de una tarea virtual dada, ordenados por su tiempo
  * @typedef {{
  *  stepName: string,
  *  pictogramId: string,
@@ -188,9 +189,10 @@ async function getVirtualTaskSteps(virtualTaskId) {
 }
 
 /**
- * 
+ * Obtiene el identificador de la tarea alternativa asignada a una tarea virtual.
  * @param {number} virtualTaskId 
- * @returns {Promise<number | null>}
+ * @returns {Promise<number | null>} Devuelve `null` si la tarea dada no existe o bien si no tiene alternativa. 
+ * TODO: diferenciar ambos casos
  */
 async function getVirtualTaskAlternative(virtualTaskId) {
     const QUERY = `SELECT a.alternative_vt_id FROM ma_vt_alternative_tasks a WHERE a.original_vt_id = ?;`;
@@ -202,7 +204,9 @@ async function getVirtualTaskAlternative(virtualTaskId) {
 }
 
 /**
- * 
+ * Comprueba si un usuario tiene acceso para ver una tarea virtual o no; es decir, 
+ * si es un alumno al que la tarea ha sido asignada directa o indirectamente o si 
+ * es el tutor autor de la tarea.
  * @param {number} userId 
  * @param {number} virtualTaskId 
  */
@@ -236,11 +240,14 @@ export async function canUserSeeVirtualTask(userId, virtualTaskId) {
 }
 
 /**
- * 
+ * Incorpora una tarea virtual en un día específico para un estudiante. 
  * @param {number} virtualTaskId 
- * @param {string} forDay 
+ * @param {string} forDay El día en que la tarea se quiere instanciar, en formato `YYYY-mm-dd`.
  * @param {number} studentId 
- * @returns {Promise<number | 'date' | 'invalid' | 'intersect'>}
+ * @returns {Promise<number | 'date' | 'invalid' | 'intersect'>} Se devuelve el identificador de la tarea real creada, o bien un código de error:
+ * - `date`: La fecha dada es inválida, ya sea por un fallo de formato o porque la tarea virtual no puede ocurrir en el día de la semana que indica la fecha.
+ * - `invalid`: La tarea virtual referenciada no existe
+ * - `intersect`: La tarea que se crearía se solaparía con otra existente en el horario del alumno.
  */
 export async function realizeVirtualTask(virtualTaskId, forDay, studentId) {
     const virtualTaskDetails = await getVirtualTaskDetails(virtualTaskId);
@@ -286,7 +293,7 @@ export async function realizeVirtualTask(virtualTaskId, forDay, studentId) {
 }
 
 /**
- * 
+ * Comprueba si un paso nuevo a añadir solapa con los pasos existentes de una tarea.
  * @param {number} virtualTaskId 
  * @param {{ beginTime: string, endTime: string }} beginEndTimes 
  */
@@ -314,11 +321,12 @@ async function doesVtStepIntersectPreexisting(virtualTaskId, beginEndTimes) {
 }
 
 /**
- * 
+ * Añade un nuevo paso para una tarea virtual con la información dada..
  * @param {number} virtualTaskId 
  * @param {string} stepName 
  * @param {string} pictogramId 
- * @param {{ beginTime: string, endTime: string } | null} beginEndTimes 
+ * @param {{ beginTime: string, endTime: string } | null} beginEndTimes O bien especifica los tiempos relativos de inicio y fin en un objeto,
+ * o bien es `null` para especificar un paso sin tiempo.
  */
 export async function addVirtualTaskStep(virtualTaskId, stepName, pictogramId, beginEndTimes) {
     const specifiesTime = beginEndTimes !== null;

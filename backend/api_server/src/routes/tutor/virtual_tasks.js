@@ -16,14 +16,14 @@ import * as fastify from 'fastify';
 export let VirtualTaskCreationData = {};
 
 /**
- * Define las rutas de la API para la gestión de tareas por parte de tutores (profesionales o familiares). PREFIJO: /api/tutor
+ * Define las rutas de la API para la gestión de tareas virtuales/sugeridas por parte de tutores (profesionales o familiares). PREFIJO: /api/tutor
  * @param {fastify.FastifyInstance} fastify 
  */
-export default async function tutorVirtualTaskRoutes(fastify) {
+export default async function tutorVirtualTaskRoutes(fastify) { 
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRoleAnyOf([UserRole.PROFESSIONAL, UserRole.FAMILY_TUTOR]));
 
-    fastify.get('/managedStudents/:studentId/virtualTasks', { 
+    fastify.get('/managedStudents/:studentId/virtualTasks', { // GET /api/tutor/managedStudents/:studentId/virtualTasks, ver tareas virtuales asignadas a un alumno específico
         schema: {
             params: {
                 type: 'object',
@@ -53,7 +53,7 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         };
     });
 
-    fastify.get('/classes/:classId/virtualTasks', { 
+    fastify.get('/classes/:classId/virtualTasks', { // GET /api/tutor/classes/:classId/virtualTasks, ver tareas virtuales asignadas a una clase entera
         schema: {
             params: {
                 type: 'object',
@@ -86,7 +86,7 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         };
     });
 
-    fastify.post('/managedStudents/:studentId/virtualTasks', {
+    fastify.post('/managedStudents/:studentId/virtualTasks', { // POST /api/tutor/managedStudents/:studentId/virtualTasks, añadir nueva tarea virtual a alumno
         schema: {
             params: {
                 type: 'object',
@@ -146,7 +146,7 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         return { virtualTaskId: result };
     });
 
-    fastify.post('/classes/:classId/virtualTasks', {
+    fastify.post('/classes/:classId/virtualTasks', { // POST /api/tutor/classes/:classId/virtualTasks, añadir nueva tarea virtual para todos los alumnos de una clase
         schema: {
             params: {
                 type: 'object',
@@ -208,7 +208,7 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         return { virtualTaskId: result };
     });
 
-    fastify.get('/virtualTasks/:taskId', {
+    fastify.get('/virtualTasks/:taskId', { // GET /api/tutor/virtualTasks/:taskId, obtener detalles de una tarea virtual específica
         schema: {
             params: {
                 type: 'object',
@@ -234,7 +234,7 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         return virtualTaskDetails;
     });
 
-    fastify.post('/virtualTasks/:taskId/steps', {
+    fastify.post('/virtualTasks/:taskId/steps', { // POST /api/tutor/virtualTasks/:taskId/steps, añadir nuevo paso a una tarea virtual
         schema: {
             params: {
                 type: 'object',

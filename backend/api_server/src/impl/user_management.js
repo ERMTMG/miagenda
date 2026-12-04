@@ -62,12 +62,6 @@ async function setStudentData(userId, autonomyPermission, dietaryRestrictions) {
  * @param {number[]} managedStudents 
  * @param {'professional' | 'family-tutor'} role 
  */
-/**
- * Declara un usuario en la BD como tutor (profesional ó tutor familiar), rellenando los datos específicos de su rol (ambos tienen los mismos datos específicos)
- * @param {number} userId 
- * @param {number[]} managedStudents 
- * @param {'professional' | 'family-tutor'} role 
- */
 async function setProfessionalOrTutorData(userId, managedStudents, role) {
     // 1. Insertamos el usuario en su tabla de rol correspondiente para que getUserRole no devuelva '--'
     if (role === 'professional') {
@@ -304,7 +298,7 @@ export async function getUserBasicList() {
 }
 
 /**
- * 
+ * Obtiene una lista con información reducida sobre los usuarios, solamente los nombres y las imágenes
  * @param {number} pageNumber 
  * @param {number} pageSize 
  * @returns {Promise<[Array<{id: number, name: string, imgBlob: string}>, number]>}
@@ -352,11 +346,6 @@ export async function getUserCount(filter, filterTerm) {
     return rows[0].count;
 }
 
-/**
- * Da de baja un usuario del sistema (pone el campo de alta a `0` en lugar de eliminar al usuario y todas sus dependencias)
- * @param {number} userId
- * @returns {Promise<boolean>}
- */
 /**
  * Alterna el estado de un usuario: si está dado de alta (1) lo da de baja (0), y viceversa.
  * @param {number} userId
