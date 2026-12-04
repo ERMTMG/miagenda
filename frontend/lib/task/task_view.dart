@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
@@ -107,6 +108,9 @@ class _TaskViewPageState extends State<TaskViewPage> {
   int _currentPage = 0;
   static const int _itemsPerPage = 3;
 
+  bool _confirmingDelete = false;
+  Timer? _deleteConfirmTimer;
+
   /// Solo editable si la hora actual está dentro de la franja [beginDateTime, endDateTime].
   bool get _isInProgress {
     if (widget.beginDateTime == null || widget.endDateTime == null) {
@@ -141,6 +145,12 @@ class _TaskViewPageState extends State<TaskViewPage> {
     _steps = [];
     _plans = widget.alternativePlans ?? [];
     _initializeData();
+  }
+
+  @override
+  void dispose() {
+    _deleteConfirmTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _initializeData() async {
@@ -332,7 +342,78 @@ class _TaskViewPageState extends State<TaskViewPage> {
     }
   }
 
+  Future<void> _handleDeleteTap({bool allowFallbackApiDelete = false}) async {
+    if (_isUpdatingApi) return;
+
+    if (!_confirmingDelete) {
+      _deleteConfirmTimer?.cancel();
+      setState(() => _confirmingDelete = true);
+      _deleteConfirmTimer = Timer(const Duration(seconds: 4), () {
+        if (mounted && _confirmingDelete) {
+          setState(() => _confirmingDelete = false);
+        }
+      });
+      return;
+    }
+
+    _deleteConfirmTimer?.cancel();
+    setState(() {
+      _confirmingDelete = false;
+      _isUpdatingApi = true;
+    });
+
+    if (widget.onDeleteTask != null) {
+      try {
+        await widget.onDeleteTask!();
+      } catch (_) {
+        if (mounted) {
+          setState(() => _isUpdatingApi = false);
+        }
+        return;
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop({'deleted': true});
+      return;
+    }
+
+    if (allowFallbackApiDelete && widget.taskId != null) {
+      final messenger = ScaffoldMessenger.of(context);
+      final navigator = Navigator.of(context);
+      final bool ok = await _taskManager.deleteTask(widget.taskId!);
+      if (!mounted) return;
+      if (ok) {
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Tarea eliminada correctamente'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        navigator.pop({'deleted': true});
+      } else {
+        setState(() => _isUpdatingApi = false);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              _taskManager.lastError ?? 'No se pudo eliminar la tarea',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return;
+    }
+
+    if (mounted) {
+      setState(() => _isUpdatingApi = false);
+    }
+  }
+
   void _volverAtras() {
+    _deleteConfirmTimer?.cancel();
+    if (_confirmingDelete) {
+      setState(() => _confirmingDelete = false);
+    }
     Navigator.pop(context, {
       'completedSteps': _completedCount,
       'isCompletedInApi': _isCompletedInApi,
@@ -709,35 +790,35 @@ class _TaskViewPageState extends State<TaskViewPage> {
                                 ),
                                 const SizedBox(height: 16),
                                 if (!widget.hideBottomActionButton) ...[
-                                ElevatedButton.icon(
-                                  onPressed: _isUpdatingApi
-                                      ? null
-                                      : _onToggleWholeTaskWithoutSteps,
-                                  icon: Icon(
-                                    _isCompletedInApi
-                                        ? Icons.check_circle
-                                        : Icons.check_circle_outline,
-                                  ),
-                                  label: Text(
-                                    _isCompletedInApi
-                                        ? 'Tarea completada'
-                                        : 'Marcar como completada',
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: _isCompletedInApi
-                                        ? AppColors.completedGreen
-                                        : (_isInProgress
-                                        ? AppColors.primaryLilac
-                                        : Colors.grey),
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                      BorderRadius.circular(16),
+                                  ElevatedButton.icon(
+                                    onPressed: _isUpdatingApi
+                                        ? null
+                                        : _onToggleWholeTaskWithoutSteps,
+                                    icon: Icon(
+                                      _isCompletedInApi
+                                          ? Icons.check_circle
+                                          : Icons.check_circle_outline,
+                                    ),
+                                    label: Text(
+                                      _isCompletedInApi
+                                          ? 'Tarea completada'
+                                          : 'Marcar como completada',
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: _isCompletedInApi
+                                          ? AppColors.completedGreen
+                                          : (_isInProgress
+                                          ? AppColors.primaryLilac
+                                          : Colors.grey),
+                                      foregroundColor: Colors.white,
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                        BorderRadius.circular(16),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ]
+                                ],
                               ],
                             ),
                           )
@@ -764,8 +845,8 @@ class _TaskViewPageState extends State<TaskViewPage> {
 
                         if (_steps.isNotEmpty)
                           Padding(
-                            padding:
-                            const EdgeInsets.only(bottom: 10.0, top: 4.0),
+                            padding: const EdgeInsets.only(
+                                bottom: 10.0, top: 4.0),
                             child: PillPagination(
                               currentPage: safePage,
                               totalPages: totalPages,
@@ -794,6 +875,11 @@ class _TaskViewPageState extends State<TaskViewPage> {
                               _isUpdatingApi || widget.onEditTask == null
                                   ? null
                                   : () async {
+                                _deleteConfirmTimer?.cancel();
+                                if (_confirmingDelete) {
+                                  setState(
+                                          () => _confirmingDelete = false);
+                                }
                                 setState(() => _isUpdatingApi = true);
                                 await widget.onEditTask!();
                                 if (mounted) {
@@ -826,57 +912,26 @@ class _TaskViewPageState extends State<TaskViewPage> {
                               onPressed:
                               _isUpdatingApi || widget.onDeleteTask == null
                                   ? null
-                                  : () async {
-                                final bool? confirm =
-                                await showDialog<bool>(
-                                  context: context,
-                                  builder: (ctx) => AlertDialog(
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                      BorderRadius.circular(20),
-                                    ),
-                                    title: const Text('Eliminar tarea'),
-                                    content: Text(
-                                      '¿Seguro que quieres eliminar "${widget.taskTitle}"?',
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(ctx, false),
-                                        child: const Text('Cancelar'),
-                                      ),
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(ctx, true),
-                                        child: const Text(
-                                          'Eliminar',
-                                          style: TextStyle(
-                                            color: Colors.red,
-                                            fontWeight:
-                                            FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                                if (confirm == true) {
-                                  setState(() => _isUpdatingApi = true);
-                                  await widget.onDeleteTask!();
-                                  if (mounted) {
-                                    setState(
-                                            () => _isUpdatingApi = false);
-                                  }
-                                }
-                              },
-                              icon: const Icon(Icons.delete_outline, size: 20),
-                              label: const Text(
-                                'Eliminar',
-                                style: TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.w500),
+                                  : () => _handleDeleteTap(),
+                              icon: Icon(
+                                _confirmingDelete
+                                    ? Icons.delete_forever_rounded
+                                    : Icons.delete_outline,
+                                size: 20,
+                              ),
+                              label: Text(
+                                _confirmingDelete
+                                    ? 'Pulsa otra vez'
+                                    : 'Eliminar',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 15, fontWeight: FontWeight.w500),
                               ),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.red.shade600,
+                                backgroundColor: _confirmingDelete
+                                    ? const Color(0xFFD32F2F)
+                                    : Colors.red.shade600,
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
@@ -888,127 +943,98 @@ class _TaskViewPageState extends State<TaskViewPage> {
                         ),
                       ],
                     )
-                    else if (widget.showStudentAssignedActions)
+                  else if (widget.showStudentAssignedActions)
                     Column(
-    children: [
-    if (_isInProgress) ...[
-    SizedBox(
-    width: 310,
-    height: 48,
-    child: ElevatedButton(
-    onPressed: _onCannotDoTask,
-    style: ElevatedButton.styleFrom(
-    backgroundColor: AppColors.primaryLilac,
-    foregroundColor: Colors.white,
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(16),
-    ),
-    ),
-    child: const Text(
-    'No puedo hacer esta tarea',
-    style: TextStyle(
-    fontSize: 19,
-    fontWeight: FontWeight.w400,
-    color: Colors.white,
-    ),
-    ),
-    ),
-    ),
-    const SizedBox(height: 10),
-    ],
-    SizedBox(
-    width: 310,
-    height: 48,
-    child: ElevatedButton.icon(
-    onPressed: _isUpdatingApi
-    ? null
-        : () async {
-    final bool? confirm = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-    shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(20),
-    ),
-    title: const Text('Eliminar tarea'),
-    content: Text(
-    '¿Seguro que quieres eliminar "${widget.taskTitle}"?',
-    ),
-    actions: [
-    TextButton(
-    onPressed: () => Navigator.pop(ctx, false),
-    child: const Text('Cancelar'),
-    ),
-    TextButton(
-    onPressed: () => Navigator.pop(ctx, true),
-    child: const Text(
-    'Eliminar',
-    style: TextStyle(
-    color: Colors.red,
-    fontWeight: FontWeight.bold,
-    ),
-    ),
-    ),
-    ],
-    ),
-    );
-    if (confirm == true) {
-    setState(() => _isUpdatingApi = true);
-    if (widget.onDeleteTask != null) {
-    await widget.onDeleteTask!();
-    } else if (widget.taskId != null) {
-    final ok = await _taskManager.deleteTask(widget.taskId!);
-    if (mounted && ok) {
-    Navigator.pop(context, {'deleted': true});
-    return;
-    }
-    }
-    if (mounted) setState(() => _isUpdatingApi = false);
-    }
-    },
-    icon: const Icon(Icons.delete_outline, size: 22),
-    label: const Text(
-    'Eliminar tarea',
-    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
-    ),
-    style: ElevatedButton.styleFrom(
-    backgroundColor: Colors.red.shade600,
-    foregroundColor: Colors.white,
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(16),
-    ),
-    ),
-    ),
-    ),
-    ],
-    )
-    else
-    SizedBox(
-    width: 310,
-    height: 48,
-    child: ElevatedButton(
-    onPressed: _onCannotDoTask,
-    style: ElevatedButton.styleFrom(
-    backgroundColor: AppColors.primaryLilac,
-    foregroundColor: Colors.white,
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(16),
-    ),
-    ),
-    child: const Text(
-    'No puedo hacer esta tarea',
-    style: TextStyle(
-    fontSize: 19,
-    fontWeight: FontWeight.w400,
-    color: Colors.white,
-    ),
-    ),
-    ),
-    ),
-    ],
-    ],
+                      children: [
+                        if (_isInProgress) ...[
+                          SizedBox(
+                            width: 310,
+                            height: 48,
+                            child: ElevatedButton(
+                              onPressed: _onCannotDoTask,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primaryLilac,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                              child: const Text(
+                                'No puedo hacer esta tarea',
+                                style: TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w400,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        SizedBox(
+                          width: 310,
+                          height: 48,
+                          child: ElevatedButton.icon(
+                            onPressed: _isUpdatingApi
+                                ? null
+                                : () => _handleDeleteTap(
+                                allowFallbackApiDelete: true),
+                            icon: Icon(
+                              _confirmingDelete
+                                  ? Icons.delete_forever_rounded
+                                  : Icons.delete_outline,
+                              size: 22,
+                            ),
+                            label: Text(
+                              _confirmingDelete
+                                  ? 'Pulsa otra vez para eliminar'
+                                  : 'Eliminar tarea',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 18, fontWeight: FontWeight.w500),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _confirmingDelete
+                                  ? const Color(0xFFD32F2F)
+                                  : Colors.red.shade600,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    SizedBox(
+                      width: 310,
+                      height: 48,
+                      child: ElevatedButton(
+                        onPressed: _onCannotDoTask,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryLilac,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: const Text(
+                          'No puedo hacer esta tarea',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ],
             ),
           ),
         ),
