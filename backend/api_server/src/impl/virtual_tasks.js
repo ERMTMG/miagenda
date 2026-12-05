@@ -50,7 +50,10 @@ export async function getVirtualTasksList(tutorId, forType, id) {
         v.routine_weekdays
     FROM ma_virtual_tasks v
     WHERE ${(forType === 'class' ? 'v.assigned_class_id' : 'v.assigned_student_id')} = ?
-        AND v.author_user_id = ?;`;
+        AND v.author_user_id = ?
+        AND NOT EXISTS (
+            SELECT 1 FROM ma_vt_alternative_tasks a WHERE a.alternative_vt_id = v.vt_id
+        );`;
     
     /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, [id, tutorId]);
     return rows.map(convertVirtualTaskRow);
@@ -95,9 +98,12 @@ export async function getVirtualTasksForStudent(studentId, day) {
     WHERE 
         (
             v.assigned_student_id = ?
-            OR EXISTS(SELECT 1 FROM ma_class_members c WHERE c.member_id = ? AND c.class_id = v.assigned_class_id)
+            OR EXISTS (SELECT 1 FROM ma_class_members c WHERE c.member_id = ? AND c.class_id = v.assigned_class_id)
         ) 
-        AND FIND_IN_SET(?, v.routine_weekdays);`;
+        AND FIND_IN_SET(?, v.routine_weekdays)
+        AND NOT EXISTS (
+            SELECT 1 FROM ma_vt_alternative_tasks a WHERE a.alternative_vt_id = v.vt_id
+        );`;
     /** @type {[object[], _]} */ const [rows, _] = await getDbPool().query(QUERY, [studentId, studentId, day]);
     return rows.map(convertVirtualTaskRow);
 }
@@ -362,8 +368,43 @@ export async function removeVirtualTaskStep(virtualTaskId, stepName) {
  * 
  * @param {number} virtualTaskId 
  * @param {number} alternativeTaskId 
+ * @returns {Promise<boolean>}
+ */
+async function checkTasksAlternativeCompatibility(virtualTaskId, alternativeTaskId) {
+    const QUERY = `SELECT 
+        a.assigned_class_id <=> b.assigned_class_id AS class_id_equal,
+        a.assigned_student_id <=> b.assigned_student_id AS student_id_equal,
+        a.author_user_id = b.author_user_id AS author_id_equal,
+        a.begin_time = b.begin_time AS begin_time_equal,
+        a.duration = b.duration AS duration_equal,
+        a.routine_weekdays <=> b.routine_weekdays AS weekdays_equal
+    FROM
+        ma_virtual_tasks a JOIN ma_virtual_tasks b 
+    WHERE 
+        a.vt_id = ? AND b.vt_id = ?;`;
+    const [result, _] = await getDbPool().query(QUERY, [virtualTaskId, alternativeTaskId]);
+    if(result.length !== 1) {
+        return false;
+    }
+    return Boolean(
+        result[0].class_id_equal
+     && result[0].student_id_equal
+     && result[0].author_id_equal
+     && result[0].begin_time_equal
+     && result[0].duration_equal
+     && result[0].weekdays_equal
+    );
+}
+
+/**
+ * 
+ * @param {number} virtualTaskId 
+ * @param {number} alternativeTaskId 
  */
 export async function setVirtualTaskAlternative(virtualTaskId, alternativeTaskId) {
+    if(!(await checkTasksAlternativeCompatibility(virtualTaskId, alternativeTaskId))) {
+        return false;
+    }
     const QUERY = `
     INSERT INTO ma_vt_alternative_tasks 
         (original_vt_id, alternative_vt_id) 
@@ -372,7 +413,7 @@ export async function setVirtualTaskAlternative(virtualTaskId, alternativeTaskId
         UPDATE alternative_vt_id = VALUES(alternative_vt_id);`;
     try {
         const [result, _] = await getDbPool().execute(QUERY, [virtualTaskId, alternativeTaskId]);
-        return (result.affectedRows > 0);
+        return true;
     } catch(e) {
         return null;
     }
