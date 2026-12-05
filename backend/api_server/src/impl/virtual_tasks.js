@@ -1,6 +1,6 @@
 import { getDbPool } from "../db_pool.js";
 import { UserRole } from "../middleware/authentication.js";
-import { VirtualTaskCreationData } from "../routes/tutor/virtual_tasks.js";
+import { VirtualTaskChanges, VirtualTaskCreationData } from "../routes/tutor/virtual_tasks.js";
 import { getClassMemberList, getClassName } from "./class_management.js";
 import { doesTaskIntersectPreexisting, hhmmssToMinutes } from "./tasks.js";
 import { getUserRole } from "./user_management.js";
@@ -405,8 +405,31 @@ export async function clearAllVirtualTaskSteps(virtualTaskId) {
 export async function removeVirtualTask(virtualTaskId) {
     await clearVirtualTaskAlternative(virtualTaskId);
     await clearAllVirtualTaskSteps(virtualTaskId);
-    
+
     const QUERY = `DELETE FROM ma_virtual_tasks WHERE vt_id = ?;`;
     const [result, _] = await getDbPool().execute(QUERY, [virtualTaskId]);
     return (result.affectedRows > 0);
+}
+
+/**
+ * 
+ * @param {number} virtualTaskId 
+ * @param {VirtualTaskChanges} changes 
+ */
+export async function setVirtualTaskData(virtualTaskId, changes) {
+    const updateData = {
+        title: changes.title,
+        thumbnail: changes.thumbnail,
+        routine_weekdays: changes.weekdays
+    };
+    const updatedFields = Object.keys(updateData).filter((k) => updateData[k] !== undefined);
+    const updateValues = updatedFields.map((k) => updateData[k]);
+    if(updatedFields.length > 0) {
+        const queryUpdatePart = updatedFields.map((k) => `\`${k}\` = ?`).join(', ');
+        const QUERY = `UPDATE ma_virtual_tasks SET ${queryUpdatePart} WHERE vt_id = ?;`;
+
+        const [result, _] = await getDbPool().execute(QUERY, [...updateValues, virtualTaskId]);
+        return (result.affectedRows > 0);
+    }
+    return false;
 }

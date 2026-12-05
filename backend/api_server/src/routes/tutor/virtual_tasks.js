@@ -1,6 +1,6 @@
 import { getClassMemberList } from "../../impl/class_management.js";
 import { checkTutorManagement } from "../../impl/tutor_management.js";
-import { addVirtualTaskStep, canUserSeeVirtualTask, clearVirtualTaskAlternative, createNewVirtualTask, getVirtualTaskDetails, getVirtualTasksList, removeVirtualTask, removeVirtualTaskStep, setVirtualTaskAlternative } from "../../impl/virtual_tasks.js";
+import { addVirtualTaskStep, canUserSeeVirtualTask, clearVirtualTaskAlternative, createNewVirtualTask, getVirtualTaskDetails, getVirtualTasksList, removeVirtualTask, removeVirtualTaskStep, setVirtualTaskAlternative, setVirtualTaskData } from "../../impl/virtual_tasks.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -14,6 +14,15 @@ import * as fastify from 'fastify';
  * }} VirtualTaskCreationData
  */
 export let VirtualTaskCreationData = {};
+
+/**
+ * @typedef {{
+ *  title?: string,
+ *  thumbnail?: Buffer?,
+ *  weekdays?: string | undefined
+ * }} VirtualTaskChanges
+ */
+export let VirtualTaskChanges = {};
 
 /**
  * Define las rutas de la API para la gestión de tareas virtuales/sugeridas por parte de tutores (profesionales o familiares). PREFIJO: /api/tutor
@@ -428,5 +437,58 @@ export default async function tutorVirtualTaskRoutes(fastify) {
 
         const result = await removeVirtualTask(virtualTaskId);
         return { removed: result };
+    });
+
+    fastify.put('/virtualTasks/:taskId', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            },
+            body: {
+                type: 'object',
+                required: [],
+                additionalProperties: false,
+                properties: {
+                    title: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: 255,
+                    },
+                    thumbnail: {
+                        type: 'string',
+                        nullable: true,
+                        contentEncoding: 'base64',
+                    },
+                    weekdays: {
+                        type: 'string',
+                        pattern: '^[LMXJVSD](,[LMXJVSD])*$'
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const tutorId = request.userId;
+        /** @type {number} */ const virtualTaskId = request.params.taskId;
+        if(!(await canUserSeeVirtualTask(tutorId, virtualTaskId))) {
+            return reply.code(400).send({
+                error: 'User can not access virtual task'
+            });
+        }
+
+        /** @type {{ title?: string, thumbnail?: string?, weekdays?: string }} */
+        const { thumbnail: thumbnailRaw, ...otherChanges } = request.body;
+        const thumbnail = (typeof thumbnailRaw === 'string') ? Buffer.from(thumbnailRaw, 'base64') : thumbnailRaw;
+        const virtualTaskChanges = { thumbnail, ...otherChanges };
+        
+        const result = await setVirtualTaskData(virtualTaskId, virtualTaskChanges);
+        return { modified: result };
     });
 }
