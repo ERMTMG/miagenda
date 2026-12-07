@@ -52,9 +52,9 @@ class _EditClassPageState extends State<EditClassPage> {
   }
 
   Future<void> _cargarDatos() async {
-    final todosLosUsuarios = await AdminService().obtenerUsuarios();
+    final todosLosUsuarios = await AdminService().getUsers();
 
-    final miembrosActuales = await ClassService().getMiembrosClase(_classId);
+    final miembrosActuales = await ClassService().getClassMembers(_classId);
     _oldMemberIds = miembrosActuales;
 
     _teachersControllers.clear();
@@ -247,10 +247,10 @@ class _EditClassPageState extends State<EditClassPage> {
     List<int> toRemove = _oldMemberIds.where((id) => !currentMemberIds.contains(id)).toList();
 
     for (int id in toAdd) {
-      await ClassService().anadirMiembroClase(_classId, id);
+      await ClassService().addClassMember(_classId, id);
     }
     for (int id in toRemove) {
-      await ClassService().eliminarMiembroClase(_classId, id);
+      await ClassService().deleteClassMember(_classId, id);
     }
 
     if (!mounted) return;

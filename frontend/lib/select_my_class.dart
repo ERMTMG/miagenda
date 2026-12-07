@@ -61,7 +61,7 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
               classMap['membersCount'] == null &&
               classMap['memberCount'] == null &&
               classId != null) {
-            final members = await _classService.getMiembrosClase(classId);
+            final members = await _classService.getClassMembers(classId);
             classMap['studentsCount'] = members.length;
           } else {
             classMap['studentsCount'] = classMap['studentsCount'] ??

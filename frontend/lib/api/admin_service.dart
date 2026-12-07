@@ -1,238 +1,128 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'auth_service.dart';
+import 'paginated_admin_service.dart';
 
-class AdminService {
-  final String baseUrl = 'http://10.0.2.2:3000';
+class AdminService extends PaginatedAdminService {
+  Map<String, dynamic> actualUser = {};
 
-  final AuthService _auth = AuthService();
+  int get totalUsers => totalItems;
+  set totalUsers(int value) => totalItems = value;
 
-  Map<String, dynamic> usuarioActual = {};
-  int totalPages = 1;
-  int totalUsers = 0;
-  
-  Future<List<dynamic>> obtenerUsuarios() async {
-    final String? cookie = _auth.cookie;
-
-    if (cookie == null) {
-      print('Error: No hay sesión activa en AuthService');
-      return [];
-    }
-
-    try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/api/admin/users/lite'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return data['users'] ?? [];
-      } else {
-        print('Error al obtener usuarios: ${response.statusCode}');
-        return [];
-      }
-    } catch (e) {
-      print('Excepción al conectar con la API: $e');
-      return [];
-    }
+  Future<List<dynamic>> getUsers() async {
+    final response = await sendRequest(
+      'GET',
+      '/api/admin/users/lite',
+      fallbackError: 'Error al obtener usuarios',
+    );
+    final data = decodeJson(response);
+    return data is Map ? (data['users'] ?? []) : [];
   }
 
-  Future<List<dynamic>> obtenerUsuariosPaginados(
+  Future<List<dynamic>> getPaginatedUsers(
       int numPage, {
         int pageSize = 8,
         String filter = 'none',
         String? filterTerm,
-        String order = 'default', // <--- Nuevo parámetro
-      }) async {
-    final String? cookie = _auth.cookie;
-
-    if (cookie == null) {
-      print('Error: No hay sesión activa en AuthService');
-      return [];
-    }
-
-    try {
-      final Map<String, String> queryParams = {
-        'page': numPage.toString(),
-        'pageSize': pageSize.toString(),
-        'filter': filter,
-        'order': order, // <--- Lo enviamos a la API
-      };
-
-      if (filterTerm != null && filterTerm.trim().isNotEmpty) {
-        queryParams['filterTerm'] = filterTerm.trim();
-      }
-
-      final uri = Uri.parse('$baseUrl/api/admin/users').replace(
-        queryParameters: queryParams,
-      );
-
-      final response = await http.get(
-        uri,
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        totalPages = data['totalPages'] ?? 1;
-        totalUsers = data['totalUsers'] ?? 0;
-        return data['users'] ?? [];
-      } else {
-        print('Error al obtener usuarios: ${response.statusCode}');
-        return [];
-      }
-    } catch (e) {
-      print('Excepción al conectar con la API: $e');
-      return [];
-    }
+        String order = 'default',
+      }) {
+    return fetchPaginatedAdminList(
+      '/api/admin/users',
+      numPage: numPage,
+      listKey: 'users',
+      totalCountKey: 'totalUsers',
+      pageSize: pageSize,
+      filter: filter,
+      filterTerm: filterTerm,
+      order: order,
+      fallbackError: 'Error al obtener usuarios',
+    );
   }
 
-  Future<bool> crearUsuario(Map<String, dynamic> userData) async {
-    final String? cookie = _auth.cookie;
-    if (cookie == null) {
-      print('Error: No hay sesión activa');
-      return false;
-    }
-
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/admin/users'), // Ruta de tu API[cite: 6]
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-        body: jsonEncode(userData),
-      );
-
-      if (response.statusCode == 200) {
-        return true;
-      } else {
-        print('Error al crear usuario: ${response.body}');
-        return false;
-      }
-    } catch (e) {
-      print('Excepción en crearUsuario: $e');
-      return false;
-    }
+  Future<bool> createUser(Map<String, dynamic> userData) async {
+    final response = await sendRequest(
+      'POST',
+      '/api/admin/users',
+      body: userData,
+      fallbackError: 'Error al crear usuario',
+    );
+    return response != null;
   }
 
-  Future<bool> alternarEstadoUsuario(int userId) async {
-    final String? cookie = _auth.cookie;
-    if (cookie == null) return false;
-
-    try {
-      final response = await http.delete(
-        Uri.parse('$baseUrl/api/admin/users/$userId'),
-        headers: {
-          'Cookie': cookie,
-        },
-      );
-
-      return response.statusCode == 200;
-    } catch (e) {
-      print('Excepción al alternar estado: $e');
-      return false;
-    }
+  Future<bool> switchUserState(int userId) async {
+    final response = await sendRequest(
+      'DELETE',
+      '/api/admin/users/$userId',
+      fallbackError: 'Error al alternar estado del usuario',
+    );
+    return response != null;
   }
 
-  Future<bool> cargarUsuarioPorId(int userId) async {
-    final String? cookie = _auth.cookie;
-    if (cookie == null) return false;
-
-    try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/api/admin/users/$userId'),
-        headers: {'Cookie': cookie},
-      );
-      if (response.statusCode == 200) {
-        usuarioActual = jsonDecode(response.body);
-        return true;
-      }
-    } catch (e) {
-      print('Error al obtener usuario: $e');
+  Future<bool> loadUserById(int userId) async {
+    final response = await sendRequest(
+      'GET',
+      '/api/admin/users/$userId',
+      fallbackError: 'Error al obtener usuario',
+    );
+    final data = decodeJson(response);
+    if (data is Map) {
+      actualUser = Map<String, dynamic>.from(data);
+      return true;
     }
     return false;
   }
 
-  Future<bool> modificarUsuario(int userId, Map<String, dynamic> nuevosDatos, Map<String, dynamic> datosAntiguos) async {
-    final String? cookie = _auth.cookie;
-    if (cookie == null) return false;
+  Future<bool> modifyUser(
+      int userId,
+      Map<String, dynamic> nuevosDatos,
+      Map<String, dynamic> datosAntiguos,
+      ) async {
+    final Map<String, dynamic> putBody = {
+      'username': nuevosDatos['username'],
+      if (nuevosDatos.containsKey('userImgBlob'))
+        'userImgBlob': nuevosDatos['userImgBlob'],
+    };
 
-    try {
-      final Map<String, dynamic> putBody = {
-        'username': nuevosDatos['username']
-      };
-      if (nuevosDatos.containsKey('userImgBlob')) {
-        putBody['userImgBlob'] = nuevosDatos['userImgBlob'];
-      }
+    final putResponse = await sendRequest(
+      'PUT',
+      '/api/admin/users/$userId',
+      body: putBody,
+      fallbackError: 'Error al modificar usuario',
+    );
+    if (putResponse == null) return false;
 
-      final putResponse = await http.put(
-        Uri.parse('$baseUrl/api/admin/users/$userId'),
-        headers: {'Content-Type': 'application/json', 'Cookie': cookie},
-        body: jsonEncode(putBody),
+    final String? role = nuevosDatos['userRole']?.toString();
+
+    if (role == 'student') {
+      await _syncListDiff<String>(
+        oldItems: List<String>.from(datosAntiguos['dietaryRestrictions'] ?? []),
+        newItems: List<String>.from(nuevosDatos['dietaryRestrictions'] ?? []),
+        endpoint: '/api/admin/users/$userId/dietRestrictions',
+        buildPostBody: (item) => {'restriction': item},
       );
+    } else if (role == 'family-tutor' || role == 'professional') {
+      await _syncListDiff<int>(
+        oldItems: List<int>.from(datosAntiguos['monitoredStudentIds'] ?? []),
+        newItems: List<int>.from(nuevosDatos['monitoredStudentIds'] ?? []),
+        endpoint: '/api/admin/users/$userId/managedStudents',
+        buildPostBody: (item) => {'managedStudentId': item},
+      );
+    }
 
-      if (putResponse.statusCode != 200) {
-        print('Error en PUT genérico: ${putResponse.body}');
-        return false;
-      }
+    return true;
+  }
 
-      if (nuevosDatos['userRole'] == 'student') {
-        List<String> oldDiet = List<String>.from(datosAntiguos['dietaryRestrictions'] ?? []);
-        List<String> newDiet = List<String>.from(nuevosDatos['dietaryRestrictions'] ?? []);
+  Future<void> _syncListDiff<T>({
+    required List<T> oldItems,
+    required List<T> newItems,
+    required String endpoint,
+    required Map<String, dynamic> Function(T item) buildPostBody,
+  }) async {
+    final toAdd = newItems.where((x) => !oldItems.contains(x));
+    final toRemove = oldItems.where((x) => !newItems.contains(x));
 
-        List<String> toAddDiet = newDiet.where((d) => !oldDiet.contains(d)).toList();
-        List<String> toRemoveDiet = oldDiet.where((d) => !newDiet.contains(d)).toList();
-
-        for (String restriction in toAddDiet) {
-          await http.post(
-            Uri.parse('$baseUrl/api/admin/users/$userId/dietRestrictions'),
-            headers: {'Content-Type': 'application/json', 'Cookie': cookie},
-            body: jsonEncode({'restriction': restriction}),
-          );
-        }
-        for (String restriction in toRemoveDiet) {
-          await http.delete(
-            Uri.parse('$baseUrl/api/admin/users/$userId/dietRestrictions/$restriction'),
-            headers: {'Cookie': cookie},
-          );
-        }
-      }
-
-      if (nuevosDatos['userRole'] == 'family-tutor' || nuevosDatos['userRole'] == 'professional') {
-        List<int> oldStudents = List<int>.from(datosAntiguos['monitoredStudentIds'] ?? []);
-        List<int> newStudents = List<int>.from(nuevosDatos['monitoredStudentIds'] ?? []);
-
-        // Calcular diferencias
-        List<int> toAddStudents = newStudents.where((s) => !oldStudents.contains(s)).toList();
-        List<int> toRemoveStudents = oldStudents.where((s) => !newStudents.contains(s)).toList();
-
-        for (int studentId in toAddStudents) {
-          await http.post(
-            Uri.parse('$baseUrl/api/admin/users/$userId/managedStudents'),
-            headers: {'Content-Type': 'application/json', 'Cookie': cookie},
-            body: jsonEncode({'managedStudentId': studentId}),
-          );
-        }
-        for (int studentId in toRemoveStudents) {
-          await http.delete(
-            Uri.parse('$baseUrl/api/admin/users/$userId/managedStudents/$studentId'),
-            headers: {'Cookie': cookie},
-          );
-        }
-      }
-
-      return true;
-    } catch (e) {
-      print('Error al modificar listas del usuario: $e');
-      return false;
+    for (final item in toAdd) {
+      await sendRequest('POST', endpoint, body: buildPostBody(item));
+    }
+    for (final item in toRemove) {
+      await sendRequest('DELETE', '$endpoint/$item');
     }
   }
 }

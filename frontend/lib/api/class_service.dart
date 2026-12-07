@@ -1,13 +1,8 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'auth_service.dart';
+import 'paginated_admin_service.dart';
 
-class ClassService {
-  final String baseUrl = 'http://10.0.2.2:3000';
-  final AuthService _auth = AuthService();
-
-  int totalPages = 1;
-  int totalClasses = 0;
+class ClassService extends PaginatedAdminService {
+  int get totalClasses => totalItems;
+  set totalClasses(int value) => totalItems = value;
 
   Future<List<dynamic>> getClasses(
       int numPage, {
@@ -15,173 +10,79 @@ class ClassService {
         String filter = 'none',
         String? filterTerm,
         String order = 'default',
-      }) async {
-    final String? cookie = _auth.cookie;
-
-    if (cookie == null) {
-      print('Error: No hay sesión activa en AuthService');
-      return [];
-    }
-
-    try {
-      final Map<String, String> queryParams = {
-        'page': numPage.toString(),
-        'pageSize': pageSize.toString(),
-        'filter': filter,
-        'order': order,
-      };
-
-      if (filterTerm != null && filterTerm.trim().isNotEmpty) {
-        queryParams['filterTerm'] = filterTerm.trim();
-      }
-
-      final uri = Uri.parse('$baseUrl/api/admin/classes').replace(
-        queryParameters: queryParams,
-      );
-
-      final response = await http.get(
-        uri,
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        totalPages = data['totalPages'] ?? 1;
-        totalClasses = data['totalClasses'] ?? 0;
-        return data['classes'] ?? [];
-      } else {
-        print('Error al obtener clases: ${response.statusCode} - ${response.body}');
-        return [];
-      }
-    } catch (e) {
-      print('Excepción al conectar con la API: $e');
-      return [];
-    }
+      }) {
+    return fetchPaginatedAdminList(
+      '/api/admin/classes',
+      numPage: numPage,
+      listKey: 'classes',
+      totalCountKey: 'totalClasses',
+      pageSize: pageSize,
+      filter: filter,
+      filterTerm: filterTerm,
+      order: order,
+      fallbackError: 'Error al obtener clases',
+    );
   }
 
   Future<int?> createClass(Map<String, dynamic> data) async {
-    final String? cookie = _auth.cookie;
-    if (cookie == null) {
-      print('Error: No hay sesión activa');
-      return null;
+    final response = await sendRequest(
+      'POST',
+      '/api/admin/classes',
+      body: data,
+      fallbackError: 'Error al crear clase',
+    );
+    final decoded = decodeJson(response);
+    if (decoded is Map) {
+      return parseIntId(decoded['classId'] ?? decoded['id']);
     }
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/admin/classes'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-        body: jsonEncode(data),
-      );
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        // Asegúrate de que tu backend devuelve { "classId": ID } o { "id": ID }
-        final responseData = jsonDecode(response.body);
-        return responseData['classId'] ?? responseData['id'];
-      } else {
-        print('Error al crear clase: ${response.body}');
-        return null;
-      }
-    } catch (e) {
-      print('Excepción en createClass: $e');
-      return null;
-    }
+    return null;
   }
 
-  Future<bool> anadirMiembroClase(int classId, int userId) async {
-    final String? cookie = _auth.cookie;
-    if (cookie == null) return false;
-
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/admin/classes/$classId/members'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-        body: jsonEncode({'userId': userId}), // Mandamos userId en el body como exige el esquema
-      );
-
-      return response.statusCode == 200 || response.statusCode == 201;
-    } catch (e) {
-      print('Error al añadir miembro a la clase: $e');
-      return false;
-    }
+  Future<bool> addClassMember(int classId, int userId) async {
+    final response = await sendRequest(
+      'POST',
+      '/api/admin/classes/$classId/members',
+      body: {'userId': userId},
+      fallbackError: 'Error al añadir miembro a la clase',
+    );
+    return response != null;
   }
 
-// 1. Actualizar datos básicos (pictograma y curso)
   Future<bool> updateClass(int classId, Map<String, dynamic> data) async {
-    final String? cookie = _auth.cookie;
-    if (cookie == null) return false;
-
-    try {
-      final response = await http.put(
-        Uri.parse('$baseUrl/api/admin/classes/$classId'),
-        headers: {'Content-Type': 'application/json', 'Cookie': cookie},
-        body: jsonEncode(data),
-      );
-      return response.statusCode == 200;
-    } catch (e) {
-      print('Error al actualizar clase: $e');
-      return false;
-    }
+    final response = await sendRequest(
+      'PUT',
+      '/api/admin/classes/$classId',
+      body: data,
+      fallbackError: 'Error al actualizar clase',
+    );
+    return response != null;
   }
 
-  // 2. Obtener los IDs de los miembros actuales
-  Future<List<int>> getMiembrosClase(int classId) async {
-    final String? cookie = _auth.cookie;
-    if (cookie == null) return [];
-
-    try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/api/admin/classes/$classId/members'),
-        headers: {'Cookie': cookie},
-      );
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return List<int>.from(data['userIds'] ?? []);
-      }
-      return [];
-    } catch (e) {
-      print('Error al obtener miembros: $e');
-      return [];
-    }
+  Future<List<int>> getClassMembers(int classId) async {
+    final response = await sendRequest(
+      'GET',
+      '/api/admin/classes/$classId/members',
+      fallbackError: 'Error al obtener miembros',
+    );
+    final data = decodeJson(response);
+    return data is Map ? List<int>.from(data['userIds'] ?? []) : [];
   }
 
-  // 3. Eliminar a un miembro
-  Future<bool> eliminarMiembroClase(int classId, int memberId) async {
-    final String? cookie = _auth.cookie;
-    if (cookie == null) return false;
-
-    try {
-      final response = await http.delete(
-        Uri.parse('$baseUrl/api/admin/classes/$classId/members/$memberId'),
-        headers: {'Cookie': cookie},
-      );
-      return response.statusCode == 200;
-    } catch (e) {
-      print('Error al eliminar miembro: $e');
-      return false;
-    }
+  Future<bool> deleteClassMember(int classId, int memberId) async {
+    final response = await sendRequest(
+      'DELETE',
+      '/api/admin/classes/$classId/members/$memberId',
+      fallbackError: 'Error al eliminar miembro',
+    );
+    return response != null;
   }
 
   Future<bool> deleteClass(int classId) async {
-    final String? cookie = _auth.cookie;
-    if (cookie == null) return false;
-    try{
-      final response = await http.delete(
-        Uri.parse('$baseUrl/api/admin/classes/$classId'),
-        headers: {
-          'Cookie': cookie,
-        },
-      );
-      return response.statusCode == 200;
-    }catch(e){
-      print('Excepción al alternar estado: $e');
-      return false;
-    }
+    final response = await sendRequest(
+      'DELETE',
+      '/api/admin/classes/$classId',
+      fallbackError: 'Error al eliminar clase',
+    );
+    return response != null;
   }
 }
