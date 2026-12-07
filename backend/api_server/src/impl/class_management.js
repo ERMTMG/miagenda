@@ -250,3 +250,34 @@ export async function getClassName(classId) {
     } 
     return rows[0].class_name;
 }
+
+/**
+ * 
+ * @param {number} classId 
+ * @returns {Promise<Array<{
+ *  id: number,
+ *  imgBlob: string?,
+ *  name: string
+ * }>>}
+ */
+export async function getLoginStudentsFromClass(classId) {
+    const QUERY = `SELECT
+        c.member_id,
+        u.user_img,
+        u.user_name
+    FROM
+        ma_class_members c
+        LEFT JOIN ma_students s ON s.user_id = c.member_id
+        LEFT JOIN ma_users u ON u.user_id = c.member_id
+    WHERE u.usable = TRUE
+        AND c.class_id = ?;`;
+    /** @type {[Array<object & { user_img: Buffer? }>, _]} */
+    const [rows, _] = await getDbPool().query(QUERY, [classId]);
+    return rows.map((row) => {
+        return {
+            id: row.user_id,
+            imgBlob: (row.user_img === null) ? null : row.user_img.toString('base64'),
+            name: row.user_name
+        };
+    });
+}
