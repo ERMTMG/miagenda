@@ -1,501 +1,163 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'auth_service.dart';
+import 'base_task_service.dart';
 
-class StudentTaskManager {
-  final String baseUrl = 'http://10.0.2.2:3000';
-  final AuthService _auth = AuthService();
-
-  String? lastError;
+class StudentTaskManager extends BaseTaskService {
   Map<String, dynamic> tareaActual = {};
   Map<String, dynamic> configActual = {};
 
-  /// Si [until] es null, el backend aplica su defecto (hoy + 7 días).
-  Future<List<dynamic>> getTasks({DateTime? until}) async {
-    final String? cookie = _auth.cookie;
-
-    if (cookie == null) {
-      print('Error: No hay sesión activa en AuthService');
-      return [];
-    }
-
-    try {
-      final Map<String, String> queryParams = {};
-      if (until != null) {
-        queryParams['until'] = until.toUtc().toIso8601String();
-      }
-
-      final uri = Uri.parse('$baseUrl/api/student/tasks').replace(
-        queryParameters: queryParams.isNotEmpty ? queryParams : null,
-      );
-
-      final response = await http.get(
-        uri,
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return data['tasks'] ?? [];
-      } else {
-        print('Error al obtener tareas del alumno: ${response.statusCode} - ${response.body}');
-        return [];
-      }
-    } catch (e) {
-      print('Excepción al conectar con la API de tareas: $e');
-      return [];
-    }
+  Future<List> getTasks({DateTime? until}) {
+    return fetchTasksList(
+      '/api/student/tasks',
+      until: until,
+      fallbackError: 'Error al obtener tareas del alumno',
+    );
   }
 
-  /// Obtiene las tareas programadas para el día actual (hasta las 23:59:59 de hoy).
-  Future<List<dynamic>> getTodayTasks() async {
+  Future<List> getTodayTasks() {
     final now = DateTime.now();
     final endOfToday = DateTime(now.year, now.month, now.day, 23, 59, 59);
     return getTasks(until: endOfToday);
   }
 
-  /// Crea una nueva tarea del alumno (POST /api/student/tasks).
   Future<int?> createTask(Map<String, dynamic> payload) async {
-    final String? cookie = _auth.cookie;
-    lastError = null;
-
-    if (cookie == null) {
-      lastError = 'No hay sesión activa.';
-      return null;
-    }
-
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/student/tasks'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-        body: jsonEncode(payload),
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        return int.tryParse((data['taskId'] ?? '').toString());
-      } else {
-        try {
-          final errData = jsonDecode(response.body);
-          final String rawErr =
-          (errData['error'] ?? errData['message'] ?? '').toString();
-          if (rawErr == 'Task must not intersect others') {
-            lastError = 'Ya tienes otra tarea a esa hora. Elige otro horario.';
-          } else if (rawErr == 'Invalid date') {
-            lastError = 'La fecha u hora seleccionada no es válida.';
-          } else {
-            lastError = rawErr.isNotEmpty
-                ? rawErr
-                : 'Error al crear la tarea (${response.statusCode})';
-          }
-        } catch (_) {
-          lastError = 'Error al crear la tarea (${response.statusCode})';
+    final response = await sendRequest(
+      'POST',
+      '/api/student/tasks',
+      body: payload,
+      fallbackError: 'Error al crear la tarea',
+      errorMapper: (rawErr) {
+        if (rawErr == 'Task must not intersect others') {
+          return 'Ya tienes otra tarea a esa hora. Elige otro horario.';
         }
-        print('Error en createTask: ${response.statusCode} - ${response.body}');
-        return null;
-      }
-    } catch (e) {
-      lastError = 'No se pudo conectar con el servidor.';
-      print('Excepción en createTask: $e');
-      return null;
-    }
+        if (rawErr == 'Invalid date') {
+          return 'La fecha u hora seleccionada no es válida.';
+        }
+        return rawErr;
+      },
+    );
+    return extractIdFromResponse(decodeJson(response));
   }
 
-  /// Añade un paso a una tarea propia (POST /api/tasks/{taskId}/steps).
   Future<bool> addTaskStep(
       int taskId, {
         required String step,
         required String beginTime,
         required String endTime,
       }) async {
-    final String? cookie = _auth.cookie;
-    lastError = null;
-
-    if (cookie == null) {
-      lastError = 'No hay sesión activa.';
-      return false;
-    }
-
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/tasks/$taskId/steps'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-        body: jsonEncode({
-          'step': step,
-          'beginTime': beginTime,
-          'endTime': endTime,
-        }),
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        return data['added'] == true;
-      } else {
-        try {
-          final errData = jsonDecode(response.body);
-          lastError = (errData['error'] ?? 'Error al guardar el paso').toString();
-        } catch (_) {
-          lastError = 'Error al guardar el paso (${response.statusCode})';
-        }
-        print('Error en addTaskStep: ${response.statusCode} - ${response.body}');
-        return false;
-      }
-    } catch (e) {
-      lastError = 'No se pudo conectar con el servidor.';
-      print('Excepción en addTaskStep: $e');
-      return false;
-    }
+    final response = await sendRequest(
+      'POST',
+      '/api/tasks/$taskId/steps',
+      body: {
+        'step': step,
+        'beginTime': beginTime,
+        'endTime': endTime,
+      },
+      fallbackError: 'Error al guardar el paso',
+    );
+    final data = decodeJson(response);
+    return data is Map && data['added'] == true;
   }
 
   Future<bool> getTaskDetails(int taskId) async {
-    final String? cookie = _auth.cookie;
-    if (cookie == null) return false;
-
-    try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/api/tasks/$taskId'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        tareaActual = Map<String, dynamic>.from(jsonDecode(response.body));
-        return true;
-      } else {
-        return false;
-      }
-    } catch (e) {
-      print('Excepción en getTaskDetails($taskId): $e');
-      return false;
+    final details = await fetchDetailsMap(
+      '/api/tasks/$taskId',
+      fallbackError: 'Error al obtener detalles de la tarea',
+    );
+    if (details != null) {
+      tareaActual = details;
+      return true;
     }
+    return false;
   }
 
-  /// Modifica título y/o miniatura de una tarea propia (PUT /api/tasks/{taskId}).
   Future<bool> updateTask(int taskId, Map<String, dynamic> taskChanges) async {
-    final String? cookie = _auth.cookie;
-    lastError = null;
-
-    if (cookie == null) {
-      lastError = 'No hay sesión activa.';
-      return false;
-    }
-
-    try {
-      final response = await http.put(
-        Uri.parse('$baseUrl/api/student/tasks/$taskId'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-        body: jsonEncode(taskChanges),
-      );
-
-      if (response.statusCode == 200) {
-        return true;
-      } else {
-        try {
-          final errData = jsonDecode(response.body);
-          lastError = (errData['error'] ?? 'Error al modificar la tarea').toString();
-        } catch (_) {
-          lastError = 'Error al modificar la tarea (${response.statusCode})';
-        }
-        print('Error en updateTask: ${response.statusCode} - ${response.body}');
-        return false;
-      }
-    } catch (e) {
-      lastError = 'No se pudo conectar con el servidor.';
-      print('Excepción en updateTask: $e');
-      return false;
-    }
+    final response = await sendRequest(
+      'PUT',
+      '/api/student/tasks/$taskId',
+      body: taskChanges,
+      fallbackError: 'Error al modificar la tarea',
+    );
+    return response != null;
   }
 
-  /// Elimina un paso de una tarea propia (DELETE /api/tasks/{taskId}/steps/{stepName}).
   Future<bool> deleteTaskStep(int taskId, String stepName) async {
-    final String? cookie = _auth.cookie;
-    lastError = null;
-
-    if (cookie == null) {
-      lastError = 'No hay sesión activa.';
-      return false;
-    }
-
-    try {
-      final encodedStep = Uri.encodeComponent(stepName);
-      final response = await http.delete(
-        Uri.parse('$baseUrl/api/tasks/$taskId/steps/$encodedStep'),
-        headers: {
-          'Cookie': cookie,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        return true;
-      } else {
-        print('Error en deleteTaskStep: ${response.statusCode} - ${response.body}');
-        return false;
-      }
-    } catch (e) {
-      print('Excepción en deleteTaskStep: $e');
-      return false;
-    }
+    final encodedStep = Uri.encodeComponent(stepName);
+    final response = await sendRequest(
+      'DELETE',
+      '/api/tasks/$taskId/steps/$encodedStep',
+      fallbackError: 'Error al eliminar el paso',
+    );
+    return response != null;
   }
 
-  /// Cambia el estado completado/no completado de la tarea (POST /api/student/tasks/{taskId}/completed).
   Future<bool> toggleTaskCompletion(int taskId) async {
-    final String? cookie = _auth.cookie;
-    lastError = null;
-
-    if (cookie == null) {
-      lastError = 'No hay sesión activa.';
-      return false;
-    }
-
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/student/tasks/$taskId/completed'),
-        headers: {
-          'Cookie': cookie,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        return true;
-      } else {
-        try {
-          final errData = jsonDecode(response.body);
-          lastError = (errData['error'] ?? 'Error al actualizar el estado').toString();
-        } catch (_) {
-          lastError = 'Error al actualizar el estado (${response.statusCode})';
-        }
-        print('Error en toggleTaskCompletion: ${response.statusCode} - ${response.body}');
-        return false;
-      }
-    } catch (e) {
-      lastError = 'No se pudo conectar con el servidor.';
-      print('Excepción en toggleTaskCompletion: $e');
-      return false;
-    }
+    final response = await sendRequest(
+      'POST',
+      '/api/student/tasks/$taskId/completed',
+      fallbackError: 'Error al actualizar el estado',
+    );
+    return response != null;
   }
 
-  /// Elimina una tarea propia junto con sus pasos (DELETE /api/tasks/{taskId}).
-  /// Elimina una tarea del alumno (DELETE /api/student/tasks/{taskId}).
   Future<bool> deleteTask(int taskId) async {
-    final String? cookie = _auth.cookie;
-    lastError = null;
-
-    if (cookie == null) {
-      lastError = 'No hay sesión activa.';
-      return false;
+    final response = await sendRequest(
+      'DELETE',
+      '/api/student/tasks/$taskId',
+      fallbackError: 'Error al eliminar la tarea',
+    );
+    final data = decodeJson(response);
+    if (data is Map && data['removed'] == true) {
+      return true;
     }
-
-    try {
-      final response = await http.delete(
-        Uri.parse('$baseUrl/api/student/tasks/$taskId'),
-        headers: {
-          'Cookie': cookie,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data['removed'] == true) {
-          return true;
-        }
-        lastError = 'No se pudo eliminar la tarea.';
-        return false;
-      } else {
-        try {
-          final errData = jsonDecode(response.body);
-          lastError =
-              (errData['error'] ?? 'Error al eliminar la tarea').toString();
-        } catch (_) {
-          lastError = 'Error al eliminar la tarea (${response.statusCode})';
-        }
-        print('Error en deleteTask: ${response.statusCode} -${response.body}');
-        return false;
-      }
-    } catch (e) {
-      lastError = 'No se pudo conectar con el servidor.';
-      print('Excepción en deleteTask: $e');
-      return false;
+    if (response != null) {
+      lastError = 'No se pudo eliminar la tarea.';
     }
+    return false;
   }
 
   Future<List> getStudentVirtualTasksPool({
     required DateTime forDay,
     String basePath = '/api/student',
   }) async {
-    final String? cookie = _auth.cookie;
-    lastError = null;
+    final response = await sendRequest(
+      'GET',
+      '$basePath/virtualTasksPool',
+      queryParameters: {'forDay': formatDateSql(forDay)},
+      fallbackError: 'Error al obtener tareas',
+    );
 
-    if (cookie == null) {
-      lastError = 'No hay sesión activa.';
-      return [];
+    final decoded = decodeJson(response);
+    if (decoded is Map) {
+      return parseMapList(decoded['virtualTasks'] ?? decoded['tasks']);
     }
-
-    final String formattedDay =
-        '${forDay.year.toString().padLeft(4, '0')}-'
-        '${forDay.month.toString().padLeft(2, '0')}-'
-        '${forDay.day.toString().padLeft(2, '0')}';
-
-    try {
-      final uri = Uri.parse('$baseUrl$basePath/virtualTasksPool').replace(
-        queryParameters: {'forDay': formattedDay},
-      );
-
-      final response = await http.get(
-        uri,
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map) {
-          final rawList = decoded['virtualTasks'] ?? decoded['tasks'] ?? [];
-          if (rawList is List) {
-            return rawList
-                .whereType()
-                .map((item) => Map<String, dynamic>.from(item))
-                .toList();
-          }
-        }
-        return [];
-      } else {
-        try {
-          final errData = jsonDecode(response.body);
-          lastError = (errData['error'] ??
-              errData['message'] ??
-              'Error al obtener tareas (${response.statusCode})')
-              .toString();
-        } catch (_) {
-          lastError = 'Error al obtener tareas (${response.statusCode})';
-        }
-        print(
-            'Error en getStudentVirtualTasksPool: ${response.statusCode} - ${response.body}');
-        return [];
-      }
-    } catch (e) {
-      lastError = 'No se pudo conectar con el servidor.';
-      print('Excepción en getStudentVirtualTasksPool: $e');
-      return [];
-    }
+    return [];
   }
 
-  Future? getStudentVirtualTaskPoolDetails(int taskId) async {
-    final String? cookie = _auth.cookie;
-    lastError = null;
-
-    if (cookie == null) {
-      lastError = 'No hay sesión activa.';
-      return null;
-    }
-
-    try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/api/student/virtualTasksPool/$taskId'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map) {
-          return Map<String, dynamic>.from(decoded);
-        }
-        return null;
-      } else {
-        try {
-          final errData = jsonDecode(response.body);
-          lastError = (errData['error'] ??
-              errData['message'] ??
-              'Error al obtener detalles de la tarea (${response.statusCode})')
-              .toString();
-        } catch (_) {
-          lastError =
-          'Error al obtener detalles de la tarea (${response.statusCode})';
-        }
-        return null;
-      }
-    } catch (e) {
-      lastError = 'No se pudo conectar con el servidor.';
-      return null;
-    }
+  Future? getStudentVirtualTaskPoolDetails(int taskId) {
+    return fetchDetailsMap(
+      '/api/student/virtualTasksPool/$taskId',
+      fallbackError: 'Error al obtener detalles de la tarea',
+    );
   }
 
-  /// Añade una tarea virtual del pool al horario del alumno para [forDay]
-  /// (`POST /api/student/virtualTasksPool/{taskId}/realize`).
   Future<int?> realizeVirtualTask(
       int taskId, {
         required DateTime forDay,
       }) async {
-    final String? cookie = _auth.cookie;
-    lastError = null;
-
-    if (cookie == null) {
-      lastError = 'No hay sesión activa.';
-      return null;
-    }
-
-    final String formattedDay =
-        '${forDay.year.toString().padLeft(4, '0')}-'
-        '${forDay.month.toString().padLeft(2, '0')}-'
-        '${forDay.day.toString().padLeft(2, '0')}';
-
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/student/virtualTasksPool/$taskId/realize'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': cookie,
-        },
-        body: jsonEncode({'forDay': formattedDay}),
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map && decoded['taskId'] != null) {
-          return int.tryParse(decoded['taskId'].toString());
+    final response = await sendRequest(
+      'POST',
+      '/api/student/virtualTasksPool/$taskId/realize',
+      body: {'forDay': formatDateSql(forDay)},
+      fallbackError: 'No se pudo añadir la tarea al horario',
+      errorMapper: (rawErr) {
+        if (rawErr == 'Task intersects existing tasks') {
+          return 'Ya tienes otra tarea programada en ese horario.';
         }
-        return null;
-      } else {
-        try {
-          final errData = jsonDecode(response.body);
-          final String rawErr =
-          (errData['error'] ?? errData['message'] ?? '').toString();
-          if (rawErr == 'Task intersects existing tasks') {
-            lastError = 'Ya tienes otra tarea programada en ese horario.';
-          } else if (rawErr == 'Invalid date for task') {
-            lastError = 'La tarea no está disponible en esa fecha.';
-          } else {
-            lastError = rawErr.isNotEmpty
-                ? rawErr
-                : 'No se pudo añadir la tarea al horario (${response.statusCode})';
-          }
-        } catch (_) {
-          lastError =
-          'No se pudo añadir la tarea al horario (${response.statusCode})';
+        if (rawErr == 'Invalid date for task') {
+          return 'La tarea no está disponible en esa fecha.';
         }
-        return null;
-      }
-    } catch (e) {
-      lastError = 'No se pudo conectar con el servidor.';
-      return null;
-    }
+        return rawErr;
+      },
+    );
+    return extractIdFromResponse(decodeJson(response));
   }
 }
