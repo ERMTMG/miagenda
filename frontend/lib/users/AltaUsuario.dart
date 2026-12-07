@@ -25,7 +25,7 @@ class _AddUserPageState extends State<AddUserPage> {
 
   // FUNCION DE LA API
   Future<void> _cargarEstudiantes() async {
-    final todosLosUsuarios = await AdminService().obtenerUsuarios();
+    final todosLosUsuarios = await AdminService().getUsers();
 
     setState(() {
       _estudiantesDisponibles = todosLosUsuarios
@@ -182,7 +182,7 @@ class _AddUserPageState extends State<AddUserPage> {
       if (studentIds.isNotEmpty) userData['monitoredStudentIds'] = studentIds;
 
       // Llamada a la API
-      final bool exito = await AdminService().crearUsuario(userData);
+      final bool exito = await AdminService().createUser(userData);
 
       if (exito && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

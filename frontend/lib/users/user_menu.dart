@@ -97,7 +97,7 @@ class _UsersMenuState extends State<UsersMenu> {
     final String activeFilter = searchTerm.isNotEmpty ? 'name' : _selectedFilter;
 
     final servicio = AdminService();
-    final usuariosApi = await servicio.obtenerUsuariosPaginados(
+    final usuariosApi = await servicio.getPaginatedUsers(
       targetPage,
       pageSize: _itemsPerPage,
       filter: activeFilter,
@@ -488,14 +488,14 @@ class _UsersMenuState extends State<UsersMenu> {
                               setState(() => _isLoading = true);
 
                               final servicio = AdminService();
-                              final exito = await servicio.cargarUsuarioPorId(user['id']);
+                              final exito = await servicio.loadUserById(user['id']);
 
                               if (!mounted) return;
 
                               setState(() => _isLoading = false);
 
                               if (exito) {
-                                final fullUserData = servicio.usuarioActual;
+                                final fullUserData = servicio.actualUser;
 
                                 final resultado = await navigator.push(
                                   MaterialPageRoute(
@@ -540,7 +540,7 @@ class _UsersMenuState extends State<UsersMenu> {
                             ),
                             onPressed: () async {
                               final exito =
-                              await AdminService().alternarEstadoUsuario(user['id']);
+                              await AdminService().switchUserState(user['id']);
 
                               if (exito && mounted) {
                                 setState(() {

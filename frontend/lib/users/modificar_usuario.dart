@@ -69,7 +69,7 @@ class _EditUserPageState extends State<EditUserPage> {
   }
 
   Future<void> _cargarDatosExtra() async {
-    final todosLosUsuarios = await AdminService().obtenerUsuarios();
+    final todosLosUsuarios = await AdminService().getUsers();
     _estudiantesDisponibles = todosLosUsuarios
         .where((u) => (u['userRole'] ?? u['role']) == 'student')
         .toList();
@@ -203,7 +203,7 @@ class _EditUserPageState extends State<EditUserPage> {
       final int userId = widget.userData['id'];
 
       // Llamamos al servicio pasándole LOS DOS MAPAS (nuevos y antiguos)
-      final bool exito = await AdminService().modificarUsuario(userId, nuevosDatos, widget.userData);
+      final bool exito = await AdminService().modifyUser(userId, nuevosDatos, widget.userData);
 
       if (!mounted) return;
 

@@ -40,7 +40,7 @@ class _AddClassPageState extends State<AddClassPage> {
   }
 
   Future<void> _cargarUsuarios() async {
-    final todosLosUsuarios = await AdminService().obtenerUsuarios();
+    final todosLosUsuarios = await AdminService().getUsers();
     setState(() {
       _profesoresDisponibles = todosLosUsuarios.where((u) => u['userRole'] == 'professional').toList();
       _alumnosDisponibles = todosLosUsuarios.where((u) => u['userRole'] == 'student').toList();
@@ -237,7 +237,7 @@ class _AddClassPageState extends State<AddClassPage> {
         }
 
         for (int userId in miembrosAAnadir) {
-          await ClassService().anadirMiembroClase(newClassId, userId);
+          await ClassService().addClassMember(newClassId, userId);
         }
 
         messenger.showSnackBar(SnackBar(content: Text('Clase "$className" creada con miembros'), backgroundColor: Colors.green));

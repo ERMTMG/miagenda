@@ -225,13 +225,13 @@ class _ClassesMenuState extends State<ClassesMenu> {
     );
   }
 
-  Future<void> _confirmarEliminacion(int classId) async {
+  Future<void> _confirmarEliminacion(int classId, String className) async {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text('Eliminar clase'),
-          content: Text('¿Estás seguro de que deseas eliminar la clase "$classId"? Esta acción no se puede deshacer.'),
+          content: Text('¿Estás seguro de que deseas eliminar la clase "$className"? Esta acción no se puede deshacer.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -527,7 +527,7 @@ class _ClassesMenuState extends State<ClassesMenu> {
                             child: IconButton(
                               tooltip: 'Eliminar clase',
                               icon: const Icon(Icons.delete_outline, color: Colors.black87, size: 22),
-                              onPressed: () => _confirmarEliminacion(classId),
+                              onPressed: () => _confirmarEliminacion(classId, className),
                             ),
                           ),
                         ],
