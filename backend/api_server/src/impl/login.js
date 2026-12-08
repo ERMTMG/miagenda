@@ -84,3 +84,13 @@ export default async function login(username, password) {
     const sessionCode = await createNewSession(userId);
     return sessionCode;
 }
+
+/**
+ * 
+ * @param {string} sessionId 
+ */
+export async function invalidateSession(sessionId) {
+    const QUERY = `DELETE FROM ma_sessions WHERE session_id = ?;`;
+    const [result, _] = await getDbPool().execute(QUERY, [sessionId]);
+    return (result.affectedRows > 0); 
+}

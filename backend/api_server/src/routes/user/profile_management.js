@@ -1,6 +1,8 @@
+import { invalidateSession } from "../../impl/login.js";
 import { setUserPassword } from "../../impl/profile_management.js";
 import { getUserById } from "../../impl/user_management.js";
 import { authenticate } from "../../middleware/authentication.js";
+import cookie from '@fastify/cookie';
 import * as fastify from 'fastify';
 
 /**
@@ -59,5 +61,19 @@ export default async function userProfileManagementRoutes(fastify) {
         return {
             success: result
         };
-    })
+    });
+
+    fastify.post('/logout', {}, async (request, reply) => {
+        const sessionId = request.sessionId;
+        const result = await invalidateSession(sessionId);
+        reply.setCookie('sessionId', 'expired', {
+            expires: new Date(), // Poner el tiempo de expiración en este instante hace que la cookie se borre
+            httpOnly: true,
+            secure: true,
+            sameSite: 'lax',
+            path: '/',
+        }).send({ 
+            success: result 
+        });
+    });
 }
