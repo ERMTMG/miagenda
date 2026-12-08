@@ -7,6 +7,9 @@ import '../components/app_colors.dart';
 import '../components/custom_app_bar.dart';
 import '../components/pill_pagination.dart';
 import '../components/arasaac_pictogram_box.dart';
+import 'dart:convert';
+import '../api/professional_manager.dart';
+import 'editar_tarea_virtual.dart';
 
 class TaskStepViewItem {
   final String text;
@@ -138,13 +141,76 @@ class _TaskViewPageState extends State<TaskViewPage> {
     return null;
   }
 
+  final ProfessionalManager _professionalManager = ProfessionalManager();
+  late String _currentTitle;
+  String? _currentWeekdaysLabel;
+  Uint8List? _currentThumbnailBytes;
+  bool _wasModified = false;
+
   @override
   void initState() {
     super.initState();
     _isCompletedInApi = widget.initialIsCompletedInApi;
+    _currentTitle = widget.taskTitle;
+    _currentWeekdaysLabel = widget.weekdaysLabel;
+    _currentThumbnailBytes = widget.mainThumbnailBytes;
     _steps = [];
     _plans = widget.alternativePlans ?? [];
     _initializeData();
+  }
+
+  Future<void> _reloadVirtualTaskFromApi() async {
+    if (widget.taskId == null) return;
+    final details = await _professionalManager.getVirtualTaskDetails(
+      widget.taskId!,
+    );
+    if (!mounted || details is! Map) return;
+
+    final String newTitle =
+    (details['title'] ?? _currentTitle).toString().trim();
+    final String? newWeekdays = details['weekdays']?.toString();
+
+    Uint8List? newThumbBytes = _currentThumbnailBytes;
+    if (details.containsKey('thumbnail')) {
+      final rawThumb = details['thumbnail'];
+      if (rawThumb == null || rawThumb.toString().isEmpty) {
+        newThumbBytes = null;
+      } else if (rawThumb is String) {
+        try {
+          newThumbBytes = base64Decode(rawThumb);
+        } catch (_) {}
+      }
+    }
+
+    final List<TaskStepViewItem> loadedSteps = [];
+    if (details['steps'] is List) {
+      for (final s in details['steps']) {
+        if (s is Map) {
+          final String text =
+          (s['stepName'] ?? s['step'] ?? s['name'] ?? 'Paso').toString();
+          final String? pictoId =
+          (s['pictogramId'] ?? s['pictogram'])?.toString();
+          loadedSteps.add(
+            TaskStepViewItem(
+              text: text,
+              keyword: text.toLowerCase(),
+              directImageUrl: (pictoId != null && pictoId.isNotEmpty)
+                  ? 'https://static.arasaac.org/pictograms/$pictoId/${pictoId}_300.png'
+                  : null,
+            ),
+          );
+        }
+      }
+    }
+
+    setState(() {
+      _currentTitle = newTitle.isNotEmpty ? newTitle : _currentTitle;
+      _currentWeekdaysLabel = newWeekdays ?? _currentWeekdaysLabel;
+      _currentThumbnailBytes = newThumbBytes;
+      _steps = loadedSteps;
+      _currentPage = 0;
+      _wasModified = true;
+    });
   }
 
   @override
@@ -342,7 +408,10 @@ class _TaskViewPageState extends State<TaskViewPage> {
     }
   }
 
-  Future<void> _handleDeleteTap({bool allowFallbackApiDelete = false}) async {
+  Future<void> _handleDeleteTap({
+    bool allowFallbackApiDelete = false,
+    bool allowFallbackVirtualDelete = false,
+  }) async {
     if (_isUpdatingApi) return;
 
     if (!_confirmingDelete) {
@@ -373,6 +442,36 @@ class _TaskViewPageState extends State<TaskViewPage> {
       }
       if (!mounted) return;
       Navigator.of(context).pop({'deleted': true});
+      return;
+    }
+
+    if (allowFallbackVirtualDelete && widget.taskId != null) {
+      final messenger = ScaffoldMessenger.of(context);
+      final navigator = Navigator.of(context);
+      final bool ok =
+      await _professionalManager.deleteVirtualTask(widget.taskId!);
+      if (!mounted) return;
+      if (ok) {
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Tarea virtual eliminada correctamente'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        navigator.pop({'deleted': true});
+      } else {
+        setState(() => _isUpdatingApi = false);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              _professionalManager.lastError ??
+                  'No se pudo eliminar la tarea virtual',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
       return;
     }
 
@@ -417,6 +516,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
     Navigator.pop(context, {
       'completedSteps': _completedCount,
       'isCompletedInApi': _isCompletedInApi,
+      'modified': _wasModified,
     });
   }
 
@@ -871,8 +971,9 @@ class _TaskViewPageState extends State<TaskViewPage> {
                           child: SizedBox(
                             height: 48,
                             child: ElevatedButton.icon(
-                              onPressed:
-                              _isUpdatingApi || widget.onEditTask == null
+                              onPressed: _isUpdatingApi ||
+                                  (widget.onEditTask == null &&
+                                      widget.taskId == null)
                                   ? null
                                   : () async {
                                 _deleteConfirmTimer?.cancel();
@@ -881,7 +982,28 @@ class _TaskViewPageState extends State<TaskViewPage> {
                                           () => _confirmingDelete = false);
                                 }
                                 setState(() => _isUpdatingApi = true);
-                                await widget.onEditTask!();
+                                if (widget.onEditTask != null) {
+                                  await widget.onEditTask!();
+                                } else {
+                                  final edited =
+                                  await Navigator.push<bool>(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          EditVirtualTaskPage(
+                                            virtualTaskId: widget.taskId!,
+                                            initialTaskData: {
+                                              'title': _currentTitle,
+                                              'weekdays':
+                                              _currentWeekdaysLabel,
+                                            },
+                                          ),
+                                    ),
+                                  );
+                                  if (edited == true) {
+                                    await _reloadVirtualTaskFromApi();
+                                  }
+                                }
                                 if (mounted) {
                                   setState(
                                           () => _isUpdatingApi = false);
@@ -909,10 +1031,13 @@ class _TaskViewPageState extends State<TaskViewPage> {
                           child: SizedBox(
                             height: 48,
                             child: ElevatedButton.icon(
-                              onPressed:
-                              _isUpdatingApi || widget.onDeleteTask == null
+                              onPressed: _isUpdatingApi ||
+                                  (widget.onDeleteTask == null &&
+                                      widget.taskId == null)
                                   ? null
-                                  : () => _handleDeleteTap(),
+                                  : () => _handleDeleteTap(
+                                allowFallbackVirtualDelete: true,
+                              ),
                               icon: Icon(
                                 _confirmingDelete
                                     ? Icons.delete_forever_rounded

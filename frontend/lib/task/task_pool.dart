@@ -125,10 +125,13 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
     }
 
     if (!mounted) return;
+    final bool isManagementView =
+        _isTeacherOrTutor || widget.studentId != null || widget.classId != null;
+
     setState(() {
       _allTasks = tasks.isNotEmpty
           ? tasks
-          : List.from(_sampleTasks);
+          : (isManagementView ? [] : List.from(_sampleTasks));
       _currentPage = 1;
       _isLoading = false;
     });
@@ -217,7 +220,7 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
       }
     }
 
-    await Navigator.push(
+    final result = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => TaskViewPage(
@@ -235,6 +238,23 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
         ),
       ),
     );
+
+    if (!mounted || result is! Map) return;
+
+    if (result['deleted'] == true) {
+      setState(() {
+        _allTasks.removeWhere((t) {
+          final id = int.tryParse((t['id'] ?? t['vt_id'] ?? '').toString());
+          return id != null && id == vtId;
+        });
+        if (_currentPage > _totalPages) {
+          _currentPage = _totalPages;
+        }
+      });
+      await _loadVirtualTasks();
+    } else if (result['modified'] == true) {
+      await _loadVirtualTasks();
+    }
   }
 
   Uint8List? _decodeThumbnail(Map<String, dynamic> task) {

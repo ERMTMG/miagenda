@@ -369,4 +369,71 @@ class ProfessionalManager extends BaseTaskService {
       fallbackError: 'Error al obtener detalles de la tarea',
     );
   }
+
+  /// Modifica título, miniatura y/o días de la semana de una tarea virtual.
+  /// Nota: el esquema del servidor (PUT /api/tutor/virtualTasks/:taskId) solo admite
+  /// los campos `title`, `thumbnail` y `weekdays`.
+  Future<bool> updateVirtualTask({
+    required int virtualTaskId,
+    String? title,
+    String? thumbnailBase64,
+    bool clearThumbnail = false,
+    String? weekdays,
+  }) async {
+    final Map<String, dynamic> body = {};
+
+    if (title != null && title.trim().isNotEmpty) {
+      body['title'] = title.trim();
+    }
+    if (clearThumbnail) {
+      body['thumbnail'] = null;
+    } else if (thumbnailBase64 != null) {
+      body['thumbnail'] = thumbnailBase64;
+    }
+    if (weekdays != null && weekdays.trim().isNotEmpty) {
+      body['weekdays'] = weekdays.trim();
+    }
+
+    if (body.isEmpty) return true;
+
+    final response = await sendRequest(
+      'PUT',
+      '/api/tutor/virtualTasks/$virtualTaskId',
+      body: body,
+      fallbackError: 'Error al modificar la tarea virtual',
+    );
+    return response != null;
+  }
+
+  /// Elimina una tarea virtual completa (DELETE /api/tutor/virtualTasks/:taskId).
+  Future<bool> deleteVirtualTask(int virtualTaskId) async {
+    final response = await sendRequest(
+      'DELETE',
+      '/api/tutor/virtualTasks/$virtualTaskId',
+      fallbackError: 'Error al eliminar la tarea virtual',
+    );
+    final decoded = decodeJson(response);
+    if (decoded is Map && decoded.containsKey('removed')) {
+      return decoded['removed'] == true;
+    }
+    return response != null;
+  }
+
+  /// Elimina un paso concreto de una tarea virtual por su nombre.
+  Future<bool> deleteVirtualTaskStep({
+    required int virtualTaskId,
+    required String stepName,
+  }) async {
+    final String encodedName = Uri.encodeComponent(stepName.trim());
+    final response = await sendRequest(
+      'DELETE',
+      '/api/tutor/virtualTasks/$virtualTaskId/steps/$encodedName',
+      fallbackError: 'Error al eliminar el paso de la tarea virtual',
+    );
+    final decoded = decodeJson(response);
+    if (decoded is Map && decoded.containsKey('removed')) {
+      return decoded['removed'] == true;
+    }
+    return response != null;
+  }
 }
