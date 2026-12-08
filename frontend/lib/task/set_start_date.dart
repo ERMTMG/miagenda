@@ -3,10 +3,11 @@ import '../api/arasaac_service.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
 import '../components/user_accesibility_info.dart';
+import 'set_start_hour.dart';
 
 class SetStartDatePage extends StatefulWidget {
   final DateTime? initialDateTime;
-  final ValueChanged? onConfirmDateTime;
+  final ValueChanged<DateTime>? onConfirmDateTime;
 
   const SetStartDatePage({
     super.key,
@@ -23,15 +24,11 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
   final ArasaacService _arasaacService = ArasaacService();
 
   ArasaacPictogram? _pictoCalendario;
-  ArasaacPictogram? _pictoHora;
 
   late DateTime _selectedDate;
-  late int _hourTens;
-  late int _hourUnits;
-  late int _minuteTens;
-  late int _minuteUnits;
+  late DateTime _initialTimeSource;
 
-  static const List _weekdays = [
+  static const List<String> _weekdays = [
     'Lunes',
     'Martes',
     'Miércoles',
@@ -41,7 +38,7 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
     'Domingo',
   ];
 
-  static const List _months = [
+  static const List<String> _months = [
     'Enero',
     'Febrero',
     'Marzo',
@@ -60,33 +57,22 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
   void initState() {
     super.initState();
     final DateTime base = widget.initialDateTime ?? DateTime.now();
+    _initialTimeSource = base;
     _selectedDate = DateTime(base.year, base.month, base.day);
-
-    final int h = base.hour.clamp(0, 23);
-    final int m = base.minute.clamp(0, 59);
-
-    _hourTens = h ~/ 10;
-    _hourUnits = h % 10;
-    _minuteTens = m ~/ 10;
-    _minuteUnits = m % 10;
-
-    _loadPictograms();
+    _loadPictogram();
   }
 
-  Future<void> _loadPictograms() async {
+  Future<void> _loadPictogram() async {
     try {
-      final results = await Future.wait([
-        _arasaacService.searchPictograms('calendario'),
-        _arasaacService.searchPictograms('hora'),
-      ]);
-
+      final results = await _arasaacService.searchPictograms('calendario');
       if (!mounted) return;
-      setState(() {
-        if (results[0].isNotEmpty) _pictoCalendario = results[0].first;
-        if (results[1].isNotEmpty) _pictoHora = results[1].first;
-      });
+      if (results.isNotEmpty) {
+        setState(() {
+          _pictoCalendario = results.first;
+        });
+      }
     } catch (_) {
-      // Fallbacks visuales activos si no hay red
+      // Fallback visual activo si no hay red
     }
   }
 
@@ -108,53 +94,32 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
-  void _stepTimeDigit(int slotIndex, int delta) {
-    setState(() {
-      int currentHour = (_hourTens * 10) + _hourUnits;
-      int currentMinute = (_minuteTens * 10) + _minuteUnits;
-
-      switch (slotIndex) {
-        case 0: // Decenas de hora (0..2 manteniendo hora <= 23)
-          int nextTens = (_hourTens + delta + 3) % 3;
-          int nextHour = (nextTens * 10) + _hourUnits;
-          if (nextHour > 23) nextHour = 23;
-          currentHour = nextHour;
-          break;
-        case 1: // Unidades de hora (ciclo 00..23)
-          currentHour = (currentHour + delta + 24) % 24;
-          break;
-        case 2: // Decenas de minuto (0..5)
-          int nextMinTens = (_minuteTens + delta + 6) % 6;
-          currentMinute = (nextMinTens * 10) + _minuteUnits;
-          break;
-        case 3: // Unidades de minuto (ciclo 00..59)
-          currentMinute = (currentMinute + delta + 60) % 60;
-          break;
-      }
-
-      _hourTens = currentHour ~/ 10;
-      _hourUnits = currentHour % 10;
-      _minuteTens = currentMinute ~/ 10;
-      _minuteUnits = currentMinute % 10;
-    });
-  }
-
-  void _confirmSelection() {
-    final int hour = ((_hourTens * 10) + _hourUnits).clamp(0, 23);
-    final int minute = ((_minuteTens * 10) + _minuteUnits).clamp(0, 59);
-
-    final DateTime finalDateTime = DateTime(
+  Future<void> _goToHourSelection() async {
+    final DateTime dateWithInitialTime = DateTime(
       _selectedDate.year,
       _selectedDate.month,
       _selectedDate.day,
-      hour,
-      minute,
+      _initialTimeSource.hour,
+      _initialTimeSource.minute,
     );
 
-    if (widget.onConfirmDateTime != null) {
-      widget.onConfirmDateTime!(finalDateTime);
-    } else {
-      Navigator.pop(context, finalDateTime);
+    final dynamic result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SetStartHourPage(
+          selectedDate: _selectedDate,
+          initialDateTime: dateWithInitialTime,
+          onConfirmDateTime: widget.onConfirmDateTime,
+        ),
+      ),
+    );
+
+    if (result is DateTime && mounted) {
+      if (widget.onConfirmDateTime != null) {
+        widget.onConfirmDateTime!(result);
+      } else {
+        Navigator.pop(context, result);
+      }
     }
   }
 
@@ -165,8 +130,8 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
     final tomorrow = today.add(const Duration(days: 1));
     final dayAfter = today.add(const Duration(days: 2));
 
-    final String weekdayName = _weekdays[_selectedDate.weekday - 1].toString();
-    final String monthName = _months[_selectedDate.month - 1].toString();
+    final String weekdayName = _weekdays[_selectedDate.weekday - 1];
+    final String monthName = _months[_selectedDate.month - 1];
 
     return ListenableBuilder(
       listenable: _accessibilityInfo,
@@ -176,9 +141,6 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
         final Color softPill = _accessibilityInfo.softPillColor;
         final Color primary = _accessibilityInfo.primaryColor;
         final Color cardBg = _accessibilityInfo.cardColor;
-        final Color digitCardBg = _accessibilityInfo.isDarkMode
-            ? _accessibilityInfo.cardColor
-            : const Color(0xFFD9D9D9);
         final double btnScale = _accessibilityInfo.buttonScale.clamp(0.85, 1.2);
 
         return Scaffold(
@@ -188,11 +150,11 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
           ),
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
+              padding:
+              const EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. CABECERA: Pictograma calendario + "Seleccionar día"
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -229,10 +191,7 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
                       ),
                     ],
                   ),
-
-                  const SizedBox(height: 12),
-
-                  // 2. BOTONES RÁPIDOS DE DÍA (Hoy / Mañana / Pasado)
+                  const SizedBox(height: 14),
                   Row(
                     children: [
                       Expanded(
@@ -275,12 +234,10 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
                       ),
                     ],
                   ),
-
-                  const SizedBox(height: 12),
-
-                  // 3. SELECTOR DE FECHA CON FLECHAS GRANDES [ (<<)  Fecha  (>>) ]
+                  const SizedBox(height: 14),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 14),
                     decoration: BoxDecoration(
                       color: softPill,
                       borderRadius: BorderRadius.circular(24),
@@ -308,7 +265,8 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
                         ),
                         Expanded(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                            padding:
+                            const EdgeInsets.symmetric(horizontal: 8.0),
                             child: Column(
                               children: [
                                 Text(
@@ -365,138 +323,15 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
                       ],
                     ),
                   ),
-
-                  const SizedBox(height: 24),
-
-                  // 4. CABECERA HORA: Pictograma reloj + "Seleccionar hora"
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      if (_pictoHora != null)
-                        Image.network(
-                          _pictoHora!.imageUrl,
-                          width: 72,
-                          height: 72,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => Icon(
-                            Icons.access_time_rounded,
-                            size: 62,
-                            color: textCol,
-                          ),
-                        )
-                      else
-                        Icon(
-                          Icons.access_time_rounded,
-                          size: 62,
-                          color: textCol,
-                        ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          'Seleccionar hora',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.w400,
-                            color: textCol,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // 5. SELECTOR DIGITAL DE HORA HH : MM
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: _buildDigitColumn(
-                          value: _hourTens,
-                          slotIndex: 0,
-                          cardBg: digitCardBg,
-                          pillColor: softPill,
-                          textColor: textCol,
-                          btnScale: btnScale,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildDigitColumn(
-                          value: _hourUnits,
-                          slotIndex: 1,
-                          cardBg: digitCardBg,
-                          pillColor: softPill,
-                          textColor: textCol,
-                          btnScale: btnScale,
-                        ),
-                      ),
-
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 11,
-                              height: 11,
-                              decoration: BoxDecoration(
-                                color: softPill,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            Container(
-                              width: 11,
-                              height: 11,
-                              decoration: BoxDecoration(
-                                color: softPill,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      Expanded(
-                        child: _buildDigitColumn(
-                          value: _minuteTens,
-                          slotIndex: 2,
-                          cardBg: digitCardBg,
-                          pillColor: softPill,
-                          textColor: textCol,
-                          btnScale: btnScale,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildDigitColumn(
-                          value: _minuteUnits,
-                          slotIndex: 3,
-                          cardBg: digitCardBg,
-                          pillColor: softPill,
-                          textColor: textCol,
-                          btnScale: btnScale,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 32),
-
-                  // 6. BOTONES INFERIORES: Volver + Confirmar
+                  const SizedBox(height: 36),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       const StandardBackButton(),
-
                       InkWell(
                         customBorder: const CircleBorder(),
-                        onTap: _confirmSelection,
+                        onTap: _goToHourSelection,
                         child: Container(
                           width: 66 * btnScale,
                           height: 66 * btnScale,
@@ -519,17 +354,15 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 8),
                 ],
               ),
             ),
           ),
-
-          // 7. PIE DE PÁGINA COPYRIGHT
           bottomNavigationBar: Container(
             color: _accessibilityInfo.cardColor,
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            padding:
+            const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: Row(
               children: [
                 Icon(Icons.copyright, size: 14, color: textCol),
@@ -588,79 +421,6 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildDigitColumn({
-    required int value,
-    required int slotIndex,
-    required Color cardBg,
-    required Color pillColor,
-    required Color textColor,
-    required double btnScale,
-  }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () => _stepTimeDigit(slotIndex, 1),
-          child: Container(
-            width: 58,
-            height: 30 * btnScale,
-            decoration: BoxDecoration(
-              color: pillColor,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.keyboard_double_arrow_up,
-              size: 24,
-              color: Colors.black87,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          height: 80,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          alignment: Alignment.center,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              '$value',
-              style: TextStyle(
-                fontSize: 48,
-                fontWeight: FontWeight.w400,
-                color: textColor,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () => _stepTimeDigit(slotIndex, -1),
-          child: Container(
-            width: 58,
-            height: 30 * btnScale,
-            decoration: BoxDecoration(
-              color: pillColor,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.keyboard_double_arrow_down,
-              size: 24,
-              color: Colors.black87,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
