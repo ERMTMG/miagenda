@@ -88,6 +88,17 @@ class _ProfilePageState extends State<ProfilePage> {
     return 'Ninguna';
   }
 
+  bool _hasAutonomyPermission(dynamic raw) {
+    if (raw is bool) return raw;
+    if (raw is num) return raw == 1;
+    if (raw is Map &&
+        raw['data'] is List &&
+        (raw['data'] as List).isNotEmpty) {
+      return (raw['data'] as List).first == 1;
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final String rawName =
@@ -101,6 +112,11 @@ class _ProfilePageState extends State<ProfilePage> {
     );
     final String roleKey = _profileMap['role']?.toString() ??
         (_isOwnProfile ? 'professional' : 'student');
+    final bool hasAutonomy =
+    _hasAutonomyPermission(_profileMap['autonomyPermission']);
+    final bool showPersonalizationButton = _isOwnProfile
+        ? (roleKey != 'student' || hasAutonomy)
+        : (roleKey == 'student' && !hasAutonomy);
     final String roleLabel = (_nombresRoles[roleKey] ?? roleKey).toString();
     final String dietaryRestrictions =
     _formatDietaryRestrictions(_profileMap['dietaryRestrictions']);
@@ -108,6 +124,7 @@ class _ProfilePageState extends State<ProfilePage> {
     (_profileMap['imageBinary'] ?? _profileMap['imgBlob'])?.toString();
     final bool hasCustomImage =
         userImageBase64 != null && userImageBase64.trim().isNotEmpty;
+
 
     return ListenableBuilder(
       listenable: _accessibility,
@@ -210,62 +227,64 @@ class _ProfilePageState extends State<ProfilePage> {
 
                   const SizedBox(height: 28),
 
-                  // 3. BOTÓN PRESIONABLE "Ir a personalización" (siempre visible)
-                  ElevatedButton(
-                    onPressed: widget.onPersonalizationTap ??
-                            () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                              const AccessibilityMenuPage(),
-                            ),
-                          );
-                        },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: pillBg,
-                      foregroundColor: textCol,
-                      elevation: 3,
-                      shadowColor: Colors.black38,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 14 * btnScale,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(28),
-                        side: BorderSide(
-                          color: primary.withValues(alpha: 0.55),
-                          width: 1.5,
+                  // 3. BOTÓN PRESIONABLE "Ir a personalización"
+                  if (showPersonalizationButton) ...[
+                    ElevatedButton(
+                      onPressed: widget.onPersonalizationTap ??
+                              () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                const AccessibilityMenuPage(),
+                              ),
+                            );
+                          },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: pillBg,
+                        foregroundColor: textCol,
+                        elevation: 3,
+                        shadowColor: Colors.black38,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 14 * btnScale,
                         ),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.draw_outlined,
-                          size: 28,
-                          color: textCol,
-                        ),
-                        Expanded(
-                          child: Text(
-                            'Ir a personalización',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 18 * fScale,
-                              fontWeight: FontWeight.w500,
-                              color: textCol,
-                            ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(28),
+                          side: BorderSide(
+                            color: primary.withValues(alpha: 0.55),
+                            width: 1.5,
                           ),
                         ),
-                        Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 20,
-                          color: textCol,
-                        ),
-                      ],
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.draw_outlined,
+                            size: 28,
+                            color: textCol,
+                          ),
+                          Expanded(
+                            child: Text(
+                              'Ir a personalización',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 18 * fScale,
+                                fontWeight: FontWeight.w500,
+                                color: textCol,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 20,
+                            color: textCol,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                     const SizedBox(height: 24),
+                  ],
 
                   // 4, 5 y 6: Solo cuando se ve el perfil de otra persona
                   if (!_isOwnProfile) ...[

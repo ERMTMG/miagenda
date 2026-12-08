@@ -110,6 +110,135 @@ class ProfessionalManager extends BaseTaskService {
     return collected;
   }
 
+  Map<String, dynamic> _normalizeStudentMap(dynamic raw) {
+    final map = Map<String, dynamic>.from(raw as Map);
+    if (map['imageBinary'] == null && map['imgBlob'] != null) {
+      map['imageBinary'] = map['imgBlob'];
+    }
+    if (map['name'] == null && map['username'] != null) {
+      map['name'] = map['username'];
+    }
+    map['role'] ??= map['userRole'] ?? 'student';
+    return map;
+  }
+
+  bool _isCurrentProfessor(Map<String, dynamic> member) {
+    final int? currentUserId = parseIntId(
+      profileData['id'] ?? profileData['userId'] ?? profileData['user_id'],
+    );
+    final int? memberId = parseIntId(
+      member['id'] ?? member['userId'] ?? member['user_id'],
+    );
+    if (currentUserId != null && memberId != null && currentUserId == memberId) {
+      return true;
+    }
+
+    final String myName = (profileData['username'] ?? profileData['name'] ?? '')
+        .toString()
+        .trim()
+        .toLowerCase();
+    final String memberName = (member['username'] ?? member['name'] ?? '')
+        .toString()
+        .trim()
+        .toLowerCase();
+    if (myName.isNotEmpty && myName == memberName) {
+      return true;
+    }
+
+    return false;
+  }
+
+  /// Obtiene todos los alumnos de una clase concreta, excluyendo al profesor.
+  Future<List> getClassMembers(int classId) async {
+    if (!hasProfile) {
+      await getProfile();
+    }
+
+    // 1. Ruta autenticada de profesional (devuelve solo alumnos de la clase)
+    final response = await sendRequest(
+      'GET',
+      '/api/professional/classes/$classId/members',
+      fallbackError: 'Error al obtener los alumnos de la clase',
+    );
+
+    final decoded = decodeJson(response);
+    if (decoded is Map && decoded['users'] is List) {
+      return parseMapList(decoded['users'])
+          .map(_normalizeStudentMap)
+          .where((m) => m['role'] != 'professional' && m['role'] == 'student')
+          .toList();
+    }
+
+    // 2. Respaldo con la ruta pública de clase filtrando al profesor
+    final fallbackResponse = await sendRequest(
+      'GET',
+      '/api/classes/$classId/users',
+      requireAuth: false,
+      fallbackError: 'Error al obtener los alumnos de la clase',
+    );
+
+    final fallbackDecoded = decodeJson(fallbackResponse);
+    if (fallbackDecoded is Map && fallbackDecoded['users'] is List) {
+      lastError = null;
+      return parseMapList(fallbackDecoded['users'])
+          .map(_normalizeStudentMap)
+          .where((m) => m['role'] != 'professional')
+          .toList();
+    }
+
+    return [];
+  }
+
+  /// Obtiene todos los alumnos asignados al profesor/tutor.
+  Future<List> getManagedStudents({
+    bool forceRefresh = false,
+  }) async {
+    if (forceRefresh || !hasProfile) {
+      await getProfile();
+    }
+
+    // 1. Endpoint directo de alumnos tutorizados
+    final response = await sendRequest(
+      'GET',
+      '/api/tutor/managedStudents',
+      fallbackError: 'Error al obtener alumnos asignados',
+    );
+
+    final decoded = decodeJson(response);
+    if (decoded is Map && decoded['users'] is List) {
+      return parseMapList(decoded['users'])
+          .map(_normalizeStudentMap)
+          .toList();
+    }
+
+    // 2. Respaldo: buscar por ID en las clases del profesor si la ruta aún no está desplegada
+    final Set<int> managedIds = monitoredStudentIds.toSet();
+    if (managedIds.isEmpty) {
+      lastError = null;
+      return [];
+    }
+
+    final Map<int, Map<String, dynamic>> foundById = {};
+    for (final c in allClasses) {
+      final int? cId = parseIntId(c['id'] ?? c['classId']);
+      if (cId == null) continue;
+
+      final students = await getClassMembers(cId);
+      for (final student in students) {
+        final int? sId = parseIntId(student['id']);
+        if (sId != null && managedIds.contains(sId)) {
+          foundById[sId] = student;
+        }
+      }
+    }
+
+    lastError = null;
+    return monitoredStudentIds
+        .where(foundById.containsKey)
+        .map((id) => foundById[id]!)
+        .toList();
+  }
+
   String _weekdayLetterFromDate(DateTime date) {
     const letters = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
     return letters[(date.weekday - 1).clamp(0, 6)];

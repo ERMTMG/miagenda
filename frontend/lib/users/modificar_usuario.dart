@@ -52,7 +52,15 @@ class _EditUserPageState extends State<EditUserPage> {
       _selectedRole = 'Tutor';
     } else {
       _selectedRole = 'Alumno';
+
     }
+    final dynamic rawAutonomy = widget.userData['autonomyPermission'];
+    _accessibilityEditPermission = rawAutonomy == true ||
+        rawAutonomy == 1 ||
+        (rawAutonomy is Map &&
+            rawAutonomy['data'] is List &&
+            (rawAutonomy['data'] as List).isNotEmpty &&
+            rawAutonomy['data'][0] == 1);
 
     _currentImagePath = widget.userData['imageBinary'];
 
@@ -164,7 +172,9 @@ class _EditUserPageState extends State<EditUserPage> {
         'userRole': apiRole,
       };
 
+      // En _updateUser(), dentro del bloque if (apiRole == 'student'):
       if (apiRole == 'student') {
+        nuevosDatos['autonomyPermission'] = _accessibilityEditPermission;
         nuevosDatos['dietaryRestrictions'] = _allergensControllers
             .map((c) => c.text.trim())
             .where((t) => t.isNotEmpty)

@@ -74,10 +74,14 @@ class AdminService extends PaginatedAdminService {
       Map<String, dynamic> nuevosDatos,
       Map<String, dynamic> datosAntiguos,
       ) async {
+    final String? role = nuevosDatos['userRole']?.toString();
+
     final Map<String, dynamic> putBody = {
       'username': nuevosDatos['username'],
       if (nuevosDatos.containsKey('userImgBlob'))
         'userImgBlob': nuevosDatos['userImgBlob'],
+      if (role == 'student' && nuevosDatos['autonomyPermission'] is bool)
+        'autonomyPermission': nuevosDatos['autonomyPermission'],
     };
 
     final putResponse = await sendRequest(
@@ -87,8 +91,6 @@ class AdminService extends PaginatedAdminService {
       fallbackError: 'Error al modificar usuario',
     );
     if (putResponse == null) return false;
-
-    final String? role = nuevosDatos['userRole']?.toString();
 
     if (role == 'student') {
       await _syncListDiff<String>(

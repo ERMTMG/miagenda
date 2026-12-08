@@ -55,32 +55,14 @@ class _ViewStudentsPageState extends State<ViewStudentsPage> {
   Future<void> _loadManagedStudents() async {
     setState(() => _isLoading = true);
 
-    if (_professionalManager.monitoredStudentIds.isEmpty &&
-        !_professionalManager.hasProfile) {
-      await _professionalManager.getProfile();
-    }
-
-    final Set<int> managedIds = _professionalManager.monitoredStudentIds.toSet();
-    if (managedIds.isEmpty) {
-      if (!mounted) return;
-      setState(() {
-        _students = [];
-        _currentPage = 0;
-        _isLoading = false;
-      });
-      return;
-    }
-
     final List students =
-    await _professionalManager.getStudentsFromUsersEndpoint(
-      allowedIds: managedIds,
-    );
+    await _professionalManager.getManagedStudents();
 
     if (!mounted) return;
     setState(() {
-      _students = students;
-      _currentPage = 0;
-      _isLoading = false;
+    _students = students;
+    _currentPage = 0;
+    _isLoading = false;
     });
   }
 

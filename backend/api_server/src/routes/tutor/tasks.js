@@ -2,6 +2,7 @@ import { checkTutorManagement } from "../../impl/tutor_management.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 import { getStudentTasksList } from "../../impl/tasks.js";
+import { getTutorManagedStudents, getUserById } from "../../impl/user_management.js";
 
 /**
  * Define las rutas de la API para la gestión de tareas por parte de tutores (profesionales o familiares). PREFIJO: /api/tutor
@@ -59,6 +60,24 @@ export default async function tutorTaskRoutes(fastify) {
             total: tasks.length,
             tasks
         };
+    });
+
+    
+
+    // Dentro de la función de rutas con prefijo /api/tutor:
+    fastify.get('/managedStudents', async (request, _) => { // GET /api/tutor/managedStudents
+        const tutorId = request.userId;
+        const studentIds = await getTutorManagedStudents(tutorId);
+        const users = [];
+
+        for (const studentId of studentIds) {
+            const student = await getUserById(studentId);
+            if (student && student.usable) {
+            users.push(student);
+            }
+        }
+
+        return { users };
     });
 
 }

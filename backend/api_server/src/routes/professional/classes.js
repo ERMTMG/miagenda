@@ -1,4 +1,5 @@
 import { getClassMemberList } from "../../impl/class_management.js";
+import { getUserById } from "../../impl/user_management.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -28,11 +29,33 @@ export default async function professionalClassRoutes(fastify) {
         /** @type {number} */ const profId = request.userId;
         /** @type {number} */ const classId = request.params.classId;
         const classMembers = await getClassMemberList(classId);
-        if(classMembers.find(profId) === undefined) {
+
+        const isMember = classMembers.some((member) => {
+            const memberId = (member !== null && typeof member === 'object')
+                ? (member.id ?? member.userId ?? member.user_id)
+                : member;
+            return Number(memberId) === Number(profId);
+        });
+
+        if (!isMember) {
             return reply.code(400).send({
                 error: 'User is not in class'
             });
         }
-        return { classMembers };
+
+        const users = [];
+        for (const member of classMembers) {
+            const memberId = (member !== null && typeof member === 'object')
+                ? Number(member.id ?? member.userId ?? member.user_id)
+                : Number(member);
+            if (!memberId || memberId === Number(profId)) continue;
+
+            const user = await getUserById(memberId);
+            if (user && user.role === UserRole.STUDENT && user.usable) {
+                users.push(user);
+            }
+        }
+
+        return { users };
     });
 }

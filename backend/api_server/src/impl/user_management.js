@@ -415,13 +415,23 @@ export async function getUserById(userId) {
     };
 
     // 3. Añadir los detalles específicos dependiendo del rol
+    // 3. Dentro de getUserById(userId), en el bloque if (role === 'student'):
     if (role === 'student') {
-        const [studentRows] = await getDbPool().execute(`SELECT autonomy_permission FROM ma_students WHERE user_id = ?;`, [userId]);
-        userData.autonomyPermission = studentRows.length > 0 ? studentRows[0].autonomy_permission : false;
+        const [studentRows] = await getDbPool().execute(
+            `SELECT autonomy_permission FROM ma_students WHERE user_id = ?;`,
+            [userId]
+        );
+        const rawPerm = studentRows.length > 0 ? studentRows[0].autonomy_permission : 0;
+        userData.autonomyPermission = Buffer.isBuffer(rawPerm)
+            ? rawPerm[0] === 1
+            : Boolean(rawPerm);
 
-        const [dietRows] = await getDbPool().execute(`SELECT student_restriction FROM ma_student_diets WHERE student_id = ?;`, [userId]);
+        const [dietRows] = await getDbPool().execute(
+            `SELECT student_restriction FROM ma_student_diets WHERE student_id = ?;`,
+            [userId]
+        );
         userData.dietaryRestrictions = dietRows.map(r => r.student_restriction);
-    } else if(role !== 'administrator') {
+    } else if (role !== 'administrator') {
         userData.monitoredStudentIds = await getTutorManagedStudents(userId);
     }
 
@@ -535,9 +545,13 @@ async function setGenericUserData(userId, username, userImgBlob) {
  * @returns {Promise<boolean>}
  */
 async function setStudentAutoPermission(userId, autonomyPermission) {
-    const QUERY = `UPDATE ma_students SET autonomy_permission = ? WHERE user_id = ?;`
-    const [result, _] = await getDbPool().execute(QUERY, [autonomyPermission, userId]);
-    return (result.affectedRows > 0);
+    const role = await getUserRole(userId);
+    if (role !== UserRole.STUDENT) {
+        return false;
+    }
+    const QUERY = `UPDATE ma_students SET autonomy_permission = ? WHERE user_id = ?;`;
+    await getDbPool().execute(QUERY, [autonomyPermission ? 1 : 0, userId]);
+    return true;
 }
 
 /**

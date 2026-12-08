@@ -178,7 +178,12 @@ class _AddUserPageState extends State<AddUserPage> {
         'userImgBlob': base64Image,
       };
 
-      if (allergens.isNotEmpty) userData['dietaryRestrictions'] = allergens;
+      if (apiRole == 'student') {
+        userData['autonomyPermission'] = _accessibilityEditPermission;
+        if (allergens.isNotEmpty) {
+          userData['dietaryRestrictions'] = allergens;
+        }
+      }
       if (studentIds.isNotEmpty) userData['monitoredStudentIds'] = studentIds;
 
       // Llamada a la API

@@ -7,6 +7,9 @@ import '../components/back_buttons.dart';
 import '../components/user_accesibility_info.dart';
 import '../task/alta_tarea.dart';
 import '../task/task_pool.dart';
+// Añade este import arriba en class_info_page.dart:
+import '../users/profile.dart';
+
 
 class ClassInfoPage extends StatefulWidget {
   final Map<String, dynamic> classData;
@@ -56,23 +59,17 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
     return [];
   }
 
+  // Sustituye _loadClassStudents() por este:
   Future<void> _loadClassStudents() async {
+    final int? classId = int.tryParse(
+      (widget.classData['id'] ?? widget.classData['classId'] ?? '').toString(),
+    );
+
+    if (classId == null) return;
+
     setState(() => _isLoadingStudents = true);
 
-    final Set<int> classStudentIds = _extractStudentIds(widget.classData);
-    Set<int> filterIds = classStudentIds;
-
-    if (filterIds.isEmpty) {
-      if (_professionalManager.monitoredStudentIds.isEmpty &&
-          !_professionalManager.hasProfile) {
-        await _professionalManager.getProfile();
-      }
-      filterIds = _professionalManager.monitoredStudentIds.toSet();
-    }
-
-    final students = await _professionalManager.getStudentsFromUsersEndpoint(
-      allowedIds: filterIds,
-    );
+    final students = await _professionalManager.getClassMembers(classId);
 
     if (!mounted) return;
     setState(() {
@@ -406,10 +403,22 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                                     InkWell(
                                       borderRadius: BorderRadius.circular(16),
                                       onTap: () {
+                                        final safeStudent =
+                                        Map<String, dynamic>.from(student);
                                         if (widget.onViewStudentProfileTap !=
                                             null) {
                                           widget.onViewStudentProfileTap!(
-                                            Map<String, dynamic>.from(student),
+                                            safeStudent,
+                                          );
+                                        } else {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (context) => ProfilePage(
+                                                userData: safeStudent,
+                                                isCurrentUser: false,
+                                              ),
+                                            ),
                                           );
                                         }
                                       },
