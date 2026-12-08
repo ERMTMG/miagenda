@@ -45,6 +45,7 @@ class _ProfilePageState extends State<ProfilePage> {
     'administrator': 'Administrador',
   };
 
+  // En initState() de _ProfilePageState:
   @override
   void initState() {
     super.initState();
@@ -53,7 +54,14 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (_isOwnProfile) {
       _loadOwnProfile();
+    } else if (!_professionalManager.hasProfile) {
+      _loadViewerRole();
     }
+  }
+
+  Future<void> _loadViewerRole() async {
+    await _professionalManager.getProfile();
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadOwnProfile() async {
@@ -114,9 +122,15 @@ class _ProfilePageState extends State<ProfilePage> {
         (_isOwnProfile ? 'professional' : 'student');
     final bool hasAutonomy =
     _hasAutonomyPermission(_profileMap['autonomyPermission']);
+    final String viewerRole =
+        _professionalManager.profileData['role']?.toString() ?? '';
+
     final bool showPersonalizationButton = _isOwnProfile
         ? (roleKey != 'student' || hasAutonomy)
-        : (roleKey == 'student' && !hasAutonomy);
+        : (viewerRole == 'professional' &&
+        roleKey == 'student' &&
+        !hasAutonomy &&
+        targetUserId != null);
     final String roleLabel = (_nombresRoles[roleKey] ?? roleKey).toString();
     final String dietaryRestrictions =
     _formatDietaryRestrictions(_profileMap['dietaryRestrictions']);
@@ -235,8 +249,12 @@ class _ProfilePageState extends State<ProfilePage> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) =>
-                                const AccessibilityMenuPage(),
+                                builder: (context) => _isOwnProfile
+                                    ? const AccessibilityMenuPage()
+                                    : AccessibilityMenuPage(
+                                  targetStudentId: targetUserId,
+                                  targetStudentName: firstName,
+                                ),
                               ),
                             );
                           },

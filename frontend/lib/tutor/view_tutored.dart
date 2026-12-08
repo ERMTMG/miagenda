@@ -53,59 +53,17 @@ class _ViewTutoredPageState extends State<ViewTutoredPage> {
   }
 
   Future<void> _loadTutoredStudents() async {
-    if (widget.tutoredList != null) {
-      setState(() {
-        _tutoredStudents = widget.tutoredList!
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
-        _isLoading = false;
-      });
-      return;
-    }
-
     setState(() => _isLoading = true);
 
-    try {
-      final profile = await _professionalManager.getProfile();
-      final rawMonitored = profile['monitoredStudents'] ??
-          profile['monitoredStudentIds'] ??
-          [];
+    final List students =
+    await _professionalManager.getManagedStudents();
 
-      final Set<int> monitoredIds = (rawMonitored is List)
-          ? rawMonitored
-          .map((id) => int.tryParse(id.toString()))
-          .whereType<int>()
-          .toSet()
-          : <int>{};
-
-      if (monitoredIds.isEmpty) {
-        if (!mounted) return;
-        setState(() {
-          _tutoredStudents = [];
-          _isLoading = false;
-        });
-        return;
-      }
-
-      final students = await _professionalManager.getStudentsFromUsersEndpoint(
-        allowedIds: monitoredIds,
-      );
-
-      if (!mounted) return;
-      setState(() {
-        _tutoredStudents = students
-            .whereType()
-            .map((s) => Map<String, dynamic>.from(s))
-            .toList();
-        _isLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _tutoredStudents = [];
-        _isLoading = false;
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _tutoredStudents = students;
+      _currentPage = 0;
+      _isLoading = false;
+    });
   }
 
   void _openStudentProfile(Map<String, dynamic> studentData) {

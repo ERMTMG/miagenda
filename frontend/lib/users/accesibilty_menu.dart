@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
+import '../api/student_config_service.dart';
 import '../components/user_accesibility_info.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
 
 class AccessibilityMenuPage extends StatefulWidget {
-  const AccessibilityMenuPage({super.key});
+  final int? targetStudentId;
+  final String? targetStudentName;
+
+  const AccessibilityMenuPage({
+    super.key,
+    this.targetStudentId,
+    this.targetStudentName,
+  });
 
   @override
   State<AccessibilityMenuPage> createState() => _AccessibilityMenuPageState();
@@ -14,28 +22,43 @@ class AccessibilityMenuPage extends StatefulWidget {
 class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
   final ArasaacService _arasaacService = ArasaacService();
   final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
+  final StudentConfigService _studentConfigService = StudentConfigService();
 
-  // 3 niveles escalonados (pequeño, mediano, grande) con pills más marcados
-  static const List _sizeLevels = [
-    {'scale': 0.88, 'pillWidth': 48.0, 'pillHeight': 40.0, 'iconSize': 22.0},
-    {'scale': 1.0, 'pillWidth': 60.0, 'pillHeight': 46.0, 'iconSize': 32.0},
-    {'scale': 1.22, 'pillWidth': 72.0, 'pillHeight': 52.0, 'iconSize': 42.0},
+  bool _isLoadingStudentConfig = false;
+  double _studentButtonScale = 1.0;
+  double _studentFontScale = 1.0;
+  bool _studentIsDarkMode = false;
+  int _studentPaletteIndex = 0;
+
+  bool get _isEditingManagedStudent => widget.targetStudentId != null;
+
+  static const List<String> _apiThemeColors = [
+    'purple',
+    'blue',
+    'red',
+    'green',
+    'orange',
   ];
 
-  // Pictogramas de ARASAAC para los bloques de personalización
+  static const List _sizeLevels = [
+  {'scale': 0.88, 'pillWidth': 48.0, 'pillHeight': 40.0, 'iconSize': 22.0},
+  {'scale': 1.0, 'pillWidth': 60.0, 'pillHeight': 46.0, 'iconSize': 32.0},
+  {'scale': 1.22, 'pillWidth': 72.0, 'pillHeight': 52.0, 'iconSize': 42.0},
+  ];
+
   ArasaacPictogram? _pictoTamano;
   ArasaacPictogram? _pictoBoton;
   ArasaacPictogram? _pictoLetra;
   ArasaacPictogram? _pictoColores;
 
-  // Pictogramas de los 8 huecos de temas de colores
   final List<String> _themeKeywords = [
-    'hada',   // 0: purple (Seluvis Lila)
-    'playa',  // 1: blue (Playa)
-    'volcán', // 2: red (Volcán)
-    'prado',  // 3: green (Prado)
-    'sol',    // 4: orange (Sol)
+    'hada',   // 0: purple
+    'playa',  // 1: blue
+    'volcán', // 2: red
+    'prado',  // 3: green
+    'sol',    // 4: orange
   ];
+
   final List<ArasaacPictogram?> _themePictograms =
   List<ArasaacPictogram?>.filled(
     UserAccessibilityInfo.availablePalettes.length,
@@ -45,8 +68,101 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
   @override
   void initState() {
     super.initState();
-    _accessibilityInfo.loadFromApi();
+    if (_isEditingManagedStudent) {
+      _loadManagedStudentConfig();
+    } else {
+      _accessibilityInfo.loadFromApi();
+    }
     _loadPictograms();
+  }
+
+  double _sizeTokenToScale(dynamic raw) {
+    switch (raw?.toString()) {
+      case 'xs':
+      case 's':
+        return 0.88;
+      case 'l':
+      case 'xl':
+        return 1.22;
+      case 'm':
+      default:
+        return 1.0;
+    }
+  }
+
+  String _scaleToSizeToken(double scale) {
+    if (scale < 0.94) return 's';
+    if (scale > 1.10) return 'l';
+    return 'm';
+  }
+
+  int _themeColorToIndex(dynamic raw) {
+    final int idx = _apiThemeColors.indexOf(raw?.toString() ?? '');
+    return idx >= 0 ? idx : 0;
+  }
+
+  String _indexToThemeColor(int index) {
+    if (index >= 0 && index < _apiThemeColors.length) {
+      return _apiThemeColors[index];
+    }
+    return 'purple';
+  }
+
+  Future<void> _loadManagedStudentConfig() async {
+    setState(() => _isLoadingStudentConfig = true);
+
+    final config = await _studentConfigService.getManagedStudentConfig(
+      widget.targetStudentId!,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      if (config != null) {
+        _studentButtonScale = _sizeTokenToScale(config['buttonSize']);
+        _studentFontScale = _sizeTokenToScale(config['fontSize']);
+        _studentIsDarkMode = config['theme']?.toString() == 'dark';
+        _studentPaletteIndex = _themeColorToIndex(config['themeColor']);
+      }
+      _isLoadingStudentConfig = false;
+    });
+
+    if (config == null && _studentConfigService.lastError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_studentConfigService.lastError!),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
+  }
+
+  Future<void> _updateManagedStudentSetting({
+    required Map<String, dynamic> payload,
+    required VoidCallback applyLocal,
+    required VoidCallback revertLocal,
+  }) async {
+    setState(applyLocal);
+
+    final bool ok = await _studentConfigService.updateManagedStudentConfig(
+      widget.targetStudentId!,
+      payload,
+    );
+
+    if (!ok && mounted) {
+      setState(revertLocal);
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _studentConfigService.lastError ??
+                'No se pudo guardar la configuración del alumno',
+          ),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
   }
 
   Future<void> _saveSetting(Future<bool> Function() action) async {
@@ -76,7 +192,7 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
       ];
 
       final themeFutures = _themeKeywords
-          .map((word) => _arasaacService.searchPictograms(word.toString()))
+          .map((word) => _arasaacService.searchPictograms(word))
           .toList();
 
       final results = await Future.wait([...headerFutures, ...themeFutures]);
@@ -95,13 +211,69 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
           }
         }
       });
-    } catch (_) {
-      // Si falla la conexión, los fallbacks visuales cubren cada icono
+    } catch (_) {}
+  }
+
+  void _onSelectButtonScale(double scale) {
+    if (_isEditingManagedStudent) {
+      final double prev = _studentButtonScale;
+      _updateManagedStudentSetting(
+        payload: {'buttonSize': _scaleToSizeToken(scale)},
+        applyLocal: () => _studentButtonScale = scale,
+        revertLocal: () => _studentButtonScale = prev,
+      );
+    } else {
+      _saveSetting(() => _accessibilityInfo.setButtonScaleAndSave(scale));
+    }
+  }
+
+  void _onSelectFontScale(double scale) {
+    if (_isEditingManagedStudent) {
+      final double prev = _studentFontScale;
+      _updateManagedStudentSetting(
+        payload: {'fontSize': _scaleToSizeToken(scale)},
+        applyLocal: () => _studentFontScale = scale,
+        revertLocal: () => _studentFontScale = prev,
+      );
+    } else {
+      _saveSetting(() => _accessibilityInfo.setFontScaleAndSave(scale));
+    }
+  }
+
+  void _onSelectDarkMode(bool isDark) {
+    if (_isEditingManagedStudent) {
+      final bool prev = _studentIsDarkMode;
+      _updateManagedStudentSetting(
+        payload: {'theme': isDark ? 'dark' : 'light'},
+        applyLocal: () => _studentIsDarkMode = isDark,
+        revertLocal: () => _studentIsDarkMode = prev,
+      );
+    } else {
+      _saveSetting(() => _accessibilityInfo.setDarkModeAndSave(isDark));
+    }
+  }
+
+  void _onSelectPalette(int index) {
+    if (_isEditingManagedStudent) {
+      final int prev = _studentPaletteIndex;
+      _updateManagedStudentSetting(
+        payload: {'themeColor': _indexToThemeColor(index)},
+        applyLocal: () => _studentPaletteIndex = index,
+        revertLocal: () => _studentPaletteIndex = prev,
+      );
+    } else {
+      _saveSetting(() => _accessibilityInfo.setColorPaletteAndSave(index));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final String appBarTitle = (_isEditingManagedStudent &&
+        widget.targetStudentName != null &&
+        widget.targetStudentName!.trim().isNotEmpty)
+        ? 'Personalización de ${widget.targetStudentName!.trim()}'
+        : 'Personalización';
+
     return ListenableBuilder(
       listenable: _accessibilityInfo,
       builder: (context, _) {
@@ -111,53 +283,74 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
         final Color cardBg = _accessibilityInfo.cardColor;
         final Color textCol = _accessibilityInfo.textColor;
 
+        final double activeButtonScale = _isEditingManagedStudent
+            ? _studentButtonScale
+            : _accessibilityInfo.buttonScale;
+        final double activeFontScale = _isEditingManagedStudent
+            ? _studentFontScale
+            : _accessibilityInfo.fontScale;
+        final bool activeIsDarkMode = _isEditingManagedStudent
+            ? _studentIsDarkMode
+            : _accessibilityInfo.isDarkMode;
+        final int activePaletteIndex = _isEditingManagedStudent
+            ? _studentPaletteIndex
+            : _accessibilityInfo.selectedPaletteIndex;
+
         return Scaffold(
           backgroundColor: bgColor,
-          appBar: const SeluvisAppBar(
-            title: 'Personalización',
+          appBar: SeluvisAppBar(
+            title: appBarTitle,
           ),
           body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 14.0),
+            child: _isLoadingStudentConfig
+                ? const Center(child: CircularProgressIndicator())
+                : SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 18.0,
+                vertical: 14.0,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. BLOQUE: TAMAÑO DE BOTÓN (cápsula izquierda + 3 botones escalonados)
+                  // 1. TAMAÑO DE BOTÓN
                   _buildScaleControlCard(
                     title: 'Tamaño de boton',
                     secondPictogram: _pictoBoton,
                     fallbackSecondIcon: Icons.radio_button_checked,
-                    currentScale: _accessibilityInfo.buttonScale,
+                    currentScale: activeButtonScale,
                     softPillColor: softPill,
                     cardColor: cardBg,
                     primaryColor: primary,
                     textColor: textCol,
                     onSelectScale: (scale) =>
-                        _saveSetting(() => _accessibilityInfo.setButtonScaleAndSave(scale as double)),
+                        _onSelectButtonScale(scale as double),
                   ),
 
                   const SizedBox(height: 16),
 
-                  // 2. BLOQUE: TAMAÑO DE LETRA (cápsula izquierda + 3 letras escalonadas)
+                  // 2. TAMAÑO DE LETRA
                   _buildScaleControlCard(
                     title: 'Tamaño de letra',
                     secondPictogram: _pictoLetra,
                     fallbackSecondIcon: Icons.text_fields_rounded,
-                    currentScale: _accessibilityInfo.fontScale,
+                    currentScale: activeFontScale,
                     softPillColor: softPill,
                     cardColor: cardBg,
                     primaryColor: primary,
                     textColor: textCol,
                     onSelectScale: (scale) =>
-                        _saveSetting(() => _accessibilityInfo.setFontScaleAndSave(scale as double)),
+                        _onSelectFontScale(scale as double),
                   ),
 
                   const SizedBox(height: 16),
 
-                  // 3. BLOQUE: MODO CLARO / MODO OSCURO
+                  // 3. MODO CLARO / MODO OSCURO
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: softPill,
                       borderRadius: BorderRadius.circular(28),
@@ -169,11 +362,11 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                             label: 'Modo claro',
                             icon: Icons.wb_sunny_outlined,
                             iconColor: const Color(0xFF283593),
-                            isSelected: !_accessibilityInfo.isDarkMode,
+                            isSelected: !activeIsDarkMode,
                             cardColor: cardBg,
                             primaryColor: primary,
                             textColor: textCol,
-                            onTap: () => _saveSetting(() => _accessibilityInfo.setDarkModeAndSave(false)),
+                            onTap: () => _onSelectDarkMode(false),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -182,11 +375,11 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                             label: 'Modo oscuro',
                             icon: Icons.nightlight_round,
                             iconColor: const Color(0xFF3949AB),
-                            isSelected: _accessibilityInfo.isDarkMode,
+                            isSelected: activeIsDarkMode,
                             cardColor: cardBg,
                             primaryColor: primary,
                             textColor: textCol,
-                            onTap: () => _saveSetting(() => _accessibilityInfo.setDarkModeAndSave(true)),
+                            onTap: () => _onSelectDarkMode(true),
                           ),
                         ),
                       ],
@@ -195,7 +388,7 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
 
                   const SizedBox(height: 16),
 
-                  // 4. BLOQUE: TEMAS DE COLORES (Píldora cabecera + Cuadrícula 4x2)
+                  // 4. TEMAS DE COLORES
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
@@ -207,7 +400,10 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                       children: [
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
                           decoration: BoxDecoration(
                             color: cardBg,
                             borderRadius: BorderRadius.circular(28),
@@ -255,8 +451,10 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                         GridView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          itemCount: UserAccessibilityInfo.availablePalettes.length,
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          itemCount: UserAccessibilityInfo
+                              .availablePalettes.length,
+                          gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 4,
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 12,
@@ -264,15 +462,17 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                           ),
                           itemBuilder: (context, index) {
                             final ArasaacPictogram? picto =
-                            _themePictograms[index] as ArasaacPictogram?;
-                            final palette = UserAccessibilityInfo.availablePalettes[index];
+                            _themePictograms[index];
+                            final palette = UserAccessibilityInfo
+                                .availablePalettes[index];
                             final bool isSelected =
-                                _accessibilityInfo.selectedPaletteIndex == index;
+                                activePaletteIndex == index;
 
                             return GestureDetector(
-                              onTap: () => _saveSetting(() => _accessibilityInfo.setColorPaletteAndSave(index)),
+                              onTap: () => _onSelectPalette(index),
                               child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 150),
+                                duration:
+                                const Duration(milliseconds: 150),
                                 padding: const EdgeInsets.all(4),
                                 decoration: BoxDecoration(
                                   color: cardBg,
@@ -289,7 +489,9 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                                   boxShadow: isSelected
                                       ? [
                                     BoxShadow(
-                                      color: primary.withValues(alpha: 0.3),
+                                      color: primary.withValues(
+                                        alpha: 0.3,
+                                      ),
                                       blurRadius: 6,
                                       offset: const Offset(0, 2),
                                     ),
@@ -301,7 +503,9 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                                   picto.imageUrl,
                                   fit: BoxFit.contain,
                                   errorBuilder: (_, __, ___) =>
-                                      _buildPaletteColorPreview(palette),
+                                      _buildPaletteColorPreview(
+                                        palette,
+                                      ),
                                 )
                                     : _buildPaletteColorPreview(palette),
                               ),
@@ -314,7 +518,6 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
 
                   const SizedBox(height: 20),
 
-                  // BOTÓN VOLVER ABAJO A LA IZQUIERDA
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: StandardBackButton(),
@@ -324,7 +527,6 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
             ),
           ),
 
-          // PIE DE PÁGINA COPYRIGHT
           bottomNavigationBar: Container(
             color: cardBg,
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -403,10 +605,10 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Píldora blanca grande a la izquierda con [Tamaño + Botón/Letra]
               Container(
                 height: 60,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: cardColor,
                   borderRadius: BorderRadius.circular(24),
@@ -454,20 +656,17 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
                   ],
                 ),
               ),
-
               const SizedBox(width: 8),
-
-              // 3 cápsulas blancas escalonadas a la derecha (pequeña, mediana, grande)
               Expanded(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: List.generate(_sizeLevels.length, (index) {
-                    final level = _sizeLevels[index] as Map;
-                    final double scaleValue = level['scale'] as double;
-                    final double pillW = level['pillWidth'] as double;
-                    final double pillH = level['pillHeight'] as double;
-                    final double iconSz = level['iconSize'] as double;
+                    final level = _sizeLevels[index];
+                    final double scaleValue = level['scale']!;
+                    final double pillW = level['pillWidth']!;
+                    final double pillH = level['pillHeight']!;
+                    final double iconSz = level['iconSize']!;
                     final bool isSelected =
                         (currentScale - scaleValue).abs() < 0.05;
 
@@ -529,10 +728,7 @@ class _AccessibilityMenuPageState extends State<AccessibilityMenuPage> {
               ),
             ],
           ),
-
           const SizedBox(height: 6),
-
-          // Título debajo de la píldora izquierda
           Padding(
             padding: const EdgeInsets.only(left: 6.0),
             child: Text(
