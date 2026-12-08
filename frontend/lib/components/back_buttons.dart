@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'app_colors.dart';
+import 'user_accesibility_info.dart';
 
-/// El botón flotante lila que usas en casi todos los formularios
+/// El botón flotante que usas en casi todos los formularios
 class FloatingBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String label;
@@ -14,12 +14,23 @@ class FloatingBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FloatingActionButton.extended(
-      onPressed: onPressed ?? () => Navigator.pop(context),
-      backgroundColor: AppColors.primaryLilac,
-      foregroundColor: Colors.white,
-      icon: const Icon(Icons.arrow_back),
-      label: Text(label),
+    final accessibilityInfo = UserAccessibilityInfo();
+
+    return ListenableBuilder(
+      listenable: accessibilityInfo,
+      builder: (context, _) {
+        final Color bgColor = accessibilityInfo.primaryColor;
+        final Color fgColor =
+        accessibilityInfo.isDarkMode ? Colors.black87 : Colors.white;
+
+        return FloatingActionButton.extended(
+          onPressed: onPressed ?? () => Navigator.pop(context),
+          backgroundColor: bgColor,
+          foregroundColor: fgColor,
+          icon: const Icon(Icons.arrow_back),
+          label: Text(label),
+        );
+      },
     );
   }
 }
@@ -37,18 +48,34 @@ class StandardBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
-      onPressed: onPressed ?? () => Navigator.pop(context),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: isLilac ? AppColors.primaryLilac : Colors.grey[300],
-        foregroundColor: isLilac ? Colors.white : Colors.black,
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(25),
-        ),
-        elevation: 0,
-      ),
-      child: const Text('Volver', style: TextStyle(fontSize: 14)),
+    final accessibilityInfo = UserAccessibilityInfo();
+
+    return ListenableBuilder(
+      listenable: accessibilityInfo,
+      builder: (context, _) {
+        final Color bgColor = isLilac
+            ? accessibilityInfo.primaryColor
+            : (accessibilityInfo.isDarkMode
+            ? accessibilityInfo.cardColor
+            : Colors.grey[300]!);
+        final Color fgColor = isLilac
+            ? (accessibilityInfo.isDarkMode ? Colors.black87 : Colors.white)
+            : accessibilityInfo.textColor;
+
+        return ElevatedButton(
+          onPressed: onPressed ?? () => Navigator.pop(context),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: bgColor,
+            foregroundColor: fgColor,
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(25),
+            ),
+            elevation: 0,
+          ),
+          child: const Text('Volver', style: TextStyle(fontSize: 14)),
+        );
+      },
     );
   }
 }
