@@ -15,3 +15,10 @@ frontend/lib/alta_clase.dart
 frontend/lib/api/admin_service.dart
 frontend/lib/api/auth_service.dart
 frontend/pubspec.lock
+frontend/windows/flutter/generated_plugins.cmake
+frontend/windows/flutter/generated_plugin_registrant.cc
+frontend/macos/Flutter/GeneratedPluginRegistrant.swift
+frontend/windows/flutter/generated_plugin_registrant.cc
+frontend/macos/Flutter/GeneratedPluginRegistrant.swift
+frontend/linux/flutter/generated_plugins.cmake
+frontend/linux/flutter/generated_plugin_registrant.cc

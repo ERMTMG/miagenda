@@ -10,6 +10,7 @@ import '../components/arasaac_pictogram_box.dart';
 import 'dart:convert';
 import '../api/professional_manager.dart';
 import 'editar_tarea_virtual.dart';
+import '../components/sounds.dart';
 
 class TaskStepViewItem {
   final String text;
@@ -338,9 +339,15 @@ class _TaskViewPageState extends State<TaskViewPage> {
     }
 
     final bool previousValue = step.isCompleted;
+    final bool nextValue = !previousValue;
     setState(() {
-      step.isCompleted = !previousValue;
+      step.isCompleted = nextValue;
     });
+
+    if (nextValue) {
+      await Sounds.playTaskCompleted();
+      if (!mounted) return;
+    }
 
     final bool allStepsCompleted =
         _steps.isNotEmpty && _steps.every((s) => s.isCompleted);
@@ -393,6 +400,11 @@ class _TaskViewPageState extends State<TaskViewPage> {
     }
 
     final bool target = !_isCompletedInApi;
+    if (target) {
+      await Sounds.playTaskCompleted();
+      if (!mounted) return;
+    }
+
     final bool synced = await _syncCompletionWithApi(target);
     if (!mounted) return;
 
@@ -403,6 +415,15 @@ class _TaskViewPageState extends State<TaskViewPage> {
             _taskManager.lastError ?? 'No se pudo actualizar la tarea',
           ),
           backgroundColor: Colors.red,
+        ),
+      );
+    } else if (target) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('¡Tarea completada!'),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 2),
         ),
       );
     }
@@ -868,7 +889,6 @@ class _TaskViewPageState extends State<TaskViewPage> {
                             ],
                           ),
                         ),
-
                         Expanded(
                           child: _isLoading
                               ? Center(
@@ -942,7 +962,6 @@ class _TaskViewPageState extends State<TaskViewPage> {
                             ),
                           ),
                         ),
-
                         if (_steps.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(
@@ -1036,8 +1055,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                                       widget.taskId == null)
                                   ? null
                                   : () => _handleDeleteTap(
-                                allowFallbackVirtualDelete: true,
-                              ),
+                                  allowFallbackVirtualDelete: true),
                               icon: Icon(
                                 _confirmingDelete
                                     ? Icons.delete_forever_rounded
