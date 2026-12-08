@@ -8,7 +8,12 @@ import 'accesible_login_password.dart';
 import 'components/app_colors.dart';
 
 class AccessibleLoginPage extends StatefulWidget {
-  const AccessibleLoginPage({super.key});
+  final Map<String, dynamic>? selectedClass;
+
+  const AccessibleLoginPage({
+    super.key,
+    this.selectedClass,
+  });
 
   @override
   State<AccessibleLoginPage> createState() => _AccessibleLoginPageState();
@@ -19,21 +24,34 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
   final AuthService _authService = AuthService();
   final TextEditingController _searchController = TextEditingController();
 
-  // Pictogramas obtenidos desde tu API de ARASAAC
   ArasaacPictogram? _pictoEntrar;
   ArasaacPictogram? _pictoLlave;
   ArasaacPictogram? _pictoElegir;
   ArasaacPictogram? _pictoUsuarios;
 
-  List _users = [];
+  List<dynamic> _users = [];
   String _searchQuery = '';
   bool _isLoading = true;
   int? _selectedUserIndex;
 
-  // Paginación de servidor: 3 columnas x 3 filas = 9 estudiantes por página (empieza en 1)
   int _currentPage = 1;
-  int _totalPages = 1;
   static const int _itemsPerPage = 9;
+
+  int? get _classId {
+    final raw = widget.selectedClass?['id'] ?? widget.selectedClass?['classId'];
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    return int.tryParse(raw?.toString() ?? '');
+  }
+
+  String? get _className {
+    final raw = widget.selectedClass?['className'] ??
+        widget.selectedClass?['name'];
+    if (raw != null && raw.toString().trim().isNotEmpty) {
+      return raw.toString().trim();
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -50,7 +68,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
   Future<void> _initPageData() async {
     await Future.wait([
       _loadArasaacHeaderPictograms(),
-      _loadAccessibleUsers(page: 1),
+      _loadAccessibleUsers(),
     ]);
   }
 
@@ -73,26 +91,23 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
     } catch (_) {}
   }
 
-  Future<void> _loadAccessibleUsers({int page = 1}) async {
+  Future<void> _loadAccessibleUsers() async {
     setState(() {
       _isLoading = true;
       _selectedUserIndex = null;
     });
 
-    final bool ok = await _authService.obtenerUsuariosPublicos(
-      page: page,
-      pageSize: _itemsPerPage,
-    );
+    final int? targetClassId = _classId;
+    bool ok = false;
+
+    if (targetClassId != null) {
+      ok = await _authService.obtenerUsuariosPublicosDeClase(targetClassId);
+    }
 
     if (!mounted) return;
     setState(() {
-      if (ok) {
-        _users = List.from(_authService.usuariosPublicos);
-        _currentPage = _authService.paginaActualPublica;
-        _totalPages = _authService.totalPaginasPublicas;
-      } else {
-        _users = [];
-      }
+      _users = ok ? List.from(_authService.usuariosPublicos) : [];
+      _currentPage = 1;
       _isLoading = false;
     });
   }
@@ -106,7 +121,6 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
         user['avatar'];
 
     if (rawImage == null || (rawImage is String && rawImage.isEmpty)) {
-      debugPrint('[IMG DEBUG] ${user['name']}: sin imagen (null o vacía). Claves=${user.keys.toList()}');
       return null;
     }
 
@@ -118,8 +132,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
             : rawImage)
             .replaceAll(RegExp(r'\s+'), '');
         bytes = base64Decode(base64.normalize(clean));
-      } catch (e) {
-        debugPrint('[IMG DEBUG] ${user['name']}: error base64Decode -> $e');
+      } catch (_) {
         return null;
       }
     } else if (rawImage is Map && rawImage['data'] is List) {
@@ -128,29 +141,31 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
 
     if (bytes == null || bytes.isEmpty) return null;
 
-    // Comprobamos cabecera real de imagen (PNG, JPG, GIF o WEBP)
     final bool isPng = bytes.length >= 4 &&
-        bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
-    final bool isJpg = bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8;
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47;
+    final bool isJpg =
+        bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8;
     final bool isGif = bytes.length >= 3 &&
-        bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46;
+        bytes[0] == 0x47 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46;
     final bool isWebp = bytes.length >= 4 &&
-        bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46;
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46;
 
-    // Si en el backend se guardó con Buffer.from(str) sin 'base64', llega doblemente codificado
     if (!isPng && !isJpg && !isGif && !isWebp) {
       try {
         final String asText = utf8.decode(bytes).trim();
-        final String clean2 = (asText.contains(',')
-            ? asText.split(',').last
-            : asText)
+        final String clean2 =
+        (asText.contains(',') ? asText.split(',').last : asText)
             .replaceAll(RegExp(r'\s+'), '');
-        final decoded2 = base64Decode(base64.normalize(clean2));
-        debugPrint('[IMG DEBUG] ${user['name']}: doble Base64 corregido (${decoded2.length} bytes)');
-        return decoded2;
-      } catch (_) {
-        debugPrint('[IMG DEBUG] ${user['name']}: formato no reconocido, primeros bytes=${bytes.take(12).toList()}');
-      }
+        return base64Decode(base64.normalize(clean2));
+      } catch (_) {}
     }
 
     return bytes;
@@ -163,7 +178,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
         .trim();
   }
 
-  List get _filteredUsers {
+  List<dynamic> get _filteredUsers {
     if (_searchQuery.trim().isEmpty) return _users;
     final query = _searchQuery.trim().toLowerCase();
     return _users.where((u) {
@@ -172,9 +187,25 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
     }).toList();
   }
 
+  int get _totalPages {
+    final total = _filteredUsers.length;
+    if (total == 0) return 1;
+    return (total / _itemsPerPage).ceil();
+  }
+
+  List<dynamic> get _pagedUsers {
+    final filtered = _filteredUsers;
+    if (filtered.isEmpty) return [];
+    final int safePage = _currentPage.clamp(1, _totalPages);
+    final int startIndex = (safePage - 1) * _itemsPerPage;
+    final int endIndex = (startIndex + _itemsPerPage).clamp(0, filtered.length);
+    return filtered.sublist(startIndex, endIndex);
+  }
+
   void _confirmSelection() {
-    final visibleUsers = _filteredUsers;
-    if (_selectedUserIndex == null || _selectedUserIndex! >= visibleUsers.length) {
+    final visibleUsers = _pagedUsers;
+    if (_selectedUserIndex == null ||
+        _selectedUserIndex! >= visibleUsers.length) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Por favor, selecciona un alumno primero'),
@@ -199,9 +230,10 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool canGoPrev = _currentPage > 1 && !_isLoading;
-    final bool canGoNext = _currentPage < _totalPages && !_isLoading;
-    final List visibleUsers = _filteredUsers;
+    final int safeCurrentPage = _currentPage.clamp(1, _totalPages);
+    final bool canGoPrev = safeCurrentPage > 1 && !_isLoading;
+    final bool canGoNext = safeCurrentPage < _totalPages && !_isLoading;
+    final List<dynamic> visibleUsers = _pagedUsers;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -331,10 +363,12 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
 
               const SizedBox(height: 6),
 
-              const Text(
-                'Seleccionar usuario',
+              Text(
+                _className != null
+                    ? 'Seleccionar usuario · $_className'
+                    : 'Seleccionar usuario',
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w400,
                   color: Colors.black87,
@@ -365,6 +399,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                         onChanged: (value) {
                           setState(() {
                             _searchQuery = value;
+                            _currentPage = 1;
                             _selectedUserIndex = null;
                           });
                         },
@@ -385,6 +420,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                           _searchController.clear();
                           setState(() {
                             _searchQuery = '';
+                            _currentPage = 1;
                             _selectedUserIndex = null;
                           });
                         },
@@ -400,13 +436,26 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
 
               const SizedBox(height: 16),
 
-              // 3. CUADRÍCULA DE 3x3 CON CUADRADOS MÁS PEQUEÑOS
+              // 3. CUADRÍCULA DE 3x3
               if (_isLoading)
                 Padding(
-                  padding: EdgeInsets.symmetric(vertical: 80.0),
+                  padding: const EdgeInsets.symmetric(vertical: 80.0),
                   child: Center(
                     child: CircularProgressIndicator(
                       color: AppColors.primaryLilac,
+                    ),
+                  ),
+                )
+              else if (visibleUsers.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 64.0),
+                  child: Text(
+                    _authService.lastError ??
+                        'No hay alumnos en esta clase',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      color: Colors.black54,
                     ),
                   ),
                 )
@@ -525,7 +574,10 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                       InkWell(
                         borderRadius: BorderRadius.circular(14),
                         onTap: canGoPrev
-                            ? () => _loadAccessibleUsers(page: _currentPage - 1)
+                            ? () => setState(() {
+                          _currentPage = safeCurrentPage - 1;
+                          _selectedUserIndex = null;
+                        })
                             : null,
                         child: Container(
                           width: 44,
@@ -543,7 +595,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                         ),
                       ),
                       Text(
-                        '$_currentPage de $_totalPages',
+                        '$safeCurrentPage de $_totalPages',
                         style: const TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w400,
@@ -553,7 +605,10 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                       InkWell(
                         borderRadius: BorderRadius.circular(14),
                         onTap: canGoNext
-                            ? () => _loadAccessibleUsers(page: _currentPage + 1)
+                            ? () => setState(() {
+                          _currentPage = safeCurrentPage + 1;
+                          _selectedUserIndex = null;
+                        })
                             : null,
                         child: Container(
                           width: 44,
@@ -577,40 +632,70 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
 
               const SizedBox(height: 18),
 
-              // 5. FILA INFERIOR: Botón "Inicio de sesión por texto" + Flecha grande confirmar
+              // 5. FILA INFERIOR: Volver / Login por texto + Flecha grande confirmar
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  ElevatedButton(
-                    onPressed: () {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const LoginPage(),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (Navigator.canPop(context)) ...[
+                        InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => Navigator.pop(context),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.black,
+                                width: 2.8,
+                              ),
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.arrow_back_rounded,
+                                size: 30,
+                                color: Colors.black,
+                              ),
+                            ),
+                          ),
                         ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryLilac,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 8,
+                        const SizedBox(width: 10),
+                      ],
+                      ElevatedButton(
+                        onPressed: () {
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const LoginPage(),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryLilac,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(25),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: const Text(
+                          'Inicio de sesión\npor texto',
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.15,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(25),
-                      ),
-                      elevation: 0,
-                    ),
-                    child: const Text(
-                      'Inicio de sesión\npor texto',
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.15,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
+                    ],
                   ),
 
                   InkWell(

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'api/class_service.dart';
+import 'api/auth_service.dart';
 import 'components/custom_app_bar.dart';
 import 'components/user_accesibility_info.dart';
 import 'accesible_login.dart';
+import 'login.dart';
 
 class SelectMyClassPage extends StatefulWidget {
   final ValueChanged? onClassSelected;
@@ -20,87 +21,49 @@ class SelectMyClassPage extends StatefulWidget {
 
 class _SelectMyClassPageState extends State<SelectMyClassPage> {
   final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
-  final ClassService _classService = ClassService();
+  final AuthService _authService = AuthService();
 
-  List _classes = [];
+  List _allClasses = [];
   bool _isLoading = true;
   int _currentPage = 1;
-  int _totalPages = 1;
   static const int _itemsPerPage = 3;
 
-  static final List _mockClasses = [
-    {'id': 1, 'name': 'Clase 1', 'studentsCount': 8},
-    {'id': 2, 'name': 'Clase 2', 'studentsCount': 10},
-    {'id': 3, 'name': 'Clase 3', 'studentsCount': 5},
-  ];
+  int get _totalPages {
+    if (_allClasses.isEmpty) return 1;
+    return (_allClasses.length / _itemsPerPage).ceil();
+  }
+
+  List get _visibleClasses {
+    if (_allClasses.isEmpty) return [];
+    final int startIndex = (_currentPage - 1) * _itemsPerPage;
+    if (startIndex >= _allClasses.length) return [];
+    final int endIndex =
+    (startIndex + _itemsPerPage).clamp(0, _allClasses.length);
+    return _allClasses.sublist(startIndex, endIndex);
+  }
 
   @override
   void initState() {
     super.initState();
-    _loadClasses(page: 1);
+    _loadClasses();
   }
 
-  Future<void> _loadClasses({required int page}) async {
+  Future<void> _loadClasses() async {
+    setState(() => _isLoading = true);
+
+    final bool ok = await _authService.obtenerClasesPublicas(pageSize: 64);
+
+    if (!mounted) return;
     setState(() {
-      _isLoading = true;
+      _allClasses = ok
+          ? _authService.clasesPublicas
+          .whereType()
+          .map((c) => Map<String, dynamic>.from(c))
+          .toList()
+          : [];
+      _currentPage = 1;
+      _isLoading = false;
     });
-
-    try {
-      final rawClasses = await _classService.getClasses(
-        page,
-        pageSize: _itemsPerPage,
-      );
-
-      final List enrichedClasses = await Future.wait(
-        rawClasses.map((item) async {
-          final Map<String, dynamic> classMap =
-          Map<String, dynamic>.from(item as Map);
-          final int? classId = (classMap['id'] as num?)?.toInt();
-
-          if (classMap['studentsCount'] == null &&
-              classMap['membersCount'] == null &&
-              classMap['memberCount'] == null &&
-              classId != null) {
-            final members = await _classService.getClassMembers(classId);
-            classMap['studentsCount'] = members.length;
-          } else {
-            classMap['studentsCount'] = classMap['studentsCount'] ??
-                classMap['membersCount'] ??
-                classMap['memberCount'] ??
-                0;
-          }
-
-          return classMap;
-        }),
-      );
-
-      if (!mounted) return;
-      setState(() {
-        if (enrichedClasses.isNotEmpty) {
-          _classes = enrichedClasses;
-          _currentPage = page;
-          _totalPages =
-          _classService.totalPages > 0 ? _classService.totalPages : 1;
-        } else {
-          _classes = _mockClasses
-              .map((c) => Map<String, dynamic>.from(c as Map))
-              .toList();
-          _currentPage = 1;
-          _totalPages = 1;
-        }
-        _isLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _classes = _mockClasses
-            .map((c) => Map<String, dynamic>.from(c as Map))
-            .toList();
-        _currentPage = 1;
-        _totalPages = 1;
-        _isLoading = false;
-      });
-    }
   }
 
   void _selectClass(Map<String, dynamic> classItem) {
@@ -113,7 +76,9 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const AccessibleLoginPage(),
+        builder: (context) => AccessibleLoginPage(
+          selectedClass: safeClass,
+        ),
       ),
     );
   }
@@ -123,11 +88,20 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
       widget.onBackTap!();
       return;
     }
-    Navigator.pop(context);
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginPage()),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final visibleClasses = _visibleClasses;
+
     return ListenableBuilder(
       listenable: _accessibilityInfo,
       builder: (context, _) {
@@ -147,7 +121,7 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
           backgroundColor: bgColor,
           appBar: const SeluvisAppBar(
             title: 'Elegir mi clase',
-            showProfileIcon: true,
+            showProfileIcon: false,
           ),
           body: SafeArea(
             child: Padding(
@@ -181,7 +155,6 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
                     ),
                     child: Column(
                       children: [
-                        // Cabecera con birrete a la izquierda y "Mis clases" centrado
                         Row(
                           children: [
                             Icon(
@@ -208,30 +181,45 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
 
                         const SizedBox(height: 12),
 
-                        // Contenido de las 3 tarjetas
                         if (_isLoading)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 36.0),
                             child: Center(child: CircularProgressIndicator()),
                           )
+                        else if (visibleClasses.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 32.0),
+                            child: Text(
+                              _authService.lastError ??
+                                  'No hay clases disponibles',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 16 * fScale,
+                                color: textCol,
+                              ),
+                            ),
+                          )
                         else
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: List.generate(_itemsPerPage, (index) {
-                              if (index >= _classes.length) {
+                              if (index >= visibleClasses.length) {
                                 return const Expanded(child: SizedBox.shrink());
                               }
 
-                              final classItem =
-                              _classes[index] as Map<String, dynamic>;
+                              final classItem = visibleClasses[index];
                               final String className =
                                   classItem['className']?.toString() ??
                                       classItem['name']?.toString() ??
                                       'Clase ${index + 1}';
-                              final int count =
-                                  (classItem['studentsCount'] as num?)
-                                      ?.toInt() ??
-                                      0;
+
+                              final dynamic rawCount =
+                                  classItem['studentsCount'] ??
+                                      classItem['membersCount'] ??
+                                      classItem['memberCount'];
+                              final int? count = rawCount is num
+                                  ? rawCount.toInt()
+                                  : int.tryParse(rawCount?.toString() ?? '');
 
                               return Expanded(
                                 child: Padding(
@@ -262,18 +250,20 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
                                             color: textCol,
                                           ),
                                         ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          '$count alumnos',
-                                          textAlign: TextAlign.center,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 13 * fScale,
-                                            fontWeight: FontWeight.w400,
-                                            color: textCol,
+                                        if (count != null) ...[
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            '$count alumnos',
+                                            textAlign: TextAlign.center,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 13 * fScale,
+                                              fontWeight: FontWeight.w400,
+                                              color: textCol,
+                                            ),
                                           ),
-                                        ),
+                                        ],
                                         const SizedBox(height: 12),
                                         InkWell(
                                           borderRadius:
@@ -339,8 +329,7 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
                                 InkWell(
                                   borderRadius: BorderRadius.circular(14),
                                   onTap: (_currentPage > 1 && !_isLoading)
-                                      ? () =>
-                                      _loadClasses(page: _currentPage - 1)
+                                      ? () => setState(() => _currentPage--)
                                       : null,
                                   child: Container(
                                     width: 44,
@@ -379,8 +368,7 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
                                   borderRadius: BorderRadius.circular(14),
                                   onTap: (_currentPage < _totalPages &&
                                       !_isLoading)
-                                      ? () =>
-                                      _loadClasses(page: _currentPage + 1)
+                                      ? () => setState(() => _currentPage++)
                                       : null,
                                   child: Container(
                                     width: 44,
@@ -428,7 +416,7 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
                         ),
                         child: Center(
                           child: Icon(
-                            Icons.refresh_rounded,
+                            Icons.arrow_back_rounded,
                             size: 36 * btnScale,
                             color: textCol,
                           ),

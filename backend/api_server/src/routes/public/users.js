@@ -42,7 +42,7 @@ export default async function publicUserRoutes(fastify) {
         };
     });
 
-    fastify.get('/classes/:className/users', { // GET /api/users, obtener lista reducida de usuarios para inicio de sesión accesible
+    fastify.get('/classes/:classId/users', { // GET /api/classes/:classId/users
         schema: {
             params: {
                 type: 'object',
@@ -59,13 +59,9 @@ export default async function publicUserRoutes(fastify) {
     }, async (request, _) => {
         /** @type {number} */ const classId = request.params.classId;
         const users = await getLoginStudentsFromClass(classId);
-        const usersCount = users.length;
         return { 
             users,
-            page,
-            pageSize,
-            totalUsers: usersCount,
-            totalPages: Math.ceil(usersCount / pageSize)
+            totalUsers: users.length,
         };
     });
 }

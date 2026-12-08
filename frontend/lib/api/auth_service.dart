@@ -14,6 +14,7 @@ class AuthService extends BaseApiService {
   bool get estaLogueado => _sessionCookie != null;
   String? get cookie => _sessionCookie;
 
+  List<dynamic> clasesPublicas = [];
   List<dynamic> usuariosPublicos = [];
   int paginaActualPublica = 1;
   int totalPaginasPublicas = 1;
@@ -53,34 +54,66 @@ class AuthService extends BaseApiService {
     return data is Map ? data['role']?.toString() : null;
   }
 
-  void logout() {
-    _sessionCookie = null;
-    debugPrint('Sesión cerrada y cookie eliminada');
+  /// Cierra sesión en el backend (POST /api/user/logout) y limpia la cookie local.
+  Future<bool> logout() async {
+    bool serverClosed = false;
+    try {
+      if (_sessionCookie != null) {
+        final response = await sendRequest(
+          'POST',
+          '/api/user/logout',
+          fallbackError: 'Error al cerrar sesión',
+        );
+        final data = decodeJson(response);
+        serverClosed = data is Map && (data['success'] == true);
+      }
+    } finally {
+      _sessionCookie = null;
+      debugPrint('Sesión cerrada y cookie eliminada (servidor: $serverClosed)');
+    }
+    return serverClosed;
   }
 
-  Future<bool> obtenerUsuariosPublicos({int page = 1, int pageSize = 20}) async {
+  /// Obtiene las clases públicas para el login accesible (GET /api/classes).
+  /// Nota: el esquema del servidor exige pageSize entre 8 y 64.
+  Future<bool> obtenerClasesPublicas({int page = 1, int pageSize = 64}) async {
+    final int safePageSize = pageSize.clamp(8, 64);
     final response = await sendRequest(
       'GET',
-      '/api/users',
+      '/api/classes',
       requireAuth: false,
       queryParameters: {
         'page': page.toString(),
-        'pageSize': pageSize.toString(),
+        'pageSize': safePageSize.toString(),
       },
-      fallbackError: 'Error al obtener usuarios públicos',
+      fallbackError: 'Error al obtener las clases',
     );
 
     final data = decodeJson(response);
-    if (data is Map) {
-      usuariosPublicos =
-      (data['users'] is List) ? List<dynamic>.from(data['users']) : [];
-      paginaActualPublica = (data['page'] is int) ? data['page'] : page;
-      totalUsuariosPublicos = (data['totalUsers'] is int)
-          ? data['totalUsers']
-          : usuariosPublicos.length;
-      final int parsedTotalPages =
-      (data['totalPages'] is int) ? data['totalPages'] : 1;
-      totalPaginasPublicas = parsedTotalPages > 0 ? parsedTotalPages : 1;
+    if (data is Map && data['classes'] is List) {
+      clasesPublicas = parseMapList(data['classes']);
+      return true;
+    }
+
+    clasesPublicas = [];
+    return false;
+  }
+
+  /// Obtiene los alumnos de una clase concreta (GET /api/classes/:classId/users).
+  Future<bool> obtenerUsuariosPublicosDeClase(int classId) async {
+    final response = await sendRequest(
+      'GET',
+      '/api/classes/$classId/users',
+      requireAuth: false,
+      fallbackError: 'Error al obtener los alumnos de la clase',
+    );
+
+    final data = decodeJson(response);
+    if (data is Map && data['users'] is List) {
+      usuariosPublicos = parseMapList(data['users']);
+      paginaActualPublica = 1;
+      totalUsuariosPublicos = usuariosPublicos.length;
+      totalPaginasPublicas = 1;
       return true;
     }
 

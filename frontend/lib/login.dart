@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/students/daily_student_schedule.dart';
 import 'package:frontend/tutor/view_tutored.dart';
-import 'accesible_login.dart';
+import 'select_my_class.dart';
 import 'admin/admin_menu.dart';
 import 'professional/proffesional_menu.dart';
 import 'api/auth_service.dart';
@@ -210,7 +210,7 @@ class _LoginPageState extends State<LoginPage> {
                               Navigator.pushReplacement(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => const AccessibleLoginPage(),
+                                  builder: (context) => const SelectMyClassPage(),
                                 ),
                               );
                             },

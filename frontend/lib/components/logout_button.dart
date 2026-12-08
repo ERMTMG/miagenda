@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../api/auth_service.dart';
-import '../accesible_login.dart';
+import '../select_my_user.dart';
 import 'user_accesibility_info.dart';
+
 
 class LogoutButton extends StatelessWidget {
   final bool isPillStyle; // Por si lo quieres redondeado grande o más cuadradito
@@ -11,11 +12,12 @@ class LogoutButton extends StatelessWidget {
     this.isPillStyle = true,
   });
 
-  void _cerrarSesion(BuildContext context) {
-    AuthService().logout();
+  Future<void> _cerrarSesion(BuildContext context) async {
+    await AuthService().logout();
+    if (!context.mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (context) => const AccessibleLoginPage()),
+      MaterialPageRoute(builder: (context) => const SelectMyUserPage()),
           (route) => false,
     );
   }
