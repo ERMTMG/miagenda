@@ -27,11 +27,41 @@ class _EditableStepItem {
   });
 }
 
+class _EditableAlternativePlanItem {
+  int? existingVirtualTaskId;
+  TextEditingController titleController;
+  ArasaacPictogram? pictogram;
+  Uint8List? customImageBytes;
+  bool clearThumbnail;
+  List<_EditableStepItem> steps;
+  List<String> originalStepNames;
+
+  _EditableAlternativePlanItem({
+    this.existingVirtualTaskId,
+    required this.titleController,
+    this.pictogram,
+    this.customImageBytes,
+    this.clearThumbnail = false,
+    List<_EditableStepItem>? steps,
+    List<String>? originalStepNames,
+  })  : steps =
+      steps ?? [_EditableStepItem(textController: TextEditingController())],
+        originalStepNames = originalStepNames ?? [];
+
+  void dispose() {
+    titleController.dispose();
+    for (final s in steps) {
+      s.textController.dispose();
+    }
+  }
+}
+
 class EditVirtualTaskPage extends StatefulWidget {
   final int virtualTaskId;
   final Map<String, dynamic>? initialTaskData;
   final String? targetStudentName;
   final String? targetClassName;
+
 
   const EditVirtualTaskPage({
     super.key,
@@ -69,6 +99,13 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
   final List<_EditableStepItem> _steps = [];
   final List<String> _originalStepNames = [];
 
+  final List<_EditableAlternativePlanItem> _alternativePlans = [];
+  final List<int> _removedAlternativePlanIds = [];
+  String? _rawBeginTimeSql;
+  String? _rawDurationSql;
+  int? _ownerStudentId;
+  int? _ownerClassId;
+
   bool get _isReadyToSave =>
       _nameController.text.trim().isNotEmpty &&
           _selectedRecurringDays.isNotEmpty;
@@ -87,6 +124,8 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
     if (mounted) setState(() {});
   }
 
+  final List<TextEditingController> _controllersToDispose = [];
+
   @override
   void dispose() {
     _nameController.removeListener(_onFormChanged);
@@ -94,7 +133,64 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
     for (final step in _steps) {
       step.textController.dispose();
     }
+    for (final plan in _alternativePlans) {
+      plan.dispose();
+    }
+    for (final ctrl in _controllersToDispose) {
+      ctrl.dispose();
+    }
     super.dispose();
+  }
+
+  DateTime _parseSqlBeginTime(String? rawTime) {
+    final now = DateTime.now();
+    if (rawTime != null && rawTime.isNotEmpty) {
+      final parts = rawTime.split(':');
+      if (parts.length >= 2) {
+        final h = int.tryParse(parts[0]) ?? now.hour;
+        final m = int.tryParse(parts[1]) ?? now.minute;
+        final s = parts.length >= 3 ? (int.tryParse(parts[2]) ?? 0) : 0;
+        return DateTime(now.year, now.month, now.day, h, m, s);
+      }
+    }
+    return now;
+  }
+
+  Future<void> _ensureTaskOwnerResolved() async {
+    if (_ownerStudentId != null || _ownerClassId != null) return;
+
+    final classes = await _professionalManager.getMyClasses(pageSize: 50);
+    for (final c in classes) {
+      final int? cId =
+      int.tryParse((c['id'] ?? c['classId'] ?? '').toString());
+      if (cId == null) continue;
+      final tasks =
+      await _professionalManager.getClassVirtualTasks(classId: cId);
+      final found = tasks.any((t) {
+        final tId = int.tryParse((t['id'] ?? t['vt_id'] ?? '').toString());
+        return tId == widget.virtualTaskId;
+      });
+      if (found) {
+        _ownerClassId = cId;
+        return;
+      }
+    }
+
+    final students = await _professionalManager.getManagedStudents();
+    for (final s in students) {
+      final int? sId = int.tryParse((s['id'] ?? '').toString());
+      if (sId == null) continue;
+      final tasks =
+      await _professionalManager.getStudentVirtualTasks(studentId: sId);
+      final found = tasks.any((t) {
+        final tId = int.tryParse((t['id'] ?? t['vt_id'] ?? '').toString());
+        return tId == widget.virtualTaskId;
+      });
+      if (found) {
+        _ownerStudentId = sId;
+        return;
+      }
+    }
   }
 
   Uint8List? _decodeBase64Safe(dynamic raw) {
@@ -206,6 +302,16 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         }
       }
     }
+    if (data['beginTime'] != null) {
+      _rawBeginTimeSql = data['beginTime'].toString().trim();
+    }
+    if (data['duration'] != null) {
+      _rawDurationSql = data['duration'].toString().trim();
+    }
+    _ownerStudentId ??=
+        int.tryParse((data['studentId'] ?? data['student_id'] ?? '').toString());
+    _ownerClassId ??=
+        int.tryParse((data['classId'] ?? data['class_id'] ?? '').toString());
   }
 
   Future<void> _hydrateStepPictogramPreview(
@@ -235,12 +341,70 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
     final details = await _professionalManager.getVirtualTaskDetails(
       widget.virtualTaskId,
     );
+    final altChain = await _professionalManager.getVirtualTaskAlternativeChain(
+      widget.virtualTaskId,
+      rootDetails: details,
+    );
 
     if (!mounted) return;
     setState(() {
-      if (details is Map) {
-        _applyTaskMap(Map<String, dynamic>.from(details));
+      if (details != null) {
+        _applyTaskMap(details);
       }
+
+      for (final oldPlan in _alternativePlans) {
+        oldPlan.dispose();
+      }
+      _alternativePlans.clear();
+      _removedAlternativePlanIds.clear();
+
+      for (final altMap in altChain) {
+        final int? altId = int.tryParse((altMap['id'] ?? '').toString());
+        final String altTitle = (altMap['title'] ?? '').toString().trim();
+        final Uint8List? altThumb = _decodeBase64Safe(altMap['thumbnail']);
+
+        final List<_EditableStepItem> altSteps = [];
+        final List<String> altOrigNames = [];
+
+        if (altMap['steps'] is List) {
+          for (final rawStep in (altMap['steps'] as List)) {
+            if (rawStep is Map) {
+              final String sName =
+              (rawStep['stepName'] ?? '').toString().trim();
+              final String picId =
+              (rawStep['pictogramId'] ?? '').toString().trim();
+              if (sName.isNotEmpty) {
+                altOrigNames.add(sName);
+                final stepItem = _EditableStepItem(
+                  textController: TextEditingController(text: sName),
+                  preservedPictogramId: picId.isNotEmpty ? picId : null,
+                );
+                altSteps.add(stepItem);
+                if (picId.isNotEmpty) {
+                  _hydrateStepPictogramPreview(stepItem, picId);
+                }
+              }
+            }
+          }
+        }
+
+        if (altSteps.isEmpty) {
+          altSteps.add(
+            _EditableStepItem(textController: TextEditingController()),
+          );
+        }
+
+        _alternativePlans.add(
+          _EditableAlternativePlanItem(
+            existingVirtualTaskId: altId,
+            titleController: TextEditingController(text: altTitle),
+            customImageBytes: altThumb,
+            steps: altSteps,
+            originalStepNames: altOrigNames,
+          ),
+        );
+      }
+
       if (_selectedRecurringDays.isEmpty) {
         _selectedRecurringDays.addAll([0, 1, 2, 3, 4]);
       }
@@ -256,6 +420,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
   void _aplicarPictogramaSeleccionado(
       dynamic resultado, {
         _EditableStepItem? targetStep,
+        _EditableAlternativePlanItem? targetPlan,
       }) {
     if (resultado == null || !mounted) return;
 
@@ -269,6 +434,15 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         } else if (resultado is Uint8List) {
           targetStep.customImageBytes = resultado;
           targetStep.pictogram = null;
+        }
+      } else if (targetPlan != null) {
+        targetPlan.clearThumbnail = false;
+        if (resultado is ArasaacPictogram) {
+          targetPlan.pictogram = resultado;
+          targetPlan.customImageBytes = null;
+        } else if (resultado is Uint8List) {
+          targetPlan.customImageBytes = resultado;
+          targetPlan.pictogram = null;
         }
       } else {
         _clearThumbnail = false;
@@ -286,6 +460,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
   Future<void> _navegarAPictogramas(
       Widget destino, {
         _EditableStepItem? targetStep,
+        _EditableAlternativePlanItem? targetPlan,
       }) async {
     HapticFeedback.selectionClick();
     final resultado = await Navigator.push(
@@ -295,6 +470,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
     _aplicarPictogramaSeleccionado(
       resultado,
       targetStep: targetStep,
+      targetPlan: targetPlan,
     );
   }
 
@@ -370,6 +546,62 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
       return;
     }
 
+    // Validar planes alternativos antes de guardar
+    for (int i = 0; i < _alternativePlans.length; i++) {
+      final plan = _alternativePlans[i];
+      final String planTitle = plan.titleController.text.trim();
+      final List<_EditableStepItem> planSteps = plan.steps
+          .where((s) => s.textController.text.trim().isNotEmpty)
+          .toList();
+
+      if (planTitle.isEmpty &&
+          plan.pictogram == null &&
+          plan.customImageBytes == null &&
+          planSteps.isEmpty) {
+        continue;
+      }
+
+      if (planTitle.isEmpty) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('Introduce un nombre para el Plan ${i + 1}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      final List<String> planStepNames =
+      planSteps.map((s) => s.textController.text.trim()).toList();
+
+      for (final sText in planStepNames) {
+        if (sText.length < 4 || sText.length > 64) {
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(
+                'En "$planTitle", el paso "$sText" debe tener entre 4 y 64 caracteres',
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
+      }
+
+      if (planStepNames.map((s) => s.toLowerCase()).toSet().length !=
+          planStepNames.length) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'En "$planTitle", no puede haber dos pasos con el mismo nombre',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+    }
+
     setState(() => _isSaving = true);
 
     try {
@@ -381,7 +613,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
           .map((idx) => _weekDayLabels[idx])
           .join(',');
 
-      // 1. Actualizar título, portada y días recurrentes de la tarea virtual
+      // 1. Actualizar título, portada y días recurrentes de la tarea principal
       final bool updated = await _professionalManager.updateVirtualTask(
         virtualTaskId: widget.virtualTaskId,
         title: _nameController.text.trim(),
@@ -406,7 +638,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         return;
       }
 
-      // 2. Eliminar pasos anteriores para guardar la secuencia actualizada sin solapes
+      // 2. Eliminar pasos anteriores de la tarea principal
       for (final oldStepName in _originalStepNames) {
         final bool removed = await _professionalManager.deleteVirtualTaskStep(
           virtualTaskId: widget.virtualTaskId,
@@ -428,7 +660,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         }
       }
 
-      // 3. Añadir los pasos actuales en orden
+      // 3. Añadir los pasos actuales de la tarea principal en orden
       int failedSteps = 0;
       final bool canAssignTimeSlices =
           validSteps.isNotEmpty && _totalDurationMinutes >= validSteps.length;
@@ -462,27 +694,217 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         if (!ok) failedSteps++;
       }
 
-      if (!mounted) return;
-      setState(() => _isSaving = false);
+      // 4. Actualizar o crear los planes alternativos activos
+      final List<int> activeLinkedPlanIds = [];
+      final List<int> idsToDelete = List<int>.from(_removedAlternativePlanIds);
+      int failedPlans = 0;
 
-      if (failedSteps == 0) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Tarea virtual "${_nameController.text.trim()}" modificada',
-            ),
-            backgroundColor: Colors.green,
-          ),
-        );
-      } else {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Tarea modificada, pero $failedSteps paso(s) no se pudieron guardar',
-            ),
-            backgroundColor: Colors.orange,
-          ),
-        );
+      for (final plan in _alternativePlans) {
+        final String planTitle = plan.titleController.text.trim();
+        final List<_EditableStepItem> planSteps = plan.steps
+            .where((s) => s.textController.text.trim().isNotEmpty)
+            .toList();
+
+        if (planTitle.isEmpty &&
+            plan.pictogram == null &&
+            plan.customImageBytes == null &&
+            planSteps.isEmpty) {
+          if (plan.existingVirtualTaskId != null) {
+            idsToDelete.add(plan.existingVirtualTaskId!);
+          }
+          continue;
+        }
+
+        final String? planThumbBase64 = plan.clearThumbnail
+            ? null
+            : await _encodeMediaToBase64(plan.customImageBytes, plan.pictogram);
+
+        int? planTaskId = plan.existingVirtualTaskId;
+        if (planTaskId != null) {
+          await _professionalManager.updateVirtualTask(
+            virtualTaskId: planTaskId,
+            title: planTitle,
+            thumbnailBase64: planThumbBase64,
+            clearThumbnail: plan.clearThumbnail,
+            weekdays: resolvedWeekdays,
+          );
+          for (final oldName in plan.originalStepNames) {
+            await _professionalManager.deleteVirtualTaskStep(
+              virtualTaskId: planTaskId,
+              stepName: oldName,
+            );
+          }
+        } else {
+          await _ensureTaskOwnerResolved();
+          final DateTime syncedBegin = _parseSqlBeginTime(_rawBeginTimeSql);
+          final String durationSql = _rawDurationSql ?? '00:30:00';
+          if (_ownerStudentId != null) {
+            planTaskId = await _professionalManager.createStudentVirtualTask(
+              studentId: _ownerStudentId!,
+              title: planTitle,
+              thumbnailBase64: planThumbBase64,
+              beginTime: syncedBegin,
+              durationSql: durationSql,
+              weekdays: resolvedWeekdays,
+            );
+          } else if (_ownerClassId != null) {
+            planTaskId = await _professionalManager.createClassVirtualTask(
+              classId: _ownerClassId!,
+              title: planTitle,
+              thumbnailBase64: planThumbBase64,
+              beginTime: syncedBegin,
+              durationSql: durationSql,
+              weekdays: resolvedWeekdays,
+            );
+          }
+        }
+
+        if (planTaskId == null) {
+          failedPlans++;
+          continue;
+        }
+
+        final bool canSlicePlan =
+            planSteps.isNotEmpty && _totalDurationMinutes >= planSteps.length;
+        for (int sIdx = 0; sIdx < planSteps.length; sIdx++) {
+          final sItem = planSteps[sIdx];
+          final String sName = sItem.textController.text.trim();
+          final String picId = (sItem.pictogram?.id.toString() ??
+              sItem.preservedPictogramId ??
+              plan.pictogram?.id.toString() ??
+              _mainPictogram?.id.toString() ??
+              '1')
+              .trim();
+          String? sBegin;
+          String? sEnd;
+          if (canSlicePlan) {
+            sBegin = _minutesToSqlTime(
+              (_totalDurationMinutes * sIdx) ~/ planSteps.length,
+            );
+            sEnd = _minutesToSqlTime(
+              (_totalDurationMinutes * (sIdx + 1)) ~/ planSteps.length,
+            );
+          }
+          final bool stepOk = await _professionalManager.addVirtualTaskStep(
+            virtualTaskId: planTaskId,
+            stepName: sName,
+            pictogramId: picId.isEmpty ? '1' : picId,
+            beginTime: sBegin,
+            endTime: sEnd,
+          );
+          if (!stepOk) failedSteps++;
+        }
+
+        activeLinkedPlanIds.add(planTaskId);
+      }
+
+      // 5. Romper enlaces previos de la cadena
+      await _professionalManager
+          .clearVirtualTaskAlternative(widget.virtualTaskId);
+      for (final plan in _alternativePlans) {
+        if (plan.existingVirtualTaskId != null) {
+          await _professionalManager
+              .clearVirtualTaskAlternative(plan.existingVirtualTaskId!);
+        }
+      }
+      for (final removedId in idsToDelete) {
+        await _professionalManager.clearVirtualTaskAlternative(removedId);
+      }
+
+      // 6. Re-enlazar la cadena (Principal -> Plan 1 -> Plan 2...)
+      if (activeLinkedPlanIds.isNotEmpty) {
+        int prevId = widget.virtualTaskId;
+        for (int idx = 0; idx < activeLinkedPlanIds.length; idx++) {
+          int nextId = activeLinkedPlanIds[idx];
+          bool linked = await _professionalManager.setVirtualTaskAlternative(
+            virtualTaskId: prevId,
+            alternativeTaskId: nextId,
+          );
+
+          // Si falla compatibilidad con un plan antiguo, recrearlo con horario sincronizado
+          if (!linked && idx < _alternativePlans.length) {
+            final plan = _alternativePlans[idx];
+            await _ensureTaskOwnerResolved();
+            final String? planThumbBase64 = plan.clearThumbnail
+                ? null
+                : await _encodeMediaToBase64(
+              plan.customImageBytes,
+              plan.pictogram,
+            );
+            final DateTime syncedBegin = _parseSqlBeginTime(_rawBeginTimeSql);
+            final String durationSql = _rawDurationSql ?? '00:30:00';
+            int? recreatedId;
+
+            if (_ownerStudentId != null) {
+              recreatedId = await _professionalManager.createStudentVirtualTask(
+                studentId: _ownerStudentId!,
+                title: plan.titleController.text.trim(),
+                thumbnailBase64: planThumbBase64,
+                beginTime: syncedBegin,
+                durationSql: durationSql,
+                weekdays: resolvedWeekdays,
+              );
+            } else if (_ownerClassId != null) {
+              recreatedId = await _professionalManager.createClassVirtualTask(
+                classId: _ownerClassId!,
+                title: plan.titleController.text.trim(),
+                thumbnailBase64: planThumbBase64,
+                beginTime: syncedBegin,
+                durationSql: durationSql,
+                weekdays: resolvedWeekdays,
+              );
+            }
+
+            if (recreatedId != null) {
+              final planSteps = plan.steps
+                  .where((s) => s.textController.text.trim().isNotEmpty)
+                  .toList();
+              final bool canSlicePlan = planSteps.isNotEmpty &&
+                  _totalDurationMinutes >= planSteps.length;
+              for (int sIdx = 0; sIdx < planSteps.length; sIdx++) {
+                final sItem = planSteps[sIdx];
+                final String picId = (sItem.pictogram?.id.toString() ??
+                    sItem.preservedPictogramId ??
+                    plan.pictogram?.id.toString() ??
+                    _mainPictogram?.id.toString() ??
+                    '1')
+                    .trim();
+                await _professionalManager.addVirtualTaskStep(
+                  virtualTaskId: recreatedId,
+                  stepName: sItem.textController.text.trim(),
+                  pictogramId: picId.isEmpty ? '1' : picId,
+                  beginTime: canSlicePlan
+                      ? _minutesToSqlTime(
+                    (_totalDurationMinutes * sIdx) ~/ planSteps.length,
+                  )
+                      : null,
+                  endTime: canSlicePlan
+                      ? _minutesToSqlTime(
+                    (_totalDurationMinutes * (sIdx + 1)) ~/
+                        planSteps.length,
+                  )
+                      : null,
+                );
+              }
+              idsToDelete.add(nextId);
+              nextId = recreatedId;
+              linked = await _professionalManager.setVirtualTaskAlternative(
+                virtualTaskId: prevId,
+                alternativeTaskId: nextId,
+              );
+            }
+          }
+
+          if (!linked) failedPlans++;
+          prevId = nextId;
+        }
+      }
+
+      // 7. Eliminar definitivamente los planes descartados o reemplazados
+      for (final removedId in idsToDelete.toSet()) {
+        final bool deleted =
+        await _professionalManager.deleteVirtualTask(removedId);
+        if (!deleted) failedPlans++;
       }
 
       navigator.pop(true);
@@ -838,6 +1260,9 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
 
                 const SizedBox(height: 26),
 
+                _buildAlternativePlansSection(),
+                const SizedBox(height: 26),
+
                 // BOTÓN INFERIOR "Terminado"
                 Center(
                   child: ElevatedButton.icon(
@@ -909,6 +1334,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         item.pictogram != null || item.customImageBytes != null;
 
     return Padding(
+      key: ObjectKey(item),
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 6, 8, 12),
@@ -1050,6 +1476,282 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
                 ),
                 label: const Text(
                   'Añadir más',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryLilac.withOpacity(0.75),
+                  minimumSize: const Size.fromHeight(44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  elevation: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAlternativePlansSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(left: 4.0, bottom: 6.0),
+          child: Text(
+            'Planes alternativos',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: Colors.black87,
+            ),
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.grey[300],
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Column(
+            children: [
+              if (_alternativePlans.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8.0),
+                  child: Text(
+                    'No hay planes alternativos configurados',
+                    style: TextStyle(fontSize: 13, color: Colors.black54),
+                  ),
+                ),
+              ...List.generate(_alternativePlans.length, (planIndex) {
+                final plan = _alternativePlans[planIndex];
+                final bool planHasMedia =
+                    plan.pictogram != null || plan.customImageBytes != null;
+
+                return Padding(
+                  key: ObjectKey(plan),
+                  padding: const EdgeInsets.only(bottom: 12.0),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[400],
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const SizedBox(width: 4),
+                            Text(
+                              'Plan ${planIndex + 1}: ',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            Expanded(
+                              child: TextFormField(
+                                controller: plan.titleController,
+                                enabled: !_isSaving,
+                                maxLength: 255,
+                                decoration: const InputDecoration(
+                                  hintText: 'Nombre del plan alternativo...',
+                                  counterText: '',
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding:
+                                  EdgeInsets.symmetric(vertical: 8),
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ),
+                            if (planHasMedia)
+                              IconButton(
+                                tooltip: 'Quitar pictograma del plan',
+                                icon: const Icon(
+                                  Icons.close,
+                                  color: Colors.black54,
+                                  size: 18,
+                                ),
+                                onPressed: _isSaving
+                                    ? null
+                                    : () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() {
+                                    plan.pictogram = null;
+                                    plan.customImageBytes = null;
+                                    plan.clearThumbnail = true;
+                                  });
+                                },
+                              ),
+                            IconButton(
+                              tooltip: 'Eliminar plan',
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.black87,
+                                size: 20,
+                              ),
+                              onPressed: _isSaving
+                                  ? null
+                                  : () {
+                                HapticFeedback.lightImpact();
+                                setState(() {
+                                  final removed = _alternativePlans
+                                      .removeAt(planIndex);
+                                  if (removed.existingVirtualTaskId != null) {
+                                    _removedAlternativePlanIds.add(
+                                      removed.existingVirtualTaskId!,
+                                    );
+                                  }
+                                  _controllersToDispose
+                                      .add(removed.titleController);
+                                  for (final s in removed.steps) {
+                                    _controllersToDispose.add(s.textController);
+                                  }
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: PictogramSelectorBlock(
+                            pictogram: plan.pictogram,
+                            customImageBytes: plan.customImageBytes,
+                            onSelectTap: () => _navegarAPictogramas(
+                              const SelectPictogramPage(),
+                              targetPlan: plan,
+                            ),
+                            onFavoritesTap: () => _navegarAPictogramas(
+                              const FavPictogramsPage(),
+                              targetPlan: plan,
+                            ),
+                            onRecentTap: () => _navegarAPictogramas(
+                              const RecentPictogramsPage(),
+                              targetPlan: plan,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Divider(
+                          height: 8,
+                          thickness: 1,
+                          color: Colors.black12,
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.only(
+                            left: 8.0,
+                            bottom: 6.0,
+                            top: 4.0,
+                          ),
+                          child: Text(
+                            'Secuencia de pasos del plan:',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ),
+                        ...List.generate(plan.steps.length, (stepIndex) {
+                          return _buildStepRow(
+                            item: plan.steps[stepIndex],
+                            index: stepIndex,
+                            onRemove: () {
+                              if (plan.steps.length > 1) {
+                                HapticFeedback.lightImpact();
+                                setState(() {
+                                  plan.steps[stepIndex].textController
+                                      .dispose();
+                                  plan.steps.removeAt(stepIndex);
+                                });
+                              }
+                            },
+                          );
+                        }),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: _isSaving
+                                ? null
+                                : () {
+                              HapticFeedback.lightImpact();
+                              setState(() {
+                                plan.steps.add(
+                                  _EditableStepItem(
+                                    textController:
+                                    TextEditingController(),
+                                  ),
+                                );
+                              });
+                            },
+                            icon: const Icon(
+                              Icons.add_circle_outline,
+                              size: 18,
+                              color: Colors.black87,
+                            ),
+                            label: const Text(
+                              'Añadir paso al plan',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+              const SizedBox(height: 4),
+              ElevatedButton.icon(
+                onPressed: _isSaving
+                    ? null
+                    : () {
+                  HapticFeedback.lightImpact();
+                  setState(() {
+                    _alternativePlans.add(
+                      _EditableAlternativePlanItem(
+                        titleController: TextEditingController(),
+                      ),
+                    );
+                  });
+                },
+                icon: const Icon(
+                  Icons.add_circle,
+                  color: Colors.white,
+                  size: 22,
+                ),
+                label: const Text(
+                  'Añadir plan alternativo',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 15,

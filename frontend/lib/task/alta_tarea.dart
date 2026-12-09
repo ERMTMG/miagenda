@@ -219,13 +219,15 @@ class _AddTaskPageState extends State<AddTaskPage> {
       return;
     }
 
+    // 1. Validar pasos de la tarea principal
     final List<TaskStepItem> nonEmptyStepItems = _steps
         .map((s) => s as TaskStepItem)
         .where((item) => item.textController.text.trim().isNotEmpty)
         .toList();
 
-    final List<String> validSteps =
-    nonEmptyStepItems.map((item) => item.textController.text.trim()).toList();
+    final List<String> validSteps = nonEmptyStepItems
+        .map((item) => item.textController.text.trim())
+        .toList();
 
     for (final text in validSteps) {
       if (text.length < 4 || text.length > 64) {
@@ -263,6 +265,80 @@ class _AddTaskPageState extends State<AddTaskPage> {
       return;
     }
 
+    // 2. Filtrar y validar planes alternativos no vacíos
+    final List<AlternativePlanItem> activePlans = [];
+    for (int i = 0; i < _alternativePlans.length; i++) {
+      final plan = _alternativePlans[i] as AlternativePlanItem;
+      final String planTitle = plan.titleController.text.trim();
+      final bool hasPlanMedia =
+          plan.pictogram != null || plan.customImageBytes != null;
+      final List<TaskStepItem> planSteps = plan.steps
+          .map((s) => s as TaskStepItem)
+          .where((s) => s.textController.text.trim().isNotEmpty)
+          .toList();
+
+      // Si el bloque del plan está completamente vacío, se ignora
+      if (planTitle.isEmpty && !hasPlanMedia && planSteps.isEmpty) {
+        continue;
+      }
+
+      if (planTitle.isEmpty) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('Por favor, introduce un nombre para el Plan ${i + 1}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      final List<String> validPlanStepNames =
+      planSteps.map((s) => s.textController.text.trim()).toList();
+
+      for (final stepText in validPlanStepNames) {
+        if (stepText.length < 4 || stepText.length > 64) {
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(
+                'En "$planTitle", el paso "$stepText" debe tener entre 4 y 64 caracteres',
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
+      }
+
+      final Set<String> uniquePlanSteps =
+      validPlanStepNames.map((s) => s.toLowerCase()).toSet();
+      if (uniquePlanSteps.length != validPlanStepNames.length) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'En "$planTitle", no puede haber dos pasos con el mismo nombre',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (validPlanStepNames.isNotEmpty &&
+          totalMinutes < validPlanStepNames.length) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'La duración debe ser de al menos ${validPlanStepNames.length} minutos para los pasos de "$planTitle"',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      activePlans.add(plan);
+    }
+
     setState(() => _isSaving = true);
 
     try {
@@ -275,6 +351,8 @@ class _AddTaskPageState extends State<AddTaskPage> {
           .map((idx) => _weekDayLabels[idx])
           .join(','));
 
+      final String durationSql = _formatDurationSql(_durationTime!);
+
       final manager = ProfessionalManager();
       final int? createdId = studentId != null
           ? await manager.createStudentVirtualTask(
@@ -282,7 +360,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
         title: _nameController.text.trim(),
         thumbnailBase64: thumbnailBase64,
         beginTime: _startDateTime!,
-        durationSql: _formatDurationSql(_durationTime!),
+        durationSql: durationSql,
         weekdays: resolvedWeekdays,
       )
           : await manager.createClassVirtualTask(
@@ -290,7 +368,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
         title: _nameController.text.trim(),
         thumbnailBase64: thumbnailBase64,
         beginTime: _startDateTime!,
-        durationSql: _formatDurationSql(_durationTime!),
+        durationSql: durationSql,
         weekdays: resolvedWeekdays,
       );
 
@@ -300,13 +378,15 @@ class _AddTaskPageState extends State<AddTaskPage> {
         setState(() => _isSaving = false);
         messenger.showSnackBar(
           SnackBar(
-            content: Text(manager.lastError ?? 'Error al crear la tarea virtual'),
+            content:
+            Text(manager.lastError ?? 'Error al crear la tarea virtual'),
             backgroundColor: Colors.red,
           ),
         );
         return;
       }
 
+      // 3. Añadir pasos de la tarea principal
       int failedSteps = 0;
       for (int i = 0; i < validSteps.length; i++) {
         final TaskStepItem stepItem = nonEmptyStepItems[i];
@@ -328,14 +408,89 @@ class _AddTaskPageState extends State<AddTaskPage> {
         if (!ok) failedSteps++;
       }
 
+      // 4. Crear cada plan alternativo, añadir sus pasos y vincularlo
+      int failedPlans = 0;
+      int previousTaskId = createdId;
+
+      for (final plan in activePlans) {
+        final String planTitle = plan.titleController.text.trim();
+        final String? planThumbBase64 =
+        await _encodeMediaToBase64(plan.customImageBytes, plan.pictogram);
+
+        final int? altTaskId = studentId != null
+            ? await manager.createStudentVirtualTask(
+          studentId: studentId,
+          title: planTitle,
+          thumbnailBase64: planThumbBase64,
+          beginTime: _startDateTime!,
+          durationSql: durationSql,
+          weekdays: resolvedWeekdays,
+        )
+            : await manager.createClassVirtualTask(
+          classId: classId!,
+          title: planTitle,
+          thumbnailBase64: planThumbBase64,
+          beginTime: _startDateTime!,
+          durationSql: durationSql,
+          weekdays: resolvedWeekdays,
+        );
+
+        if (altTaskId == null) {
+          failedPlans++;
+          continue;
+        }
+
+        final List<TaskStepItem> planStepItems = plan.steps
+            .map((s) => s as TaskStepItem)
+            .where((s) => s.textController.text.trim().isNotEmpty)
+            .toList();
+
+        for (int sIdx = 0; sIdx < planStepItems.length; sIdx++) {
+          final TaskStepItem stepItem = planStepItems[sIdx];
+          final String stepText = stepItem.textController.text.trim();
+          final String picId = (stepItem.pictogram?.id.toString() ??
+              plan.pictogram?.id.toString() ??
+              _mainPictogram?.id.toString() ??
+              '1')
+              .trim();
+          final int startMin = (totalMinutes * sIdx) ~/ planStepItems.length;
+          final int endMin =
+              (totalMinutes * (sIdx + 1)) ~/ planStepItems.length;
+
+          final bool stepOk = await manager.addVirtualTaskStep(
+            virtualTaskId: altTaskId,
+            stepName: stepText,
+            pictogramId: picId.isEmpty ? '1' : picId,
+            beginTime: _minutesToSqlTime(startMin),
+            endTime: _minutesToSqlTime(endMin),
+          );
+
+          if (!stepOk) failedSteps++;
+        }
+
+        final bool linked = await manager.setVirtualTaskAlternative(
+          virtualTaskId: previousTaskId,
+          alternativeTaskId: altTaskId,
+        );
+
+        if (linked) {
+          previousTaskId = altTaskId;
+        } else {
+          failedPlans++;
+        }
+      }
+
       if (!mounted) return;
       setState(() => _isSaving = false);
 
-      if (failedSteps == 0) {
+      if (failedSteps == 0 && failedPlans == 0) {
+        final String plansSummary = activePlans.isNotEmpty
+            ? ' con ${activePlans.length} plan(es) alternativo(s)'
+            : '';
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              'Tarea virtual "${_nameController.text.trim()}" guardada (ID: $createdId)',
+              'Tarea virtual "${_nameController.text.trim()}" guardada$plansSummary',
             ),
             backgroundColor: Colors.green,
           ),
@@ -344,7 +499,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              'Tarea creada (ID: $createdId), pero $failedSteps paso(s) no se pudieron guardar',
+              'Tarea creada (ID: $createdId), pero hubo errores en $failedPlans plan(es) y $failedSteps paso(s)',
             ),
             backgroundColor: Colors.orange,
           ),
@@ -1362,8 +1517,11 @@ class _AddTaskPageState extends State<AddTaskPage> {
                             Expanded(
                               child: TextFormField(
                                 controller: plan.titleController,
+                                enabled: !_isSaving,
+                                maxLength: 255,
                                 decoration: const InputDecoration(
                                   hintText: 'Nombre del plan alternativo...',
+                                  counterText: '',
                                   border: InputBorder.none,
                                   isDense: true,
                                   contentPadding:

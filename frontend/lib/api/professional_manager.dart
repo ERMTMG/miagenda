@@ -363,13 +363,6 @@ class ProfessionalManager extends BaseTaskService {
     );
   }
 
-  Future? getVirtualTaskDetails(int virtualTaskId) {
-    return fetchDetailsMap(
-      '/api/tutor/virtualTasks/$virtualTaskId',
-      fallbackError: 'Error al obtener detalles de la tarea',
-    );
-  }
-
   /// Modifica título, miniatura y/o días de la semana de una tarea virtual.
   /// Nota: el esquema del servidor (PUT /api/tutor/virtualTasks/:taskId) solo admite
   /// los campos `title`, `thumbnail` y `weekdays`.
@@ -435,5 +428,84 @@ class ProfessionalManager extends BaseTaskService {
       return decoded['removed'] == true;
     }
     return response != null;
+  }
+
+  /// Vincula una tarea virtual alternativa a una tarea virtual existente.
+  Future<bool> setVirtualTaskAlternative({
+    required int virtualTaskId,
+    required int alternativeTaskId,
+  }) async {
+    final response = await sendRequest(
+      'PUT',
+      '/api/tutor/virtualTasks/$virtualTaskId/alternative',
+      body: {
+        'alternativeTaskId': alternativeTaskId,
+      },
+      fallbackError: 'Error al asignar el plan alternativo',
+      errorMapper: (rawErr) => rawErr == 'Alternate task does not exist'
+          ? 'La tarea alternativa seleccionada no existe.'
+          : rawErr,
+    );
+
+    final decoded = decodeJson(response);
+    if (decoded is Map && decoded.containsKey('assigned')) {
+      return decoded['assigned'] == true;
+    }
+    return response != null;
+  }
+
+  /// Elimina el vínculo de plan alternativo de una tarea virtual.
+  Future<bool> clearVirtualTaskAlternative(int virtualTaskId) async {
+    final response = await sendRequest(
+      'DELETE',
+      '/api/tutor/virtualTasks/$virtualTaskId/alternative',
+      fallbackError: 'Error al quitar el plan alternativo',
+    );
+
+    final decoded = decodeJson(response);
+    if (decoded is Map && decoded.containsKey('removed')) {
+      return decoded['removed'] == true;
+    }
+    return response != null;
+  }
+
+  Future? getVirtualTaskDetails(int virtualTaskId) async {
+    final res = await fetchDetailsMap(
+      '/api/tutor/virtualTasks/$virtualTaskId',
+      fallbackError: 'Error al obtener detalles de la tarea',
+    );
+    if (res is Map) {
+      return Map<String, dynamic>.from(res);
+    }
+    return null;
+  }
+
+  /// Recorre la cadena de planes alternativos vinculados mediante `alternativeVtId`
+  /// y devuelve los detalles completos de cada plan en orden.
+  Future<List> getVirtualTaskAlternativeChain(
+      int rootVirtualTaskId, {
+        Map<String, dynamic>? rootDetails,
+      }) async {
+    final List chain = [];
+    final Set<int> visited = {rootVirtualTaskId};
+
+    Map<String, dynamic>? currentMap =
+    rootDetails ?? await getVirtualTaskDetails(rootVirtualTaskId);
+
+    while (currentMap != null && chain.length < 10) {
+    final int? altId = parseIntId(
+    currentMap['alternativeVtId'] ?? currentMap['alternativeTaskId'],
+    );
+    if (altId == null || !visited.add(altId)) break;
+
+    final altDetails = await getVirtualTaskDetails(altId);
+    if (altDetails == null) break;
+
+    altDetails['id'] = altId;
+    chain.add(altDetails);
+    currentMap = altDetails;
+    }
+
+    return chain;
   }
 }

@@ -444,7 +444,14 @@ export async function clearAllVirtualTaskSteps(virtualTaskId) {
  * @param {number} virtualTaskId 
  */
 export async function removeVirtualTask(virtualTaskId) {
-    await clearVirtualTaskAlternative(virtualTaskId);
+    await getDbPool().execute(
+        `DELETE FROM ma_vt_alternative_tasks WHERE original_vt_id = ? OR alternative_vt_id = ?;`,
+        [virtualTaskId, virtualTaskId]
+    );
+    await getDbPool().execute(
+        `UPDATE ma_student_tasks SET origin_vt_id = NULL WHERE origin_vt_id = ?;`,
+        [virtualTaskId]
+    );
     await clearAllVirtualTaskSteps(virtualTaskId);
 
     const QUERY = `DELETE FROM ma_virtual_tasks WHERE vt_id = ?;`;
