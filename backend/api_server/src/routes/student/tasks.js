@@ -1,4 +1,4 @@
-import { canUserSeeTask, createNewStudentTask, getStudentTasksList, removeTask, setTaskData, toggleTaskCompletion } from "../../impl/tasks.js";
+import { canUserSeeTask, createNewStudentTask, getStudentTasksList, removeTask, setTaskData, setTaskAsCompleted, setTaskAsIncomplete } from "../../impl/tasks.js";
 import { authenticate, requireRole, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
 
@@ -119,7 +119,7 @@ export default async function studentTaskRoutes(fastify) {
         }
     })
 
-    fastify.post('/tasks/:taskId/completed', { // POST /api/student/tasks/{taskId}/completed, marca una tarea como completada
+    fastify.post('/tasks/:taskId/complete', { // POST /api/student/tasks/{taskId}/completed, marca una tarea como completada
         schema: {
             params: {
                 type: 'object',
@@ -131,7 +131,45 @@ export default async function studentTaskRoutes(fastify) {
                         minimum: 1
                     }
                 }
+            },
+            body: {
+                type: 'object',
+                required: [],
+                additionalProperties: false,
+                properties: {
+                    emotion: {
+                        type: 'string',
+                        enum: ['happy', 'bored', 'tired', 'scared', 'angry', 'bad']
+                    }
+                }
             }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const studentId = request.userId;
+        /** @type {number} */ const taskId = request.params.taskId;
+        /** @type {string | undefined} */ const completionEmotion = request.body.emotion;
+        if(!(await canUserSeeTask(studentId, taskId))) { // Sabemos que es estudiante -> es autor
+            return reply.code(400).send({
+                error: 'User can not access task'
+            });
+        }
+        const result = await setTaskAsCompleted(taskId, completionEmotion);
+        return { success: result };
+    });
+
+    fastify.post('/tasks/:taskId/uncomplete', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['taskId'],
+                additionalProperties: false,
+                properties: {
+                    taskId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            },
         }
     }, async (request, reply) => {
         /** @type {number} */ const studentId = request.userId;
@@ -141,14 +179,10 @@ export default async function studentTaskRoutes(fastify) {
                 error: 'User can not access task'
             });
         }
-        const result = await toggleTaskCompletion(taskId);
-        if(result === null) {
-            return reply.code(500).send({
-                error: 'Unreachable condition reached'
-            });
-        }
-        return { completed: result };
-    });
+
+        const result = await setTaskAsIncomplete(taskId);
+        return { success: result };
+    })
 
     fastify.put('/tasks/:taskId', { // PUT /api/student/tasks/{taskId}, modifica los datos de una tarea
         schema: {

@@ -281,16 +281,27 @@ export async function removeTask(taskId) {
 /**
  * Marca una tarea como completada o deja de hacerlo si ya lo está.
  * @param {number} taskId 
+ * @param {'happy' | 'bored' | 'tired' | 'scared' | 'angry' | 'sad' | undefined}  completionEmotion 
  */
-export async function toggleTaskCompletion(taskId) {
-    // Truquito, usar `LAST_INSERT_ID` guarda el nuevo valor en el campo `insertId` del resultado sin tener que hacer otro SELECT
+export async function setTaskAsCompleted(taskId, completionEmotion) {
     const QUERY = `UPDATE ma_student_tasks 
-        SET completed = LAST_INSERT_ID(NOT completed) 
+        SET completed = 1, completion_emotion = ?
+        WHERE task_id = ?;`;
+    const [result, _] = await getDbPool().execute(QUERY, [
+        taskId, 
+        (completionEmotion === undefined) ? null : completionEmotion
+    ]);
+    return (result.affectedRows > 0);
+}
+
+/**
+ * 
+ * @param {number} taskId 
+ */
+export async function setTaskAsIncomplete(taskId) {
+    const QUERY = `UPDATE ma_student_tasks
+        SET completed = 0, completion_emotion = NULL
         WHERE task_id = ?;`;
     const [result, _] = await getDbPool().execute(QUERY, [taskId]);
-    if(result.affectedRows === 0) {
-        return null;
-    } else {
-        return Boolean(result.insertId);
-    }
+    return (result.affectedRows > 0);
 }
