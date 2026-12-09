@@ -10,18 +10,19 @@ import { getUserRole } from "./user_management.js";
  *  thumbnail: string | null,
  *  beginDateTime: string,
  *  duration: string,
- *  completed: boolean
+ *  completed: boolean,
+ *  completionEmotion?: string
  * }} TaskRow
  */
 export let TaskRow = {}
 
 /**
  * Transforma una fila de salida de la base de datos correspondiente a una tarea a formato JSON estándar.
- * @param {object & { thumbnail: Buffer?, begin_date_time: Date }} row 
+ * @param {object & { thumbnail: Buffer?, begin_date_time: Date, completion_emotion: string? }} row 
  * @returns {TaskRow}
  */
 function convertTaskRow(row) {
-    return {
+    /** @type {TaskRow} */ const output = {
         id: row.task_id,
         title: row.title,
         thumbnail: (row.thumbnail === null ? null : row.thumbnail.toString('base64')),
@@ -29,6 +30,10 @@ function convertTaskRow(row) {
         duration: row.duration,
         completed: row.completed
     };
+    if(row.completion_emotion !== null) {
+        output.completionEmotion = row.completion_emotion;
+    }
+    return output;
 }
 
 /**
@@ -54,7 +59,8 @@ export async function getStudentTasksList(studentId, until) {
             t.thumbnail,
             t.begin_date_time,
             t.duration,
-            t.completed
+            t.completed,
+            t.completion_emotion
         FROM 
             ma_student_tasks t
         WHERE
@@ -211,6 +217,7 @@ export async function canUserSeeTask(userId, taskId) {
  *  beginDateTime: string,
  *  duration: string,
  *  completed: boolean,
+ *  completionEmotion?: string
  *  originId?: number
  * }?>} El campo `originId` no está presente si la tarea no está creada a partir de una tarea virtual.
  */
@@ -221,6 +228,7 @@ export async function getTaskDetails(taskId) {
         t.begin_date_time,
         t.duration,
         t.completed,
+        t.completion_emotion,
         t.origin_vt_id
     FROM ma_student_tasks t
     WHERE t.task_id = ?;`;
@@ -241,7 +249,10 @@ export async function getTaskDetails(taskId) {
         completed: taskDetails.completed,
     }
     if(taskDetails.origin_vt_id !== null) {
-        output.originId = taskDetails.origin_vt_id
+        output.originId = taskDetails.origin_vt_id;
+    }
+    if(taskDetails.completion_emotion !== null) {
+        output.completionEmotion = taskDetails.completion_emotion;
     }
     return output;
 }
