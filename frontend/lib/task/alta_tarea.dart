@@ -9,8 +9,6 @@ import '../api/student_task_manager.dart';
 import 'select_pictogram.dart';
 import 'fav_pictograms.dart';
 import 'recent_pictograms.dart';
-import 'set_duration.dart';
-import 'set_start_date.dart';
 import '../components/app_colors.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
@@ -87,13 +85,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
   bool _isSaving = false;
 
   final TextEditingController _nameController = TextEditingController();
-
-  String _selectedType = 'Tarea común';
-  final List _taskTypes = [
-    'Tarea común',
-    'Tarea de reprografía',
-    'Tarea de comedor',
-  ];
 
   DateTime? _startDateTime;
   TimeOfDay? _durationTime;
@@ -198,7 +189,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
     if (_startDateTime == null) {
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Por favor, selecciona la fecha y hora de inicio'),
+          content: Text('Por favor, selecciona la hora de inicio'),
           backgroundColor: Colors.red,
         ),
       );
@@ -536,57 +527,61 @@ class _AddTaskPageState extends State<AddTaskPage> {
     );
   }
 
-  Future<void> _selectStartDateTime(BuildContext context) async {
+  Future<void> _selectStartTime(BuildContext context) async {
     HapticFeedback.selectionClick();
-    final dynamic result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => SetStartDatePage(
-          initialDateTime: _startDateTime ?? DateTime.now(),
-        ),
-      ),
+    final DateTime baseDate = _startDateTime ?? DateTime.now();
+    final TimeOfDay initialTime = _startDateTime != null
+        ? TimeOfDay(hour: _startDateTime!.hour, minute: _startDateTime!.minute)
+        : TimeOfDay.now();
+
+    final TimeOfDay? pickedTime = await showTimePicker(
+      context: context,
+      initialTime: initialTime,
     );
 
-    if (result is DateTime && mounted) {
+    if (pickedTime != null && mounted) {
       HapticFeedback.lightImpact();
       setState(() {
-        _startDateTime = result;
+        _startDateTime = DateTime(
+          baseDate.year,
+          baseDate.month,
+          baseDate.day,
+          pickedTime.hour,
+          pickedTime.minute,
+        );
       });
     }
   }
 
   Future<void> _selectDuration(BuildContext context) async {
     HapticFeedback.selectionClick();
-    final Duration initialDuration = _durationTime != null
-        ? Duration(hours: _durationTime!.hour, minutes: _durationTime!.minute)
-        : const Duration(hours: 1, minutes: 30);
+    final TimeOfDay initialDuration =
+        _durationTime ?? const TimeOfDay(hour: 0, minute: 30);
 
-    final dynamic result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => SetDurationPage(
-          initialDuration: initialDuration,
-        ),
-      ),
+    final TimeOfDay? pickedDuration = await showTimePicker(
+      context: context,
+      initialTime: initialDuration,
+      helpText: 'Seleccionar duración (horas : minutos)',
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child!,
+        );
+      },
     );
 
-    if (result is Duration && mounted) {
+    if (pickedDuration != null && mounted) {
       HapticFeedback.lightImpact();
       setState(() {
-        _durationTime = TimeOfDay(
-          hour: result.inHours.clamp(0, 23),
-          minute: (result.inMinutes % 60).clamp(0, 59),
-        );
+        _durationTime = pickedDuration;
       });
     }
   }
 
-  String _formatDateTime(DateTime dt) {
-    final String day = dt.day.toString().padLeft(2, '0');
-    final String month = dt.month.toString().padLeft(2, '0');
+  String _formatStartTime(DateTime dt) {
     final String hour = dt.hour.toString().padLeft(2, '0');
     final String minute = dt.minute.toString().padLeft(2, '0');
-    return '$day/$month/${dt.year} $hour:$minute';
+    return '$hour:$minute';
   }
 
   String _formatDurationLabel(TimeOfDay duration) {
@@ -647,7 +642,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
     if (_startDateTime == null) {
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Por favor, selecciona la fecha y hora de inicio'),
+          content: Text('Por favor, selecciona la hora de inicio'),
           backgroundColor: Colors.red,
         ),
       );
@@ -794,7 +789,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
 
     final newTask = {
       'name': _nameController.text.trim(),
-      'type': _selectedType,
       'startDateTime': _startDateTime?.toIso8601String(),
       'duration': formattedDuration,
       'mainPictogramId': _mainPictogram?.id,
@@ -909,7 +903,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool hasStartDate = _startDateTime != null;
+    final bool hasStartTime = _startDateTime != null;
     final bool hasDuration = _durationTime != null;
 
     return Scaffold(
@@ -988,78 +982,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
                 const SizedBox(height: 16),
 
-                if (!_isStudent) ...[
-                  Container(
-                    padding: const EdgeInsets.all(8.0),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[300],
-                      borderRadius: BorderRadius.circular(35),
-                    ),
-                    child: Row(
-                      children: _taskTypes.map((t) {
-                        final String type = t.toString();
-                        final bool isSelected = _selectedType == type;
-                        return Expanded(
-                          child: Padding(
-                            padding:
-                            const EdgeInsets.symmetric(horizontal: 3.0),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(25),
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                setState(() {
-                                  _selectedType = type;
-                                });
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                padding: const EdgeInsets.symmetric(
-                                    vertical: 10, horizontal: 6),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? AppColors.primaryLilac.withOpacity(0.65)
-                                      : AppColors.primaryLilac.withOpacity(0.28),
-                                  borderRadius: BorderRadius.circular(25),
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? AppColors.primaryLilac
-                                        : Colors.transparent,
-                                    width: 1.8,
-                                  ),
-                                  boxShadow: isSelected
-                                      ? [
-                                    BoxShadow(
-                                      color: AppColors.primaryLilac
-                                          .withOpacity(0.25),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ]
-                                      : null,
-                                ),
-                                child: Text(
-                                  type,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: isSelected
-                                        ? FontWeight.bold
-                                        : FontWeight.w500,
-                                    color: isSelected
-                                        ? Colors.white
-                                        : Colors.black87,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
                 Row(
                   children: [
                     Expanded(
@@ -1068,23 +990,22 @@ class _AddTaskPageState extends State<AddTaskPage> {
                         borderRadius: BorderRadius.circular(30),
                         splashColor: AppColors.primaryLilac.withOpacity(0.25),
                         highlightColor: AppColors.primaryLilac.withOpacity(0.15),
-                        onTap: _isSaving
-                            ? null
-                            : () => _selectStartDateTime(context),
+                        onTap:
+                        _isSaving ? null : () => _selectStartTime(context),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 11),
                           decoration: BoxDecoration(
-                            color: hasStartDate
+                            color: hasStartTime
                                 ? AppColors.primaryLilac.withOpacity(0.16)
                                 : Colors.grey[300],
                             borderRadius: BorderRadius.circular(30),
                             border: Border.all(
-                              color: hasStartDate
+                              color: hasStartTime
                                   ? AppColors.primaryLilac
                                   : Colors.black26,
-                              width: hasStartDate ? 2.0 : 1.0,
+                              width: hasStartTime ? 2.0 : 1.0,
                             ),
                             boxShadow: [
                               BoxShadow(
@@ -1098,14 +1019,14 @@ class _AddTaskPageState extends State<AddTaskPage> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  hasStartDate
-                                      ? _formatDateTime(_startDateTime!)
-                                      : 'Fecha y hora inicio',
+                                  hasStartTime
+                                      ? _formatStartTime(_startDateTime!)
+                                      : 'Hora de inicio',
                                   style: TextStyle(
-                                    color: hasStartDate
+                                    color: hasStartTime
                                         ? Colors.black
                                         : Colors.black54,
-                                    fontWeight: hasStartDate
+                                    fontWeight: hasStartTime
                                         ? FontWeight.w600
                                         : FontWeight.w400,
                                     fontSize: 13,
@@ -1115,11 +1036,11 @@ class _AddTaskPageState extends State<AddTaskPage> {
                               ),
                               const SizedBox(width: 6),
                               Icon(
-                                hasStartDate
+                                hasStartTime
                                     ? Icons.check_circle
-                                    : Icons.calendar_today_outlined,
+                                    : Icons.access_time,
                                 size: 20,
-                                color: hasStartDate
+                                color: hasStartTime
                                     ? AppColors.primaryLilac
                                     : Colors.black87,
                               ),
