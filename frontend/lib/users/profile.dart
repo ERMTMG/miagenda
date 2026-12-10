@@ -6,7 +6,7 @@ import '../components/back_buttons.dart';
 import '../components/logout_button.dart';
 import '../components/user_accesibility_info.dart';
 import '../task/alta_tarea.dart';
-import './accesibilty_menu.dart';
+import './button_size.dart';
 import '../students/view_schedule_daily.dart';
 import '../task/task_pool.dart';
 
@@ -45,7 +45,6 @@ class _ProfilePageState extends State<ProfilePage> {
     'administrator': 'Administrador',
   };
 
-  // En initState() de _ProfilePageState:
   @override
   void initState() {
     super.initState();
@@ -139,7 +138,6 @@ class _ProfilePageState extends State<ProfilePage> {
     final bool hasCustomImage =
         userImageBase64 != null && userImageBase64.trim().isNotEmpty;
 
-
     return ListenableBuilder(
       listenable: _accessibility,
       builder: (context, _) {
@@ -161,71 +159,171 @@ class _ProfilePageState extends State<ProfilePage> {
           body: SafeArea(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 22.0,
-                vertical: 14.0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 1. BOTÓN VOLVER ARRIBA A LA IZQUIERDA
-                  const Align(
-                    alignment: Alignment.centerLeft,
-                    child: StandardBackButton(),
-                  ),
+                : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22.0,
+                      vertical: 14.0,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 8),
 
-                  const SizedBox(height: 8),
-
-                  // 2. AVATAR + NOMBRE Y PÍLDORA DE ROL
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: 96,
-                        height: 96,
-                        child: hasCustomImage
-                            ? CircleAvatar(
-                          radius: 46,
-                          backgroundColor: pillBg,
-                          backgroundImage: MemoryImage(
-                            base64Decode(userImageBase64),
-                          ),
-                        )
-                            : Icon(
-                          Icons.account_circle_outlined,
-                          size: 96,
-                          color: textCol,
-                        ),
-                      ),
-                      const SizedBox(width: 18),
-                      Flexible(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        // 1. AVATAR + NOMBRE Y PÍLDORA DE ROL
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Text(
-                              firstName,
-                              style: TextStyle(
-                                fontSize: 28 * fScale,
-                                fontWeight: FontWeight.w400,
+                            SizedBox(
+                              width: 96,
+                              height: 96,
+                              child: hasCustomImage
+                                  ? CircleAvatar(
+                                radius: 46,
+                                backgroundColor: pillBg,
+                                backgroundImage: MemoryImage(
+                                  base64Decode(userImageBase64),
+                                ),
+                              )
+                                  : Icon(
+                                Icons.account_circle_outlined,
+                                size: 96,
                                 color: textCol,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
+                            const SizedBox(width: 18),
+                            Flexible(
+                              child: Column(
+                                crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    firstName,
+                                    style: TextStyle(
+                                      fontSize: 28 * fScale,
+                                      fontWeight: FontWeight.w400,
+                                      color: textCol,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 22,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: pillBg,
+                                      borderRadius:
+                                      BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      roleLabel,
+                                      style: TextStyle(
+                                        fontSize: 15 * fScale,
+                                        fontWeight: FontWeight.w400,
+                                        color: textCol,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 28),
+
+                        // 2. BOTÓN PRESIONABLE "Ir a personalización" -> button_size.dart
+                        if (showPersonalizationButton) ...[
+                          ElevatedButton(
+                            onPressed: widget.onPersonalizationTap ??
+                                    () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => _isOwnProfile
+                                          ? const ButtonSizePage()
+                                          : ButtonSizePage(
+                                        targetStudentId:
+                                        targetUserId,
+                                        targetStudentName:
+                                        firstName,
+                                      ),
+                                    ),
+                                  );
+                                },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: pillBg,
+                              foregroundColor: textCol,
+                              elevation: 3,
+                              shadowColor: Colors.black38,
+                              padding: EdgeInsets.symmetric(
                                 horizontal: 22,
-                                vertical: 5,
+                                vertical: 14 * btnScale,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(28),
+                                side: BorderSide(
+                                  color: primary.withValues(alpha: 0.55),
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.draw_outlined,
+                                  size: 28,
+                                  color: textCol,
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    'Ir a personalización',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 18 * fScale,
+                                      fontWeight: FontWeight.w500,
+                                      color: textCol,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  size: 20,
+                                  color: textCol,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                        ],
+
+                        // 3, 4 y 5: Solo cuando se ve el perfil de otra persona
+                        if (!_isOwnProfile) ...[
+                          _buildNestedSectionCard(
+                            title: 'Restricciones dietéticas',
+                            headerColor: pillBg,
+                            bodyColor: cardBg,
+                            textColor: textCol,
+                            fontScale: fScale,
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 14,
                               ),
                               decoration: BoxDecoration(
-                                color: pillBg,
-                                borderRadius: BorderRadius.circular(20),
+                                color: bgColor,
+                                borderRadius: BorderRadius.circular(25),
                               ),
                               child: Text(
-                                roleLabel,
+                                dietaryRestrictions,
                                 style: TextStyle(
                                   fontSize: 15 * fScale,
                                   fontWeight: FontWeight.w400,
@@ -233,225 +331,141 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  // 3. BOTÓN PRESIONABLE "Ir a personalización"
-                  if (showPersonalizationButton) ...[
-                    ElevatedButton(
-                      onPressed: widget.onPersonalizationTap ??
-                              () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => _isOwnProfile
-                                    ? const AccessibilityMenuPage()
-                                    : AccessibilityMenuPage(
-                                  targetStudentId: targetUserId,
-                                  targetStudentName: firstName,
-                                ),
+                          ),
+                          const SizedBox(height: 24),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(28),
+                            onTap: widget.onScheduleAndTasksTap ??
+                                    () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => AddTaskPage(
+                                        userRole: "professional",
+                                        targetStudentId: targetUserId,
+                                        targetStudentName: fullName,
+                                        isVirtualTask:
+                                        targetUserId != null,
+                                      ),
+                                    ),
+                                  );
+                                },
+                            child: Container(
+                              height: 56 * btnScale,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 20),
+                              decoration: BoxDecoration(
+                                color: pillBg,
+                                borderRadius: BorderRadius.circular(28),
                               ),
-                            );
-                          },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: pillBg,
-                        foregroundColor: textCol,
-                        elevation: 3,
-                        shadowColor: Colors.black38,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 22,
-                          vertical: 14 * btnScale,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(28),
-                          side: BorderSide(
-                            color: primary.withValues(alpha: 0.55),
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.draw_outlined,
-                            size: 28,
-                            color: textCol,
-                          ),
-                          Expanded(
-                            child: Text(
-                              'Ir a personalización',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 18 * fScale,
-                                fontWeight: FontWeight.w500,
-                                color: textCol,
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Añadir tarea',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 18 * fScale,
+                                  fontWeight: FontWeight.w400,
+                                  color: textCol,
+                                ),
                               ),
                             ),
                           ),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 20,
-                            color: textCol,
+                          const SizedBox(height: 16),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(28),
+                            onTap: widget.onViewScheduleTap ??
+                                    () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          ScheduleViewDailyPage(
+                                            studentId: targetUserId,
+                                            studentName: fullName,
+                                          ),
+                                    ),
+                                  );
+                                },
+                            child: Container(
+                              height: 56 * btnScale,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 20),
+                              decoration: BoxDecoration(
+                                color: pillBg,
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Ver horario',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 18 * fScale,
+                                  fontWeight: FontWeight.w400,
+                                  color: textCol,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(28),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => TaskPoolPage(
+                                    userRole: roleKey,
+                                    studentId: targetUserId,
+                                    studentName: fullName,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              height: 56 * btnScale,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 20),
+                              decoration: BoxDecoration(
+                                color: pillBg,
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Tareas creadas',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 18 * fScale,
+                                  fontWeight: FontWeight.w400,
+                                  color: textCol,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
 
-                  // 4, 5 y 6: Solo cuando se ve el perfil de otra persona
-                  if (!_isOwnProfile) ...[
-                    _buildNestedSectionCard(
-                      title: 'Restricciones dietéticas',
-                      headerColor: pillBg,
-                      bodyColor: cardBg,
-                      textColor: textCol,
-                      fontScale: fScale,
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 14,
-                        ),
-                        decoration: BoxDecoration(
-                          color: bgColor,
-                          borderRadius: BorderRadius.circular(25),
-                        ),
-                        child: Text(
-                          dietaryRestrictions,
-                          style: TextStyle(
-                            fontSize: 15 * fScale,
-                            fontWeight: FontWeight.w400,
-                            color: textCol,
+                        // 6. BOTÓN INFERIOR "Cerrar Sesión" (en perfil propio)
+                        if (_isOwnProfile) ...[
+                          const SizedBox(height: 16),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 8.0),
+                            child: LogoutButton(),
                           ),
-                        ),
-                      ),
+                          const SizedBox(height: 14),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 24),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(28),
-                      onTap: widget.onScheduleAndTasksTap ??
-                              () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => AddTaskPage(
-                                  userRole: "professional",
-                                  targetStudentId: targetUserId,
-                                  targetStudentName: fullName,
-                                  isVirtualTask: targetUserId != null,
-                                ),
-                              ),
-                            );
-                          },
-                      child: Container(
-                        height: 56 * btnScale,
-                        padding:
-                        const EdgeInsets.symmetric(horizontal: 20),
-                        decoration: BoxDecoration(
-                          color: pillBg,
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Añadir tarea',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 18 * fScale,
-                            fontWeight: FontWeight.w400,
-                            color: textCol,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(28),
-                      onTap: widget.onViewScheduleTap ??
-                              () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => ScheduleViewDailyPage(
-                                  studentId: targetUserId,
-                                  studentName: fullName,
-                                ),
-                              ),
-                            );
-                          },
-                      child: Container(
-                        height: 56 * btnScale,
-                        padding:
-                        const EdgeInsets.symmetric(horizontal: 20),
-                        decoration: BoxDecoration(
-                          color: pillBg,
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Ver horario',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 18 * fScale,
-                            fontWeight: FontWeight.w400,
-                            color: textCol,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(28),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => TaskPoolPage(
-                              userRole: roleKey,
-                              studentId: targetUserId,
-                              studentName: fullName,
-                            ),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        height: 56 * btnScale,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        decoration: BoxDecoration(
-                          color: pillBg,
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Tareas creadas',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 18 * fScale,
-                            fontWeight: FontWeight.w400,
-                            color: textCol,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
+                ),
 
-
-
-                  // 7. BOTÓN INFERIOR "Cerrar Sesión" (en perfil propio)
-                  if (_isOwnProfile) ...[
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8.0),
-                      child: LogoutButton(),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                ],
-              ),
+                // 7. BOTÓN VOLVER FIJO ABAJO A LA IZQUIERDA DEL TODO
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(22.0, 4.0, 22.0, 10.0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: StandardBackButton(),
+                  ),
+                ),
+              ],
             ),
           ),
 

@@ -7,6 +7,7 @@ import '../api/student_task_manager.dart';
 import '../components/arasaac_pictogram_box.dart';
 import '../components/custom_app_bar.dart';
 import '../components/pill_pagination.dart';
+import '../components/schedule_switch_pill.dart';
 import '../components/user_accesibility_info.dart';
 import '../task/create_task_accesible.dart';
 import '../task/modificar_tarea.dart';
@@ -202,99 +203,99 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
       final now = DateTime.now();
       final List todayMaps = [];
 
-    for (final raw in apiTasks) {
-    if (raw is! Map) continue;
-    final map = Map<String, dynamic>.from(raw);
+      for (final raw in apiTasks) {
+        if (raw is! Map) continue;
+        final map = Map<String, dynamic>.from(raw);
 
-    final DateTime? beginDt = _parseBeginDateTime(map);
-    if (beginDt != null &&
-    (beginDt.year != now.year ||
-    beginDt.month != now.month ||
-    beginDt.day != now.day)) {
-    continue;
-    }
-    todayMaps.add(map);
-    }
+        final DateTime? beginDt = _parseBeginDateTime(map);
+        if (beginDt != null &&
+            (beginDt.year != now.year ||
+                beginDt.month != now.month ||
+                beginDt.day != now.day)) {
+          continue;
+        }
+        todayMaps.add(map);
+      }
 
-    final List<StudentTaskItem> loadedTasks = await Future.wait(
-    todayMaps.map((map) async {
-    final taskMap = Map<String, dynamic>.from(map);
-    final int? taskId = int.tryParse(
-    (taskMap['id'] ?? taskMap['taskId'] ?? taskMap['task_id'] ?? '')
-        .toString(),
-    );
-    if (taskId != null) {
-    final bool ok = await _taskManager.getTaskDetails(taskId);
-    if (ok) {
-    if (_taskManager.tareaActual['steps'] is List &&
-    (_taskManager.tareaActual['steps'] as List).isNotEmpty) {
-    taskMap['steps'] = _taskManager.tareaActual['steps'];
-    }
-    if (_taskManager.tareaActual['alternativePlans'] is List &&
-    (_taskManager.tareaActual['alternativePlans'] as List)
-        .isNotEmpty) {
-    taskMap['alternativePlans'] =
-    _taskManager.tareaActual['alternativePlans'];
-    }
-    taskMap['originId'] ??= _taskManager.tareaActual['originId'];
-    taskMap['beginDateTime'] ??=
-    _taskManager.tareaActual['beginDateTime'] ??
-    _taskManager.tareaActual['beginTime'];
-    taskMap['duration'] ??= _taskManager.tareaActual['duration'];
-    }
-    }
+      final List<StudentTaskItem> loadedTasks = await Future.wait(
+        todayMaps.map((map) async {
+          final taskMap = Map<String, dynamic>.from(map);
+          final int? taskId = int.tryParse(
+            (taskMap['id'] ?? taskMap['taskId'] ?? taskMap['task_id'] ?? '')
+                .toString(),
+          );
+          if (taskId != null) {
+            final bool ok = await _taskManager.getTaskDetails(taskId);
+            if (ok) {
+              if (_taskManager.tareaActual['steps'] is List &&
+                  (_taskManager.tareaActual['steps'] as List).isNotEmpty) {
+                taskMap['steps'] = _taskManager.tareaActual['steps'];
+              }
+              if (_taskManager.tareaActual['alternativePlans'] is List &&
+                  (_taskManager.tareaActual['alternativePlans'] as List)
+                      .isNotEmpty) {
+                taskMap['alternativePlans'] =
+                _taskManager.tareaActual['alternativePlans'];
+              }
+              taskMap['originId'] ??= _taskManager.tareaActual['originId'];
+              taskMap['beginDateTime'] ??=
+                  _taskManager.tareaActual['beginDateTime'] ??
+                      _taskManager.tareaActual['beginTime'];
+              taskMap['duration'] ??= _taskManager.tareaActual['duration'];
+            }
+          }
 
-    final int? originId =
-    int.tryParse((taskMap['originId'] ?? '').toString());
-    if (originId != null &&
-    (taskMap['steps'] is! List ||
-    (taskMap['steps'] as List).isEmpty)) {
-    final vtDetails =
-    await _taskManager.getStudentVirtualTaskPoolDetails(originId);
-    if (vtDetails != null) {
-    if (vtDetails['steps'] is List) {
-    taskMap['steps'] = vtDetails['steps'];
-    }
-    if (vtDetails['alternativePlans'] is List) {
-    taskMap['alternativePlans'] = vtDetails['alternativePlans'];
-    }
-    }
-    }
+          final int? originId =
+          int.tryParse((taskMap['originId'] ?? '').toString());
+          if (originId != null &&
+              (taskMap['steps'] is! List ||
+                  (taskMap['steps'] as List).isEmpty)) {
+            final vtDetails =
+            await _taskManager.getStudentVirtualTaskPoolDetails(originId);
+            if (vtDetails != null) {
+              if (vtDetails['steps'] is List) {
+                taskMap['steps'] = vtDetails['steps'];
+              }
+              if (vtDetails['alternativePlans'] is List) {
+                taskMap['alternativePlans'] = vtDetails['alternativePlans'];
+              }
+            }
+          }
 
-    return _mapApiTaskToItem(taskMap);
-    }),
-    );
+          return _mapApiTaskToItem(taskMap);
+        }),
+      );
 
-    loadedTasks.sort((a, b) {
-    final dtA = a.beginDateTime ?? DateTime(2100);
-    final dtB = b.beginDateTime ?? DateTime(2100);
-    return dtA.compareTo(dtB);
-    });
+      loadedTasks.sort((a, b) {
+        final dtA = a.beginDateTime ?? DateTime(2100);
+        final dtB = b.beginDateTime ?? DateTime(2100);
+        return dtA.compareTo(dtB);
+      });
 
-    await Future.wait(
-    loadedTasks.map((task) async {
-    if (task.thumbnailBytes == null && task.directImageUrl == null) {
-    try {
-    final pictos =
-    await _arasaacService.searchPictograms(task.keyword);
-    if (pictos.isNotEmpty) {
-    task.pictogram = pictos.first;
-    }
-    } catch (_) {}
-    }
-    }),
-    );
+      await Future.wait(
+        loadedTasks.map((task) async {
+          if (task.thumbnailBytes == null && task.directImageUrl == null) {
+            try {
+              final pictos =
+              await _arasaacService.searchPictograms(task.keyword);
+              if (pictos.isNotEmpty) {
+                task.pictogram = pictos.first;
+              }
+            } catch (_) {}
+          }
+        }),
+      );
 
-    if (!mounted) return;
-    setState(() {
-    _tasks = loadedTasks;
-    _currentPage = 0;
-    _isLoading = false;
-    });
+      if (!mounted) return;
+      setState(() {
+        _tasks = loadedTasks;
+        _currentPage = 0;
+        _isLoading = false;
+      });
     } catch (e) {
-    print('Error cargando horario diario: $e');
-    if (!mounted) return;
-    setState(() => _isLoading = false);
+      print('Error cargando horario diario: $e');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
     }
   }
 
@@ -682,8 +683,9 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(28),
+                  ScheduleSwitchPill(
+                    label: 'VER SEMANA',
+                    pictogramUrl: _pictoCalendario?.imageUrl,
                     onTap: widget.onViewWeekTap ??
                             () async {
                           final changed = await Navigator.push(
@@ -697,53 +699,6 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                             await _loadTodayTasks();
                           }
                         },
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: softPill,
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (_pictoCalendario != null)
-                            Image.network(
-                              _pictoCalendario!.imageUrl,
-                              width: 36,
-                              height: 36,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => Icon(
-                                Icons.calendar_month,
-                                size: 32,
-                                color: textCol,
-                              ),
-                            )
-                          else
-                            Icon(
-                              Icons.calendar_month,
-                              size: 32,
-                              color: textCol,
-                            ),
-                          const SizedBox(width: 14),
-                          Text(
-                            'VER SEMANA',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w400,
-                              color: textCol,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Icon(
-                            Icons.keyboard_double_arrow_right_rounded,
-                            size: 34,
-                            color: textCol,
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
                   const SizedBox(height: 16),
                   Expanded(

@@ -235,12 +235,10 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. FILA SUPERIOR: Botón volver + Imagen de la clase + Nombre/Curso
+                  // 1. FILA SUPERIOR: Imagen de la clase + Nombre/Curso
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const StandardBackButton(),
-                      const SizedBox(width: 14),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(10),
                         child: Container(
@@ -586,6 +584,13 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                     textColor: textCol,
                     minHeight: 54 * btnScale,
                     onTap: _openCreatedTasksForClass,
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: StandardBackButton(),
                   ),
 
                   const SizedBox(height: 12),

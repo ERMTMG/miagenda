@@ -449,7 +449,6 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
                                   task: visibleTasks[index],
                                   tileColor: taskTileBg,
                                   textColor: textCol,
-                                  btnScale: btnScale,
                                 );
                               },
                             ),
@@ -548,13 +547,9 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: StandardBackButton(),
-                      ),
-                    ],
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: StandardBackButton(),
                   ),
                 ],
               ),
@@ -586,9 +581,8 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
   Widget _buildTaskActionTrailing({
     required Map<String, dynamic> task,
     required Color textColor,
-    required double btnScale,
   }) {
-    final double size = 50 * btnScale;
+    const double size = 50;
 
     if (_isTeacherOrTutor) {
       return InkWell(
@@ -641,7 +635,6 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
     required Map<String, dynamic> task,
     required Color tileColor,
     required Color textColor,
-    required double btnScale,
   }) {
     final String taskName = _resolveTaskTitle(task);
     final String timeRange = _resolveTimeRange(task);
@@ -753,7 +746,6 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
             _buildTaskActionTrailing(
               task: task,
               textColor: textColor,
-              btnScale: btnScale,
             ),
           ],
         ),
