@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../api/arasaac_service.dart';
 import '../api/student_task_manager.dart';
+import '../components/back_buttons.dart';
 import '../components/custom_app_bar.dart';
 import '../components/user_accesibility_info.dart';
 import 'select_pictogram.dart';
@@ -485,39 +486,6 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
     );
   }
 
-  Widget _buildCircularBackButton(Color bgColor, Color textCol) {
-    return InkWell(
-      customBorder: const CircleBorder(),
-      onTap: _isSaving
-          ? null
-          : () {
-        HapticFeedback.selectionClick();
-        Navigator.of(context).pop();
-      },
-      child: Container(
-        width: 60,
-        height: 60,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: bgColor,
-          border: Border.all(
-            color: textCol,
-            width: 3.5,
-          ),
-        ),
-        alignment: Alignment.center,
-        child: Transform.scale(
-          scaleX: -1,
-          child: Icon(
-            Icons.refresh_rounded,
-            size: 38,
-            color: textCol,
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -759,7 +727,14 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _buildCircularBackButton(bgColor, textCol),
+                      StandardBackButton(
+                        onPressed: _isSaving
+                            ? null
+                            : () {
+                          HapticFeedback.selectionClick();
+                          Navigator.of(context).pop();
+                        },
+                      ),
                       InkWell(
                         customBorder: const CircleBorder(),
                         onTap: _isSaving ? null : _saveAccessibleTask,
