@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
+import '../components/forward_buttons.dart';
 import '../components/user_accesibility_info.dart';
 import 'set_start_hour.dart';
 
@@ -329,28 +330,8 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       const StandardBackButton(),
-                      InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: _goToHourSelection,
-                        child: Container(
-                          width: 66 * btnScale,
-                          height: 66 * btnScale,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.transparent,
-                            border: Border.all(
-                              color: textCol,
-                              width: 3.5,
-                            ),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 42,
-                              color: textCol,
-                            ),
-                          ),
-                        ),
+                      StandardForwardButton(
+                        onPressed: _goToHourSelection,
                       ),
                     ],
                   ),

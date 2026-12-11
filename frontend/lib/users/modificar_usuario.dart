@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:convert';
 import 'package:frontend/api/admin_service.dart';
-import '../components/app_colors.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
 
@@ -35,6 +34,8 @@ class _EditUserPageState extends State<EditUserPage> {
   List<dynamic> _estudiantesDisponibles = [];
   bool _isLoadingExtra = true;
 
+  static const Color _resetPasswordColor = Color(0xFFA26D89);
+
   @override
   void initState() {
     super.initState();
@@ -52,8 +53,8 @@ class _EditUserPageState extends State<EditUserPage> {
       _selectedRole = 'Tutor';
     } else {
       _selectedRole = 'Alumno';
-
     }
+
     final dynamic rawAutonomy = widget.userData['autonomyPermission'];
     _accessibilityEditPermission = rawAutonomy == true ||
         rawAutonomy == 1 ||
@@ -71,7 +72,6 @@ class _EditUserPageState extends State<EditUserPage> {
       _allergensControllers = [TextEditingController()];
     }
 
-    // Iniciamos vacío y llamamos a la carga de datos
     _studentsControllers = [];
     _cargarDatosExtra();
   }
@@ -158,6 +158,12 @@ class _EditUserPageState extends State<EditUserPage> {
     }
   }
 
+  void _onResetPasswordTap() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Restablecer contraseña')),
+    );
+  }
+
   void _updateUser() async {
     if (_formKey.currentState!.validate()) {
       String apiRole = 'student';
@@ -166,13 +172,11 @@ class _EditUserPageState extends State<EditUserPage> {
 
       final String username = '${_nameController.text.trim()} ${_lastNameController.text.trim()}'.trim();
 
-      // Montamos el mapa con los datos nuevos
       final Map<String, dynamic> nuevosDatos = {
         'username': username,
         'userRole': apiRole,
       };
 
-      // En _updateUser(), dentro del bloque if (apiRole == 'student'):
       if (apiRole == 'student') {
         nuevosDatos['autonomyPermission'] = _accessibilityEditPermission;
         nuevosDatos['dietaryRestrictions'] = _allergensControllers
@@ -212,7 +216,6 @@ class _EditUserPageState extends State<EditUserPage> {
 
       final int userId = widget.userData['id'];
 
-      // Llamamos al servicio pasándole LOS DOS MAPAS (nuevos y antiguos)
       final bool exito = await AdminService().modifyUser(userId, nuevosDatos, widget.userData);
 
       if (!mounted) return;
@@ -312,6 +315,8 @@ class _EditUserPageState extends State<EditUserPage> {
 
   @override
   Widget build(BuildContext context) {
+    final Color accentColor = _resetPasswordColor.withValues(alpha: 0.65);
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: const SeluvisAppBar(
@@ -497,7 +502,7 @@ class _EditUserPageState extends State<EditUserPage> {
                             style: TextStyle(color: Colors.white, fontSize: 14),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryLilac.withOpacity(0.5),
+                            backgroundColor: accentColor,
                             minimumSize: const Size.fromHeight(42),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                             elevation: 0,
@@ -520,9 +525,9 @@ class _EditUserPageState extends State<EditUserPage> {
                     ),
                     child: _isLoadingExtra
                         ? Padding(
-                      padding: EdgeInsets.all(16.0),
+                      padding: const EdgeInsets.all(16.0),
                       child: Center(
-                        child: CircularProgressIndicator(color: AppColors.primaryLilac),
+                        child: CircularProgressIndicator(color: accentColor),
                       ),
                     )
                         : Column(
@@ -586,7 +591,7 @@ class _EditUserPageState extends State<EditUserPage> {
                             style: TextStyle(color: Colors.white, fontSize: 14),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryLilac.withOpacity(0.5),
+                            backgroundColor: accentColor,
                             minimumSize: const Size.fromHeight(42),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                             elevation: 0,
@@ -596,7 +601,33 @@ class _EditUserPageState extends State<EditUserPage> {
                     ),
                   ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
+
+                // Botón Restablecer contraseña
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton(
+                    onPressed: _onResetPasswordTap,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _resetPasswordColor,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                    ),
+                    child: const Text(
+                      'Restablecer contraseña',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
 
                 // Botón Guardar Cambios
                 Align(
@@ -613,6 +644,7 @@ class _EditUserPageState extends State<EditUserPage> {
                     child: const Text('Guardar cambios', style: TextStyle(fontSize: 12)),
                   ),
                 ),
+                const SizedBox(height: 56),
               ],
             ),
           ),
@@ -622,8 +654,6 @@ class _EditUserPageState extends State<EditUserPage> {
       // Botón flotante Volver a la izquierda
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: const FloatingBackButton(),
-
-      // Pie de página Copyright
     );
   }
 }
