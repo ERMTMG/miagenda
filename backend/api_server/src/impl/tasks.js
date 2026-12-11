@@ -316,3 +316,118 @@ export async function setTaskAsIncomplete(taskId) {
     const [result, _] = await getDbPool().execute(QUERY, [taskId]);
     return (result.affectedRows > 0);
 }
+
+/**
+ * 
+ * @param {number} studentId 
+ * @param {string} from 
+ * @param {string} until 
+ */
+async function getStudentMissCount(studentId, from, until) {
+    return 0;
+}
+
+/**
+ * @returns {Promise<string[]>}
+ */
+async function getPossibleTaskEmotions() {
+    const QUERY = `SELECT COLUMN_TYPE
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE 
+        TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'ma_student_tasks'
+        AND COLUMN_NAME = 'completion_emotion';`;
+    const [rows, _] = await getDbPool().query(QUERY);
+    if(rows.length !== 1) {
+        throw new Error('La columna `ma_student_tasks.completion_emotion` aparentemente no existe. ¿Qué cojones?');
+    }
+    /** @type {string} */ const columnTypeStr = rows[0].column_type;
+    if(columnTypeStr.replace(/enum\(.*\)/, '') !== '') {
+        throw new Error('La columna `ma_student_tasks.completion_emotion` aparentemente no es un enumerado. ¿Qué cojones?');
+    }
+    return columnTypeStr                            // formato "enum('a','b',...,'n')"
+            .substring(5, columnTypeStr.length - 1) // formato "'a','b',...,'n'"
+            .split(',')                             // formato ["'a'","'b'",...,"'n'"]
+            .map((value) => value.substring(1, value.length - 1)) // formato ["a","b",..."n"]
+}
+
+/**
+ * 
+ * @param {number} studentId 
+ * @param {string} from 
+ * @param {string} until 
+ */
+async function getStudentCompletedTaskReport(studentId, from, until) {
+    const QUERY = `SELECT 
+        t.completion_emotion, 
+        COUNT(*) AS completed_task_count
+    FROM ma_student_tasks t
+    WHERE 
+        t.student_id = ?
+        AND t.completed = TRUE
+        AND DATE(t.begin_date_time) >= ?
+        AND DATE(ADDTIME(t.begin_date_time, t.duration)) <= ?
+    GROUP BY t.completion_emotion;`;
+    const [rows, _] = await getDbPool().query(QUERY, [studentId, from, until]);
+
+    /** Transforma de 
+     *  [{completion_emotion: 'a', 'completed_task_count': 1}, {completion_emotion: 'b', completed_task_count: 2}]
+     * al formato
+     * {a: 1, b: 2}
+     @type {{ [k: string]: number }} **/
+    const taskReport = Object.fromEntries(
+        rows.map(/** @param {{ completion_emotion: string | null, completed_task_count: number }} row */ 
+            (row) => [row.completion_emotion ?? 'noEmotion', row.completed_task_count]
+        )
+    ); 
+
+    const possibleEmotions = await getPossibleTaskEmotions();
+    for(const emotion of possibleEmotions) {
+        if(!(emotion in taskReport)) {
+            taskReport[emotion] = 0;
+        }
+    }
+    if(!('noEmotion' in taskReport)) {
+        taskReport.noEmotion = 0;
+    }
+    const totalTasks = Object.values(taskReport).reduce((a, b) => a + b);
+    taskReport.total = totalTasks;
+    return taskReport;
+}
+
+async function getStudentIncompleteTaskCount(studentId, from, until) {
+    const QUERY = `SELECT 
+        COUNT(*) AS incomplete_task_count 
+    FROM ma_student_tasks t
+    WHERE 
+        t.student_id = ?
+        AND t.completed = FALSE
+        AND DATE(t.begin_date_time) >= ?
+        AND DATE(ADDTIME(t.begin_date_time, t.duration)) <= ?`;
+    const [rows, _] = await getDbPool().query(QUERY, [studentId, from, until]);
+    if(rows.length !== 1) {
+        throw new Error('No se ha podido obtener el número de tareas incompletas');
+    }
+    /** @type {number} */ const count = rows[0].incomplete_task_count;
+    return count;
+}
+
+/**
+ * 
+ * @param {number} studentId 
+ * @param {string} from 
+ * @param {string} until 
+ */
+export async function getStudentReport(studentId, from, until) {
+    const completedTaskInfo   = await getStudentCompletedTaskReport(studentId, from, until);
+    const incompleteTaskCount = await getStudentIncompleteTaskCount(studentId, from, until);
+    const missCount           = await getStudentMissCount(studentId, from, until);
+    return {
+        id: studentId,
+        from,
+        to: until,
+        tasksNotCompleted: incompleteTaskCount,
+        tasksCompleted: completedTaskInfo,
+        daysMissed: missCount
+    };
+}

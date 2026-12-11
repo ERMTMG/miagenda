@@ -1,8 +1,19 @@
 import { checkTutorManagement } from "../../impl/tutor_management.js";
 import { authenticate, requireRole, requireRoleAnyOf, UserRole } from "../../middleware/authentication.js";
 import * as fastify from 'fastify';
-import { getStudentTasksList } from "../../impl/tasks.js";
+import { getStudentReport, getStudentTasksList } from "../../impl/tasks.js";
 import { getTutorManagedStudents, getUserById } from "../../impl/user_management.js";
+
+/**
+ * 
+ * @param {Date} date 
+ */
+function dateToYyyymmdd(date) {
+    const yyyy = date.getFullYear().toString().padStart(4, '0');
+    const mm = (date.getMonth() + 1).toString().padStart(2, '0');
+    const dd = date.getDate().toString().padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+}
 
 /**
  * Define las rutas de la API para la gestión de tareas por parte de tutores (profesionales o familiares). PREFIJO: /api/tutor
@@ -62,7 +73,39 @@ export default async function tutorTaskRoutes(fastify) {
         };
     });
 
-    
+    fastify.get('/managedStudents/:studentId/report', {
+        schema: {
+            params: {
+                type: 'object',
+                required: ['studentId'],
+                additionalProperties: false,
+                properties: {
+                    studentId: {
+                        type: 'integer',
+                        minimum: 1
+                    }
+                }
+            }
+        }
+    }, async (request, reply) => {
+        /** @type {number} */ const tutorId = request.userId;
+        /** @type {number} */ const studentId = request.params.studentId;
+        const [managementCheck] = await checkTutorManagement(tutorId, studentId);
+        if(managementCheck !== true) {
+            return reply.code(400).send({
+                error: 'Student not managed'
+            });
+        }
+
+        const endTimestamp = new Date();
+        const startTimestamp = new Date(endTimestamp);
+        startTimestamp.setDate(endTimestamp.getDate() - 6);
+        const endDate = dateToYyyymmdd(endTimestamp);
+        const startDate = dateToYyyymmdd(startTimestamp);
+
+        const report = await getStudentReport(studentId, startDate, endDate);
+        return report;
+    })
 
     // Dentro de la función de rutas con prefijo /api/tutor:
     fastify.get('/managedStudents', async (request, _) => { // GET /api/tutor/managedStudents
