@@ -1,6 +1,6 @@
 import { invalidateSession } from "../../impl/login.js";
 import { setUserPassword } from "../../impl/profile_management.js";
-import { getUserById } from "../../impl/user_management.js";
+import { getUserById, getUserPfp } from "../../impl/user_management.js";
 import { authenticate } from "../../middleware/authentication.js";
 import cookie from '@fastify/cookie';
 import * as fastify from 'fastify';
@@ -61,6 +61,12 @@ export default async function userProfileManagementRoutes(fastify) {
         return {
             success: result
         };
+    });
+
+    fastify.get('/profilePicture', async (request, _) => {
+        /** @type {number} */ const userId = request.userId;
+        const imgBlob = await getUserPfp(userId);
+        return { imgBlob };
     });
 
     fastify.post('/logout', {}, async (request, reply) => {

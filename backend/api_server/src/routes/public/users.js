@@ -1,6 +1,6 @@
 import * as fastify from 'fastify';
 import { getUserImgsList } from '../../impl/user_management.js';
-import { getClassesList, getLoginStudentsFromClass } from '../../impl/class_management.js';
+import { getClassesList, getLoginStudentsFromClass, getLoginUngroupedStudents } from '../../impl/class_management.js';
 
 /**
  * Añade las rutas públicas de la API para funciones auxiliares para inicio de sesión accesible.
@@ -62,6 +62,41 @@ export default async function publicUserRoutes(fastify) {
         return { 
             users,
             totalUsers: users.length,
+        };
+    });
+
+    fastify.get('/users/ungrouped', {
+        schema: {
+            querystring: {
+                type: 'object',
+                required: [],
+                additionalProperties: false,
+                properties: {
+                    page: {
+                        type: 'integer',
+                        minimum: 1,
+                        default: 1
+                    },
+                    pageSize: {
+                        type: 'integer',
+                        minimum: 4,
+                        default: 9,
+                        maximum: 24
+                    }
+                }
+            }
+        }
+    }, async (request, _) => {
+        /** @type {{ page: number, pageSize: number }} */
+        const { page, pageSize } = request.query;
+        const users = await getLoginUngroupedStudents(page, pageSize);
+        const userCount = users.length;
+        return {
+            users,
+            page,
+            pageSize,
+            totalUsers: userCount,
+            totalPages: Math.ceil(totalUsers / pageSize)
         };
     });
 }

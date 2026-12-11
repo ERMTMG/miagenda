@@ -637,3 +637,17 @@ export async function resetUserPassword(userId) {
     const [result, _] = await getDbPool().execute(QUERY, [passHash, salt, userId]);
     return (result.affectedRows > 0); 
 }
+
+/**
+ * 
+ * @param {number} userId 
+ */
+export async function getUserPfp(userId) {
+    const QUERY = `SELECT u.user_img FROM ma_users u WHERE u.user_id = ? AND u.usable = TRUE;`;
+    const [rows, _] = await getDbPool().query(QUERY, [userId]);
+    if(rows.length !== 1) {
+        return null;
+    }
+    /** @type {Buffer?} */ const imgBlob = rows[0].user_img;
+    return imgBlob === null ? null : imgBlob.toString('base64');
+}

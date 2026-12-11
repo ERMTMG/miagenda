@@ -281,3 +281,32 @@ export async function getLoginStudentsFromClass(classId) {
         };
     });
 }
+
+/**
+ * 
+ * @param {number} pageNumber 
+ * @param {number} pageSize 
+ */
+export async function getLoginUngroupedStudents(pageNumber, pageSize) {
+    const offset = (pageNumber - 1) * pageSize;
+    const QUERY = `SELECT
+        u.user_img,
+        u.user_name
+    FROM
+        ma_students s
+        LEFT JOIN ma_users u ON u.user_id = s.user_id
+    WHERE u.usable = TRUE
+        AND NOT EXISTS (
+            SELECT 1 FROM ma_class_members c WHERE c.member_id = u.user_id
+        );
+    LIMIT ? OFFSET ?`;
+    /** @type {[Array<object & { user_img: Buffer? }>, _]} */
+    const [rows, _] = await getDbPool().query(QUERY, [pageSize, offset]);
+    return rows.map((row) => {
+        return {
+            id: row.user_id,
+            imgBlob: (row.user_img === null) ? null : row.user_img.toString('base64'),
+            name: row.user_name
+        };
+    });
+}
