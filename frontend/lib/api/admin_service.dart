@@ -127,4 +127,27 @@ class AdminService extends PaginatedAdminService {
       await sendRequest('DELETE', '$endpoint/$item');
     }
   }
+
+  Future<bool> resetUserPassword(int userId) async {
+    final response = await sendRequest(
+      'POST',
+      '/api/admin/users/$userId/password/reset',
+      fallbackError: 'Error al restablecer la contraseña',
+      errorMapper: (rawErr) {
+        if (rawErr == 'Invalid user ID') {
+          return 'No se puede restablecer la contraseña de este usuario.';
+        }
+        return rawErr;
+      },
+    );
+
+    final data = decodeJson(response);
+    if (data is Map && data['success'] == true) {
+      return true;
+    }
+    if (response != null) {
+      lastError = 'No se pudo confirmar el restablecimiento de contraseña.';
+    }
+    return false;
+  }
 }

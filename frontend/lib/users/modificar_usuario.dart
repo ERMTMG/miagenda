@@ -35,6 +35,7 @@ class _EditUserPageState extends State<EditUserPage> {
   bool _isLoadingExtra = true;
 
   static const Color _resetPasswordColor = Color(0xFFA26D89);
+  bool _isResettingPassword = false;
 
   @override
   void initState() {
@@ -158,9 +159,68 @@ class _EditUserPageState extends State<EditUserPage> {
     }
   }
 
-  void _onResetPasswordTap() {
+  Future<void> _onResetPasswordTap() async {
+    if (_isResettingPassword) return;
+
+    final dynamic rawId = widget.userData['id'] ?? widget.userData['userId'];
+    final int? userId =
+    rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
+    if (userId == null) return;
+
+    final String fullName =
+    '${_nameController.text.trim()} ${_lastNameController.text.trim()}'
+        .trim();
+    final String targetLabel =
+    fullName.isNotEmpty ? fullName : 'este usuario';
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Restablecer contraseña'),
+        content: Text(
+          '¿Seguro que quieres restablecer la contraseña de $targetLabel?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _resetPasswordColor,
+              foregroundColor: Colors.white,
+              elevation: 0,
+            ),
+            child: const Text('Restablecer'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _isResettingPassword = true;
+    });
+
+    final adminService = AdminService();
+    final bool ok = await adminService.resetUserPassword(userId);
+
+    if (!mounted) return;
+    setState(() {
+      _isResettingPassword = false;
+    });
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Restablecer contraseña')),
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Contraseña restablecida correctamente'
+              : (adminService.lastError ?? 'Error al restablecer la contraseña'),
+        ),
+        backgroundColor: ok ? Colors.green : Colors.red,
+      ),
     );
   }
 
@@ -604,28 +664,44 @@ class _EditUserPageState extends State<EditUserPage> {
                 const SizedBox(height: 20),
 
                 // Botón Restablecer contraseña
-                SizedBox(
-                  width: double.infinity,
-                  height: 46,
-                  child: ElevatedButton(
-                    onPressed: _onResetPasswordTap,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _resetPasswordColor,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-                    ),
-                    child: const Text(
-                      'Restablecer contraseña',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w400,
-                        color: Colors.white,
+                if ((widget.userData['role'] ?? '').toString() != 'administrator')
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed:
+                      _isResettingPassword ? null : _onResetPasswordTap,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _resetPasswordColor,
+                        disabledBackgroundColor:
+                        _resetPasswordColor.withValues(alpha: 0.55),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 10,
+                        ),
+                      ),
+                      child: _isResettingPassword
+                          ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: Colors.white,
+                        ),
+                      )
+                          : const Text(
+                        'Restablecer contraseña',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
-                ),
 
                 const SizedBox(height: 16),
 
