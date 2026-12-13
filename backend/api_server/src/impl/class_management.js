@@ -89,7 +89,14 @@ export async function getClassesList(pageNumber, pageSize, order, filter, filter
         c.class_name, 
         c.pictogram_id, 
         c.class_grade,
-        (SELECT COUNT(member_id) FROM ma_class_members m WHERE m.class_id = c.class_id) member_count
+        (
+            SELECT COUNT(m.member_id)
+            FROM ma_class_members m
+            INNER JOIN ma_students s ON s.user_id = m.member_id
+            INNER JOIN ma_users u ON u.user_id = m.member_id
+            WHERE m.class_id = c.class_id
+              AND u.usable = TRUE
+        ) AS member_count
     FROM ma_classes c
     WHERE ${filterCondition}
     ORDER BY ${orderCriterion}
@@ -262,20 +269,20 @@ export async function getClassName(classId) {
  */
 export async function getLoginStudentsFromClass(classId) {
     const QUERY = `SELECT
-        c.member_id,
+        c.member_id AS user_id,
         u.user_img,
         u.user_name
     FROM
         ma_class_members c
-        LEFT JOIN ma_students s ON s.user_id = c.member_id
-        LEFT JOIN ma_users u ON u.user_id = c.member_id
+        INNER JOIN ma_students s ON s.user_id = c.member_id
+        INNER JOIN ma_users u ON u.user_id = c.member_id
     WHERE u.usable = TRUE
         AND c.class_id = ?;`;
-    /** @type {[Array<object & { user_img: Buffer? }>, _]} */
     const [rows, _] = await getDbPool().query(QUERY, [classId]);
     return rows.map((row) => {
         return {
             id: row.user_id,
+            role: 'student',
             imgBlob: (row.user_img === null) ? null : row.user_img.toString('base64'),
             name: row.user_name
         };

@@ -15,14 +15,25 @@ class StudentTaskManager extends BaseTaskService {
   Future<List> getTodayTasks() {
     final now = DateTime.now();
     final endOfToday = DateTime(now.year, now.month, now.day, 23, 59, 59);
-    return getTasks(until: endOfToday);
+    return getTasks(until: endOfToday.toUtc());
   }
 
   Future<int?> createTask(Map<String, dynamic> payload) async {
+    final normalizedPayload = Map<String, dynamic>.from(payload);
+    final rawBegin = normalizedPayload['beginTime'];
+    if (rawBegin is DateTime) {
+      normalizedPayload['beginTime'] = rawBegin.toUtc().toIso8601String();
+    } else if (rawBegin is String && rawBegin.trim().isNotEmpty) {
+      final parsed = DateTime.tryParse(rawBegin.trim());
+      if (parsed != null) {
+        normalizedPayload['beginTime'] = parsed.toUtc().toIso8601String();
+      }
+    }
+
     final response = await sendRequest(
       'POST',
       '/api/student/tasks',
-      body: payload,
+      body: normalizedPayload,
       fallbackError: 'Error al crear la tarea',
       errorMapper: (rawErr) {
         if (rawErr == 'Task must not intersect others') {

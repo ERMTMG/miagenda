@@ -67,7 +67,7 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
   bool _isLoading = false;
   late DateTime _selectedDay;
   int _currentPage = 1;
-  static const int _itemsPerPage = 4;
+  static const int _itemsPerPage = 5;
 
   bool get _isTeacherOrTutor {
     final String role = widget.userRole.trim().toLowerCase();

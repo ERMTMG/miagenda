@@ -108,9 +108,15 @@ class AuthService extends BaseApiService {
       fallbackError: 'Error al obtener los alumnos de la clase',
     );
 
+    debugPrint('[LOGIN ACCESIBLE] classId=$classId -> ${response?.body}');
+
     final data = decodeJson(response);
     if (data is Map && data['users'] is List) {
-      usuariosPublicos = parseMapList(data['users']);
+      usuariosPublicos = parseMapList(data['users']).where((u) {
+        final String role =
+        (u['role'] ?? u['userRole'] ?? '').toString().trim().toLowerCase();
+        return role.isEmpty || role == 'student';
+      }).toList();
       paginaActualPublica = 1;
       totalUsuariosPublicos = usuariosPublicos.length;
       totalPaginasPublicas = 1;

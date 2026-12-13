@@ -245,6 +245,44 @@ export async function canUserSeeVirtualTask(userId, virtualTaskId) {
     }
 }
 
+
+/**
+ * Convierte una fecha `YYYY-MM-DD` y hora local española `HH:mm:ss`
+ * al instante UTC real (`Date`), respetando CET (UTC+1) y CEST (UTC+2).
+ * @param {string} forDay
+ * @param {string} beginTime
+ * @returns {Date}
+ */
+function madridLocalToUtcDate(forDay, beginTime) {
+    const [y, m, d] = forDay.split('-').map(Number);
+    const [hh = 0, mm = 0, ss = 0] = beginTime.split(':').map(Number);
+    const utcGuess = new Date(Date.UTC(y, m - 1, d, hh, mm, ss));
+    if (Number.isNaN(utcGuess.getTime())) return utcGuess;
+
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Madrid',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(utcGuess);
+
+    const getPart = (type) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+    const madridAsUtcMs = Date.UTC(
+        getPart('year'),
+        getPart('month') - 1,
+        getPart('day'),
+        getPart('hour'),
+        getPart('minute'),
+        getPart('second')
+    );
+    const offsetMs = madridAsUtcMs - utcGuess.getTime();
+    return new Date(utcGuess.getTime() - offsetMs);
+}
+
 /**
  * Incorpora una tarea virtual en un día específico para un estudiante. 
  * @param {number} virtualTaskId 
@@ -261,12 +299,13 @@ export async function realizeVirtualTask(virtualTaskId, forDay, studentId) {
         return 'invalid';
     }
     const { title, thumbnail, beginTime, duration, weekdays } = virtualTaskDetails;
-    const beginDateTime = new Date(`${forDay}T${beginTime}.000Z`);
-    if(Number.isNaN(beginDateTime.getTime())) {
+    const dayDate = new Date(`${forDay}T12:00:00.000Z`);
+    const beginDateTime = madridLocalToUtcDate(forDay, beginTime);
+    if(Number.isNaN(dayDate.getTime()) || Number.isNaN(beginDateTime.getTime())) {
         return 'date';
     }
     let weekDay = '';
-    switch (beginDateTime.getDay()) {
+    switch (dayDate.getUTCDay()) {
         case 0: weekDay = 'D'; break;
         case 1: weekDay = 'L'; break;
         case 2: weekDay = 'M'; break;
@@ -444,19 +483,38 @@ export async function clearAllVirtualTaskSteps(virtualTaskId) {
  * @param {number} virtualTaskId 
  */
 export async function removeVirtualTask(virtualTaskId) {
-    await getDbPool().execute(
-        `DELETE FROM ma_vt_alternative_tasks WHERE original_vt_id = ? OR alternative_vt_id = ?;`,
-        [virtualTaskId, virtualTaskId]
-    );
-    await getDbPool().execute(
-        `UPDATE ma_student_tasks SET origin_vt_id = NULL WHERE origin_vt_id = ?;`,
-        [virtualTaskId]
-    );
-    await clearAllVirtualTaskSteps(virtualTaskId);
+    const idsToDelete = [];
+    const visited = new Set();
+    let currentId = virtualTaskId;
 
-    const QUERY = `DELETE FROM ma_virtual_tasks WHERE vt_id = ?;`;
-    const [result, _] = await getDbPool().execute(QUERY, [virtualTaskId]);
-    return (result.affectedRows > 0);
+    while (currentId !== null && !visited.has(currentId) && idsToDelete.length < 20) {
+        visited.add(currentId);
+        idsToDelete.push(currentId);
+        currentId = await getVirtualTaskAlternative(currentId);
+    }
+
+    let mainDeleted = false;
+    for (let i = idsToDelete.length - 1; i >= 0; i--) {
+        const id = idsToDelete[i];
+        await getDbPool().execute(
+            `DELETE FROM ma_vt_alternative_tasks WHERE original_vt_id = ? OR alternative_vt_id = ?;`,
+            [id, id]
+        );
+        await getDbPool().execute(
+            `UPDATE ma_student_tasks SET origin_vt_id = NULL WHERE origin_vt_id = ?;`,
+            [id]
+        );
+        await clearAllVirtualTaskSteps(id);
+        const [result, _] = await getDbPool().execute(
+            `DELETE FROM ma_virtual_tasks WHERE vt_id = ?;`,
+            [id]
+        );
+        if (id === virtualTaskId) {
+            mainDeleted = (result.affectedRows > 0);
+        }
+    }
+
+    return mainDeleted;
 }
 
 /**

@@ -400,16 +400,37 @@ class ProfessionalManager extends BaseTaskService {
 
   /// Elimina una tarea virtual completa (DELETE /api/tutor/virtualTasks/:taskId).
   Future<bool> deleteVirtualTask(int virtualTaskId) async {
-    final response = await sendRequest(
-      'DELETE',
-      '/api/tutor/virtualTasks/$virtualTaskId',
-      fallbackError: 'Error al eliminar la tarea virtual',
-    );
-    final decoded = decodeJson(response);
-    if (decoded is Map && decoded.containsKey('removed')) {
-      return decoded['removed'] == true;
+    final altChain = await getVirtualTaskAlternativeChain(virtualTaskId);
+    final List<int> idsToDelete = [
+      virtualTaskId,
+      ...altChain
+          .map((m) => parseIntId(m['id'] ?? m['vt_id']))
+          .whereType<int>(),
+    ];
+
+    if (idsToDelete.length > 1) {
+      for (final id in idsToDelete) {
+        await clearVirtualTaskAlternative(id);
+      }
     }
-    return response != null;
+
+    bool mainDeleted = false;
+    for (final id in idsToDelete.reversed) {
+      final response = await sendRequest(
+        'DELETE',
+        '/api/tutor/virtualTasks/$id',
+        fallbackError: 'Error al eliminar la tarea virtual',
+      );
+      final decoded = decodeJson(response);
+      final bool ok = (decoded is Map && decoded.containsKey('removed'))
+          ? decoded['removed'] == true
+          : response != null;
+      if (id == virtualTaskId) {
+        mainDeleted = ok;
+      }
+    }
+
+    return mainDeleted;
   }
 
   /// Elimina un paso concreto de una tarea virtual por su nombre.

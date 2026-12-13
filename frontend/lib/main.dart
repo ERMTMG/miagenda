@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:frontend/accesible_login.dart';
 import 'api/auth_service.dart';
 import 'components/user_accesibility_info.dart';
-import 'select_my_user.dart';
+import 'select_my_class.dart';
 
 void main() {
   runApp(const SeluvisApp());
@@ -120,7 +120,7 @@ class _SeluvisAppState extends State<SeluvisApp> {
             );
           },
 
-          home: const SelectMyUserPage(),
+          home: const SelectMyClassPage(),
         );
       },
     );
