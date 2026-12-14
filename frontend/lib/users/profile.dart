@@ -7,6 +7,7 @@ import '../components/logout_button.dart';
 import '../components/user_accesibility_info.dart';
 import '../task/alta_tarea.dart';
 import './button_size.dart';
+import './change_password.dart';
 import '../students/view_schedule_daily.dart';
 import '../task/task_pool.dart';
 import '../professional/statistic_menu.dart';
@@ -130,84 +131,24 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _onChangePasswordPressed() async {
+    if (!_isOwnProfile) return;
+
     if (widget.onChangePasswordTap != null) {
       widget.onChangePasswordTap!();
       return;
     }
 
-    final TextEditingController currentController = TextEditingController();
-    final TextEditingController newController = TextEditingController();
-    final TextEditingController confirmController = TextEditingController();
+    final String roleKey =
+        _profileMap['role']?.toString().trim().toLowerCase() ?? '';
 
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Cambiar contraseña'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: currentController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Contraseña actual',
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: newController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Nueva contraseña',
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: confirmController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Repetir nueva contraseña',
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final String newPass = newController.text.trim();
-                final String confirmPass = confirmController.text.trim();
-                if (newPass.isEmpty || newPass != confirmPass) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Revisa que la nueva contraseña coincida y no esté vacía',
-                      ),
-                    ),
-                  );
-                  return;
-                }
-                Navigator.of(dialogContext).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Contraseña actualizada'),
-                  ),
-                );
-              },
-              child: const Text('Guardar'),
-            ),
-          ],
-        );
-      },
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ChangePasswordPage(
+          isStudent: roleKey == 'student',
+        ),
+      ),
     );
-
-    currentController.dispose();
-    newController.dispose();
-    confirmController.dispose();
   }
 
   @override
@@ -286,6 +227,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       vertical: 14.0,
                     ),
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const SizedBox(height: 8),
@@ -315,6 +257,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             const SizedBox(width: 18),
                             Flexible(
                               child: Column(
+                                mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment:
                                 CrossAxisAlignment.start,
                                 children: [
@@ -365,6 +308,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             textColor: textCol,
                             fontScale: fScale,
                             child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
                                   width: double.infinity,
@@ -427,7 +371,8 @@ class _ProfilePageState extends State<ProfilePage> {
                                           child: Text(
                                             'Cambiar contraseña',
                                             maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
+                                            overflow:
+                                            TextOverflow.ellipsis,
                                             style: TextStyle(
                                               fontSize: 16 * fScale,
                                               fontWeight: FontWeight.w400,
@@ -445,7 +390,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           const SizedBox(height: 22),
                         ],
 
-                        // 2. BOTÓN PRESIONABLE "Ir a personalización" -> button_size.dart
+                        // 2. BOTÓN PRESIONABLE "Ir a personalización"
                         if (showPersonalizationButton) ...[
                           ElevatedButton(
                             onPressed: widget.onPersonalizationTap ??
@@ -510,7 +455,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           const SizedBox(height: 22),
                         ],
 
-                        // Restricciones dietéticas en perfil propio (si tiene alguna)
+                        // Restricciones dietéticas en perfil propio
                         if (_isOwnProfile &&
                             dietaryRestrictions != 'Ninguna') ...[
                           _buildNestedSectionCard(
@@ -545,7 +490,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           const SizedBox(height: 22),
                         ],
 
-                        // 3, 4 y 5: Solo cuando se ve el perfil de otra persona
+                        // Acciones cuando se ve el perfil de otra persona
                         if (!_isOwnProfile) ...[
                           _buildNestedSectionCard(
                             title: 'Restricciones dietéticas',
@@ -684,7 +629,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         ],
 
-                        // 6. BOTÓN "Ver estadísticas" + BOTÓN INFERIOR "Cerrar Sesión" (en perfil propio)
+                        // Botón "Ver estadísticas" + "Cerrar Sesión" (en perfil propio)
                         if (_isOwnProfile) ...[
                           const SizedBox(height: 16),
                           Padding(
@@ -723,7 +668,8 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           const SizedBox(height: 14),
                           const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 8.0),
+                            padding:
+                            EdgeInsets.symmetric(horizontal: 8.0),
                             child: LogoutButton(),
                           ),
                           const SizedBox(height: 14),
@@ -733,7 +679,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
 
-                // 7. BOTÓN VOLVER FIJO ABAJO A LA IZQUIERDA DEL TODO
+                // BOTÓN VOLVER FIJO ABAJO A LA IZQUIERDA DEL TODO
                 const Padding(
                   padding: EdgeInsets.fromLTRB(22.0, 4.0, 22.0, 10.0),
                   child: Align(
@@ -745,7 +691,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
 
-          // 8. PIE DE PÁGINA COPYRIGHT
+          // PIE DE PÁGINA COPYRIGHT
           bottomNavigationBar: Container(
             color: cardBg,
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -781,6 +727,7 @@ class _ProfilePageState extends State<ProfilePage> {
         borderRadius: BorderRadius.circular(26),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 14),
