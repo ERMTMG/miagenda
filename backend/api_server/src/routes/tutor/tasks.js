@@ -8,7 +8,7 @@ import { getTutorManagedStudents, getUserById } from "../../impl/user_management
  * 
  * @param {Date} date 
  */
-function dateToYyyymmdd(date) {
+export function dateToYyyymmdd(date) {
     const yyyy = date.getFullYear().toString().padStart(4, '0');
     const mm = (date.getMonth() + 1).toString().padStart(2, '0');
     const dd = date.getDate().toString().padStart(2, '0');

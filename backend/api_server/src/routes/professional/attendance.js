@@ -5,6 +5,7 @@ import * as fastify from 'fastify';
 import { getDefaultReportStartAndEndDates } from "../tutor/tasks.js";
 import { addAttendanceMissesForClass, deleteAttendanceMiss, getAttendanceMissesForStudent } from "../../impl/attendance.js";
 import { request } from "node:http";
+import { checkTutorManagement } from "../../impl/tutor_management.js";
 
 /**
  * 
@@ -46,7 +47,7 @@ export default async function professionalAttendanceRoutes(fastify) {
         };
     });
 
-    fastify.post('classes/:classId/misses', {
+    fastify.post('/classes/:classId/misses', {
         schema: {
             params: {
                 type: 'object',
@@ -94,7 +95,7 @@ export default async function professionalAttendanceRoutes(fastify) {
         return { added: result };
     });
 
-    fastify.delete('managedStudents/:studentId/misses/:classId/:date', {
+    fastify.delete('/managedStudents/:studentId/misses/:classId/:date', {
         schema: {
             params: {
                 type: 'object',
