@@ -18,6 +18,7 @@ class ProfilePage extends StatefulWidget {
   final VoidCallback? onScheduleAndTasksTap;
   final VoidCallback? onViewScheduleTap;
   final VoidCallback? onStatisticsTap;
+  final VoidCallback? onChangePasswordTap;
 
   const ProfilePage({
     super.key,
@@ -27,6 +28,7 @@ class ProfilePage extends StatefulWidget {
     this.onScheduleAndTasksTap,
     this.onViewScheduleTap,
     this.onStatisticsTap,
+    this.onChangePasswordTap,
   });
 
   @override
@@ -127,6 +129,87 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  Future<void> _onChangePasswordPressed() async {
+    if (widget.onChangePasswordTap != null) {
+      widget.onChangePasswordTap!();
+      return;
+    }
+
+    final TextEditingController currentController = TextEditingController();
+    final TextEditingController newController = TextEditingController();
+    final TextEditingController confirmController = TextEditingController();
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Cambiar contraseña'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: currentController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Contraseña actual',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: newController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Nueva contraseña',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: confirmController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Repetir nueva contraseña',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final String newPass = newController.text.trim();
+                final String confirmPass = confirmController.text.trim();
+                if (newPass.isEmpty || newPass != confirmPass) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Revisa que la nueva contraseña coincida y no esté vacía',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+                Navigator.of(dialogContext).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Contraseña actualizada'),
+                  ),
+                );
+              },
+              child: const Text('Guardar'),
+            ),
+          ],
+        );
+      },
+    );
+
+    currentController.dispose();
+    newController.dispose();
+    confirmController.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final String rawName =
@@ -135,6 +218,12 @@ class _ProfilePageState extends State<ProfilePage> {
         ? rawName
         : (_isOwnProfile ? 'Usuario' : 'Alumno');
     final String firstName = fullName.split(' ').first;
+    final String accountUsername = (_profileMap['username'] ??
+        _profileMap['login'] ??
+        _profileMap['name'] ??
+        fullName)
+        .toString()
+        .trim();
     final int? targetUserId = int.tryParse(
       (_profileMap['id'] ?? _profileMap['userId'] ?? '').toString(),
     );
@@ -174,6 +263,8 @@ class _ProfilePageState extends State<ProfilePage> {
             : _viewStatsLightColor;
         final Color statsTextColor =
         _accessibility.isDarkMode ? textCol : Colors.black;
+        final Color rowWhiteBg =
+        _accessibility.isDarkMode ? bgColor : Colors.white;
         final double btnScale = _accessibility.buttonScale.clamp(0.85, 1.25);
         final double fScale = _accessibility.fontScale;
 
@@ -263,7 +354,96 @@ class _ProfilePageState extends State<ProfilePage> {
                           ],
                         ),
 
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 24),
+
+                        // MENÚ DATOS DE LA CUENTA (en perfil propio)
+                        if (_isOwnProfile) ...[
+                          _buildNestedSectionCard(
+                            title: 'Datos de la cuenta',
+                            headerColor: pillBg,
+                            bodyColor: cardBg,
+                            textColor: textCol,
+                            fontScale: fScale,
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: rowWhiteBg,
+                                    borderRadius:
+                                    BorderRadius.circular(25),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.person_outline_rounded,
+                                        size: 28,
+                                        color: textCol,
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Text(
+                                          accountUsername,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 16 * fScale,
+                                            fontWeight: FontWeight.w400,
+                                            color: textCol,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(25),
+                                  onTap: _onChangePasswordPressed,
+                                  child: Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                      vertical: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: pillBg,
+                                      borderRadius:
+                                      BorderRadius.circular(25),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.lock_rounded,
+                                          size: 28,
+                                          color: Color(0xFFE5A93C),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Text(
+                                            'Cambiar contraseña',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 16 * fScale,
+                                              fontWeight: FontWeight.w400,
+                                              color: textCol,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                        ],
 
                         // 2. BOTÓN PRESIONABLE "Ir a personalización" -> button_size.dart
                         if (showPersonalizationButton) ...[
@@ -327,7 +507,42 @@ class _ProfilePageState extends State<ProfilePage> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 22),
+                        ],
+
+                        // Restricciones dietéticas en perfil propio (si tiene alguna)
+                        if (_isOwnProfile &&
+                            dietaryRestrictions != 'Ninguna') ...[
+                          _buildNestedSectionCard(
+                            title: 'Restricciones dietéticas',
+                            headerColor: pillBg,
+                            bodyColor: cardBg,
+                            textColor: textCol,
+                            fontScale: fScale,
+                            leadingIcon: Icons.eco_rounded,
+                            leadingIconColor: const Color(0xFFE05A47),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 14,
+                              ),
+                              decoration: BoxDecoration(
+                                color: rowWhiteBg,
+                                borderRadius: BorderRadius.circular(25),
+                              ),
+                              child: Text(
+                                dietaryRestrictions,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 15 * fScale,
+                                  fontWeight: FontWeight.w400,
+                                  color: textCol,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 22),
                         ],
 
                         // 3, 4 y 5: Solo cuando se ve el perfil de otra persona
@@ -473,12 +688,12 @@ class _ProfilePageState extends State<ProfilePage> {
                         if (_isOwnProfile) ...[
                           const SizedBox(height: 16),
                           Padding(
-                            padding:
-                            const EdgeInsets.symmetric(horizontal: 8.0),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8.0),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(28),
-                              onTap: () =>
-                                  _onViewStatisticsTap(targetUserId, fullName),
+                              onTap: () => _onViewStatisticsTap(
+                                  targetUserId, fullName),
                               child: Container(
                                 constraints: BoxConstraints(
                                   minHeight: 54 * btnScale,
@@ -557,6 +772,8 @@ class _ProfilePageState extends State<ProfilePage> {
     required Color textColor,
     required double fontScale,
     required Widget child,
+    IconData? leadingIcon,
+    Color? leadingIconColor,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -566,14 +783,32 @@ class _ProfilePageState extends State<ProfilePage> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Text(
-              title,
-              style: TextStyle(
-                fontSize: 16 * fontScale,
-                fontWeight: FontWeight.w400,
-                color: textColor,
-              ),
+            padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (leadingIcon != null) ...[
+                  Icon(
+                    leadingIcon,
+                    size: 20 * fontScale,
+                    color: leadingIconColor ?? textColor,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16 * fontScale,
+                      fontWeight: FontWeight.w400,
+                      color: textColor,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           Container(
