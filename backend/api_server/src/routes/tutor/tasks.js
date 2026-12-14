@@ -16,6 +16,19 @@ function dateToYyyymmdd(date) {
 }
 
 /**
+ * 
+ * @returns {[string, string]}
+ */
+export function getDefaultReportStartAndEndDates() {
+    const endTimestamp = new Date();
+    const startTimestamp = new Date(endTimestamp);
+    startTimestamp.setDate(endTimestamp.getDate() - 6);
+    const endDate = dateToYyyymmdd(endTimestamp);
+    const startDate = dateToYyyymmdd(startTimestamp);
+    return [startDate, endDate];
+}
+
+/**
  * Define las rutas de la API para la gestión de tareas por parte de tutores (profesionales o familiares). PREFIJO: /api/tutor
  * @param {fastify.FastifyInstance} fastify 
  */
@@ -97,12 +110,7 @@ export default async function tutorTaskRoutes(fastify) {
             });
         }
 
-        const endTimestamp = new Date();
-        const startTimestamp = new Date(endTimestamp);
-        startTimestamp.setDate(endTimestamp.getDate() - 6);
-        const endDate = dateToYyyymmdd(endTimestamp);
-        const startDate = dateToYyyymmdd(startTimestamp);
-
+        const [startDate, endDate] = getDefaultReportStartAndEndDates();
         const report = await getStudentReport(studentId, startDate, endDate);
         return report;
     })

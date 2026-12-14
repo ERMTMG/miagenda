@@ -15,6 +15,7 @@ import publicUserRoutes from './routes/public/users.js';
 import tutorVirtualTaskRoutes from './routes/tutor/virtual_tasks.js';
 import studentVirtualTaskRoutes from './routes/student/virtual_tasks.js';
 import professionalClassRoutes from './routes/professional/classes.js';
+import professionalAttendanceRoutes from './routes/professional/attendance.js';
 
 /**
  * Construye la instancia de Fastify con las rutas, la gestión de _cookies_ y el _middleware_ de autenticación.
@@ -84,5 +85,9 @@ export async function buildApp() {
         prefix: '/api/professional'
     });
 
+    await fastify.register(professionalAttendanceRoutes, {
+        prefix: '/api/professional'
+    });
+    
     return fastify;
 }
