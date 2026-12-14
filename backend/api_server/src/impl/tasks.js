@@ -1,5 +1,6 @@
 import { getDbPool } from "../db_pool.js";
 import { TaskCreationData, TaskChanges } from "../routes/student/tasks.js";
+import { getAttendanceMissCountForStudent } from "./attendance.js";
 import { checkTutorManagement } from "./tutor_management.js";
 import { getUserRole } from "./user_management.js";
 
@@ -318,16 +319,6 @@ export async function setTaskAsIncomplete(taskId) {
 }
 
 /**
- * 
- * @param {number} studentId 
- * @param {string} from 
- * @param {string} until 
- */
-async function getStudentMissCount(studentId, from, until) {
-    return 0;
-}
-
-/**
  * @returns {Promise<string[]>}
  */
 async function getPossibleTaskEmotions() {
@@ -421,7 +412,7 @@ async function getStudentIncompleteTaskCount(studentId, from, until) {
 export async function getStudentReport(studentId, from, until) {
     const completedTaskInfo   = await getStudentCompletedTaskReport(studentId, from, until);
     const incompleteTaskCount = await getStudentIncompleteTaskCount(studentId, from, until);
-    const missCount           = await getStudentMissCount(studentId, from, until);
+    const missCount           = await getAttendanceMissCountForStudent(studentId, from, until);
     return {
         id: studentId,
         from,
