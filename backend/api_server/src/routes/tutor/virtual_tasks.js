@@ -25,6 +25,26 @@ export let VirtualTaskCreationData = {};
 export let VirtualTaskChanges = {};
 
 /**
+ * 
+ * @param {string | undefined} videoLink 
+ */
+function sanitizeYoutubeLink(videoLink) {
+    if(videoLink === undefined) {
+        return null;
+    }
+    // Hace match si el parámetro `si` es el primer parámetro y existe otro
+    const SOURCE_IDENT_REGEX_FIRST_PARAM = /\?si=[A-Za-z0-9_-]+&/;
+    // Hace match para cualquier otro `si`, en caso de que el primero falle.
+    const SOURCE_IDENT_REGEX = /[?&]si=[A-Za-z0-9_-]+/; 
+    const firstParamMatch = videoLink.match(SOURCE_IDENT_REGEX_FIRST_PARAM);
+    if(firstParamMatch !== null) {
+        videoLink.replace(firstParamMatch[0], '?');
+    } else {
+        return videoLink.replace(SOURCE_IDENT_REGEX, '');
+    }
+}
+
+/**
  * Define las rutas de la API para la gestión de tareas virtuales/sugeridas por parte de tutores (profesionales o familiares). PREFIJO: /api/tutor
  * @param {fastify.FastifyInstance} fastify 
  */
@@ -279,6 +299,10 @@ export default async function tutorVirtualTaskRoutes(fastify) {
                         type: 'string',
                         pattern: "^([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$"
                     },
+                    videoLink: {
+                        type: 'string',
+                        pattern: "^(?:https?:\\/\\/)?(?:(?:www\\.|m\\.)?youtube\\.com|youtu\\.be|(?:www\\.)?youtube-nocookie\\.com)(?=[\\/?#]|$)[^\\s<>\"']*$"
+                    }
                 }
             }
         }
@@ -290,16 +314,17 @@ export default async function tutorVirtualTaskRoutes(fastify) {
                 error: 'User can not access virtual task'
             });
         }
-        /** @type {{ stepName: string, pictogramId: string, beginTime?: string, endTime?: string }} */
-        const { stepName, pictogramId, beginTime, endTime } = request.body;
+        /** @type {{ stepName: string, pictogramId: string, beginTime?: string, endTime?: string, videoLink?: string }} */
+        const { stepName, pictogramId, beginTime, endTime, videoLink: videoLinkRaw } = request.body;
         if(beginTime === undefined && endTime !== undefined
         || beginTime !== undefined && endTime === undefined) {
             return reply.code(400).send({
                 error: 'Begin time and end time must be both present or absent'
             });
         }
+        const videoLink = sanitizeYoutubeLink(videoLinkRaw);
         const beginEndTimes = (beginTime === undefined || endTime === undefined) ? null : { beginTime, endTime };
-        const result = await addVirtualTaskStep(virtualTaskId, stepName, pictogramId, beginEndTimes);
+        const result = await addVirtualTaskStep(virtualTaskId, stepName, pictogramId, beginEndTimes, videoLink);
         if(result === 'intersect') {
             return reply.code(400).send({
                 error: 'Task step must not intersect others'

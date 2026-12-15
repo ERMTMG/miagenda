@@ -176,7 +176,8 @@ async function getVirtualTaskSteps(virtualTaskId) {
         s.step_name,
         s.pictogram_id,
         s.begin_relative_time,
-        s.end_relative_time
+        s.end_relative_time,
+        s.video_link
     FROM ma_vt_steps s
     WHERE s.vt_id = ?
     ORDER BY s.begin_relative_time, s.step_name;`;
@@ -189,6 +190,9 @@ async function getVirtualTaskSteps(virtualTaskId) {
         if(row.begin_relative_time !== null && row.end_relative_time !== null) {
             transformedRow.beginTime = row.begin_relative_time;
             transformedRow.endTime   = row.end_relative_time;
+        }
+        if(row.video_link !== null) {
+            transformedRow.videoLink = row.video_link;
         }
         return transformedRow;
     });
@@ -372,22 +376,26 @@ async function doesVtStepIntersectPreexisting(virtualTaskId, beginEndTimes) {
  * @param {string} pictogramId 
  * @param {{ beginTime: string, endTime: string } | null} beginEndTimes O bien especifica los tiempos relativos de inicio y fin en un objeto,
  * o bien es `null` para especificar un paso sin tiempo.
+ * @param {string?} videoLink 
  */
-export async function addVirtualTaskStep(virtualTaskId, stepName, pictogramId, beginEndTimes) {
+export async function addVirtualTaskStep(virtualTaskId, stepName, pictogramId, beginEndTimes, videoLink) {
     const specifiesTime = beginEndTimes !== null;
     if(specifiesTime && (await doesVtStepIntersectPreexisting(virtualTaskId, beginEndTimes))) {
         return 'intersect';
     }
 
-    const QUERY = (specifiesTime) 
-      ? 'INSERT INTO ma_vt_steps (vt_id, step_name, pictogram_id, begin_relative_time, end_relative_time) VALUES (?, ?, ?, ?, ?);'
-      : 'INSERT INTO ma_vt_steps (vt_id, step_name, pictogram_id) VALUES (?, ?, ?);';
-    const [result, _] = await getDbPool().execute(
-        QUERY, 
-        (specifiesTime) 
-          ? [virtualTaskId, stepName, pictogramId, beginEndTimes.beginTime, beginEndTimes.endTime]
-          : [virtualTaskId, stepName, pictogramId]
-    );
+    const QUERY = `INSERT INTO 
+        ma_vt_steps (vt_id, step_name, pictogram_id, begin_relative_time, end_relative_time, video_link) 
+    VALUES 
+        (?, ?, ?, ?, ?, ?);`;
+    const [result, _] = await getDbPool().execute(QUERY, [
+        virtualTaskId, 
+        stepName, 
+        pictogramId, 
+        (specifiesTime ? beginEndTimes.beginTime : null), 
+        (specifiesTime ? beginEndTimes.endTime : null),
+        videoLink
+    ]);
     return (result.affectedRows > 0);
 }
 
