@@ -4,6 +4,7 @@ import '../components/custom_app_bar.dart';
 import '../components/user_accesibility_info.dart';
 import 'absence_item.dart';
 import 'absence_menu.dart';
+import '../api/professional_manager.dart';
 
 class StatisticsPage extends StatefulWidget {
   final int completedTasksCount;
@@ -37,6 +38,12 @@ class StatisticsPage extends StatefulWidget {
 
 class _StatisticsPageState extends State<StatisticsPage> {
   final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
+  final ProfessionalManager _professionalManager = ProfessionalManager();
+
+  late int _completedTasksCount;
+  late int _incompleteTasksCount;
+  late Map<String, int> _emotionCounts;
+  bool _isLoading = false;
 
   static const List<String> _emotionOrder = [
     'Alegría',
@@ -49,27 +56,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
   late List<AbsenceItem> _absences;
   late String _selectedPeriod;
-
-  @override
-  void initState() {
-    super.initState();
-    _absences = List<AbsenceItem>.from(widget.absences);
-    _selectedPeriod = widget.availablePeriods.isNotEmpty
-        ? widget.availablePeriods.first
-        : 'Todo';
-  }
-
-  int _countForEmotion(String emotion) {
-    final direct = widget.emotionCounts[emotion];
-    if (direct != null) return direct;
-    final lowerKey = emotion.toLowerCase();
-    for (final entry in widget.emotionCounts.entries) {
-      if (entry.key.toLowerCase() == lowerKey) {
-        return entry.value;
-      }
-    }
-    return 0;
-  }
 
   Future<void> _openAbsencesPage() async {
     final dynamic result = await Navigator.of(context).push(
@@ -96,6 +82,141 @@ class _StatisticsPageState extends State<StatisticsPage> {
       });
       widget.onAbsencesChanged?.call(_absences);
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _completedTasksCount = widget.completedTasksCount;
+    _incompleteTasksCount = widget.incompleteTasksCount;
+    _emotionCounts = Map<String, int>.from(widget.emotionCounts);
+    _absences = List<AbsenceItem>.from(widget.absences);
+    _selectedPeriod = widget.availablePeriods.isNotEmpty
+        ? widget.availablePeriods.first
+        : 'Todo';
+
+    if (widget.studentId != null) {
+      _loadStudentStatistics();
+    }
+  }
+
+  String _formatDateSql(DateTime date) {
+    final String y = date.year.toString().padLeft(4, '0');
+    final String m = date.month.toString().padLeft(2, '0');
+    final String d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  (String, String) _dateRangeForPeriod(String period) {
+    final DateTime now = DateTime.now();
+    switch (period) {
+      case 'Esta semana':
+        final DateTime monday = now.subtract(Duration(days: now.weekday - 1));
+        final DateTime sunday = monday.add(const Duration(days: 6));
+        return (_formatDateSql(monday), _formatDateSql(sunday));
+      case 'Este mes':
+        final DateTime firstDay = DateTime(now.year, now.month, 1);
+        final DateTime lastDay = DateTime(now.year, now.month + 1, 0);
+        return (_formatDateSql(firstDay), _formatDateSql(lastDay));
+      case 'Todo':
+      default:
+        return ('2000-01-01', '2100-12-31');
+    }
+  }
+
+  int _readInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value.trim()) ?? 0;
+    return 0;
+  }
+
+  Future<void> _loadStudentStatistics() async {
+    final int? studentId = widget.studentId;
+    if (studentId == null) return;
+
+    setState(() => _isLoading = true);
+
+    final (String fromDate, String toDate) =
+    _dateRangeForPeriod(_selectedPeriod);
+
+    final Map<String, dynamic>? report =
+    await _professionalManager.getManagedStudentReport(
+      studentId: studentId,
+      from: fromDate,
+      to: toDate,
+    );
+
+    if (!mounted) return;
+
+    if (report == null) {
+      setState(() => _isLoading = false);
+      final String? err = _professionalManager.lastError;
+      if (err != null && err.isNotEmpty) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(err),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return;
+    }
+
+    final dynamic rawCompleted = report['tasksCompleted'];
+    final Map<String, dynamic> completedMap = rawCompleted is Map
+        ? Map<String, dynamic>.from(rawCompleted)
+        : <String, dynamic>{};
+
+    final int happyCount = _readInt(completedMap['happy']);
+    final int boredCount = _readInt(completedMap['bored']);
+    final int tiredCount = _readInt(completedMap['tired']);
+    final int scaredCount = _readInt(completedMap['scared']);
+    final int angryCount = _readInt(completedMap['angry']);
+    final int sadCount =
+    _readInt(completedMap['bad'] ?? completedMap['sad']);
+    final int noEmotionCount = _readInt(completedMap['noEmotion']);
+
+    final int computedCompleted = happyCount +
+        boredCount +
+        tiredCount +
+        scaredCount +
+        angryCount +
+        sadCount +
+        noEmotionCount;
+
+    final int totalCompleted = completedMap.containsKey('total')
+        ? _readInt(completedMap['total'])
+        : (rawCompleted is num ? rawCompleted.toInt() : computedCompleted);
+
+    final int totalIncomplete = _readInt(report['tasksNotCompleted']);
+
+    setState(() {
+      _completedTasksCount = totalCompleted;
+      _incompleteTasksCount = totalIncomplete;
+      _emotionCounts = {
+        'Alegría': happyCount,
+        'Aburrimiento': boredCount,
+        'Cansancio': tiredCount,
+        'Miedo': scaredCount,
+        'Enfado': angryCount,
+        'Tristeza': sadCount,
+      };
+      _isLoading = false;
+    });
+  }
+
+  int _countForEmotion(String emotion) {
+    final direct = _emotionCounts[emotion];
+    if (direct != null) return direct;
+    final lowerKey = emotion.toLowerCase();
+    for (final entry in _emotionCounts.entries) {
+      if (entry.key.toLowerCase() == lowerKey) {
+        return entry.value;
+      }
+    }
+    return 0;
   }
 
   @override
@@ -130,6 +251,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_isLoading)
+                  LinearProgressIndicator(
+                    minHeight: 3,
+                    color: _accessibilityInfo.primaryColor,
+                  ),
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
@@ -182,7 +308,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                       ),
                                       alignment: Alignment.center,
                                       child: Text(
-                                        '${widget.completedTasksCount}',
+                                        '$_completedTasksCount',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
@@ -201,6 +327,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                       setState(() {
                                         _selectedPeriod = value;
                                       });
+                                      _loadStudentStatistics();
                                     },
                                     itemBuilder: (context) =>
                                         widget.availablePeriods
@@ -371,7 +498,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(
-                                    '${widget.incompleteTasksCount}',
+                                    '$_incompleteTasksCount',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(

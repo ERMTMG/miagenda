@@ -88,6 +88,20 @@ export default async function tutorTaskRoutes(fastify) {
 
     fastify.get('/managedStudents/:studentId/report', {
         schema: {
+            querystring: {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                    from: {
+                        type: 'string',
+                        pattern: '^\\d{4}-\\d{2}-\\d{2}$'
+                    },
+                    to: {
+                        type: 'string',
+                        pattern: '^\\d{4}-\\d{2}-\\d{2}$'
+                    }
+                }
+            },
             params: {
                 type: 'object',
                 required: ['studentId'],
@@ -110,7 +124,9 @@ export default async function tutorTaskRoutes(fastify) {
             });
         }
 
-        const [startDate, endDate] = getDefaultReportStartAndEndDates();
+        const [defaultStartDate, defaultEndDate] = getDefaultReportStartAndEndDates();
+        const startDate = request.query.from ?? defaultStartDate;
+        const endDate = request.query.to ?? defaultEndDate;
         const report = await getStudentReport(studentId, startDate, endDate);
         return report;
     })

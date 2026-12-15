@@ -3,6 +3,8 @@ import '../components/back_buttons.dart';
 import '../components/custom_app_bar.dart';
 import '../components/user_accesibility_info.dart';
 import 'alternative_task_item.dart';
+import 'dart:convert';
+import 'dart:typed_data';
 
 export 'alternative_task_item.dart';
 
@@ -251,6 +253,21 @@ class _AlternativeTaskSelectionPageState
     );
   }
 
+  Uint8List? _decodeTaskImage(AlternativeTaskItem task) {
+    if (task.thumbnailBytes != null && task.thumbnailBytes!.isNotEmpty) {
+      return task.thumbnailBytes;
+    }
+    final raw = task.imageBase64;
+    if (raw == null || raw.trim().isEmpty) return null;
+    try {
+      final clean = (raw.contains(',') ? raw.split(',').last : raw)
+          .replaceAll(RegExp(r'\s+'), '');
+      return base64Decode(base64.normalize(clean));
+    } catch (_) {
+      return null;
+    }
+  }
+
   Widget _buildTaskCard({
     required AlternativeTaskItem task,
     required Color cardColor,
@@ -258,6 +275,9 @@ class _AlternativeTaskSelectionPageState
     required double fScale,
     required VoidCallback onTap,
   }) {
+    final Uint8List? imageBytes = _decodeTaskImage(task);
+    final String? imageUrl = task.imageUrl;
+
     return Material(
       color: cardColor,
       borderRadius: BorderRadius.circular(32),
@@ -275,11 +295,35 @@ class _AlternativeTaskSelectionPageState
                 width: 56 * btnScale,
                 height: 56 * btnScale,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.22),
+                  color: imageBytes != null ||
+                      (imageUrl != null && imageUrl.isNotEmpty)
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: 0.22),
                   borderRadius: BorderRadius.circular(18),
                 ),
+                clipBehavior: Clip.antiAlias,
                 alignment: Alignment.center,
-                child: Icon(
+                child: imageBytes != null
+                    ? Image.memory(
+                  imageBytes,
+                  fit: BoxFit.cover,
+                  width: 56 * btnScale,
+                  height: 56 * btnScale,
+                )
+                    : (imageUrl != null && imageUrl.isNotEmpty)
+                    ? Padding(
+                  padding: const EdgeInsets.all(4.0),
+                  child: Image.network(
+                    imageUrl,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Icon(
+                      task.fallbackIcon,
+                      size: 32 * btnScale,
+                      color: Colors.black87,
+                    ),
+                  ),
+                )
+                    : Icon(
                   task.fallbackIcon,
                   size: 32 * btnScale,
                   color: Colors.white,

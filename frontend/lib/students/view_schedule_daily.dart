@@ -12,6 +12,106 @@ import '../components/arasaac_pictogram_box.dart';
 import 'view_schedule_weekly.dart'; // Ajusta a 'schedule_view_weekly.dart' si lo guardaste con ese nombre
 import '../api/professional_manager.dart';
 
+class _TaskEmotionMeta {
+  final String label;
+  final String keyword;
+  final IconData icon;
+  final Color color;
+
+  const _TaskEmotionMeta({
+    required this.label,
+    required this.keyword,
+    required this.icon,
+    required this.color,
+  });
+}
+
+const Map<String, _TaskEmotionMeta> _kTaskEmotionMetaMap = {
+  'happy': _TaskEmotionMeta(
+    label: 'Alegría',
+    keyword: 'alegría',
+    icon: Icons.sentiment_satisfied_alt_rounded,
+    color: Color(0xFF2E7D32),
+  ),
+  'alegría': _TaskEmotionMeta(
+    label: 'Alegría',
+    keyword: 'alegría',
+    icon: Icons.sentiment_satisfied_alt_rounded,
+    color: Color(0xFF2E7D32),
+  ),
+  'alegria': _TaskEmotionMeta(
+    label: 'Alegría',
+    keyword: 'alegría',
+    icon: Icons.sentiment_satisfied_alt_rounded,
+    color: Color(0xFF2E7D32),
+  ),
+  'bored': _TaskEmotionMeta(
+    label: 'Aburrimiento',
+    keyword: 'aburrimiento',
+    icon: Icons.sentiment_neutral_rounded,
+    color: Color(0xFF455A64),
+  ),
+  'aburrimiento': _TaskEmotionMeta(
+    label: 'Aburrimiento',
+    keyword: 'aburrimiento',
+    icon: Icons.sentiment_neutral_rounded,
+    color: Color(0xFF455A64),
+  ),
+  'tired': _TaskEmotionMeta(
+    label: 'Cansancio',
+    keyword: 'cansancio',
+    icon: Icons.sentiment_dissatisfied_rounded,
+    color: Color(0xFF3949AB),
+  ),
+  'cansancio': _TaskEmotionMeta(
+    label: 'Cansancio',
+    keyword: 'cansancio',
+    icon: Icons.sentiment_dissatisfied_rounded,
+    color: Color(0xFF3949AB),
+  ),
+  'scared': _TaskEmotionMeta(
+    label: 'Miedo',
+    keyword: 'miedo',
+    icon: Icons.sentiment_very_dissatisfied_rounded,
+    color: Color(0xFF6A1B9A),
+  ),
+  'miedo': _TaskEmotionMeta(
+    label: 'Miedo',
+    keyword: 'miedo',
+    icon: Icons.sentiment_very_dissatisfied_rounded,
+    color: Color(0xFF6A1B9A),
+  ),
+  'angry': _TaskEmotionMeta(
+    label: 'Enfado',
+    keyword: 'enfado',
+    icon: Icons.mood_bad_rounded,
+    color: Color(0xFFC62828),
+  ),
+  'enfado': _TaskEmotionMeta(
+    label: 'Enfado',
+    keyword: 'enfado',
+    icon: Icons.mood_bad_rounded,
+    color: Color(0xFFC62828),
+  ),
+  'bad': _TaskEmotionMeta(
+    label: 'Tristeza',
+    keyword: 'tristeza',
+    icon: Icons.sentiment_dissatisfied_outlined,
+    color: Color(0xFF1565C0),
+  ),
+  'tristeza': _TaskEmotionMeta(
+    label: 'Tristeza',
+    keyword: 'tristeza',
+    icon: Icons.sentiment_dissatisfied_outlined,
+    color: Color(0xFF1565C0),
+  ),
+};
+
+_TaskEmotionMeta? _resolveTaskEmotionMeta(String? rawEmotion) {
+  if (rawEmotion == null || rawEmotion.trim().isEmpty) return null;
+  return _kTaskEmotionMetaMap[rawEmotion.trim().toLowerCase()];
+}
+
 class DailyReadOnlyTaskItem {
   final int? id;
   final String title;
@@ -29,6 +129,7 @@ class DailyReadOnlyTaskItem {
   final List? customSteps;
   final List? alternativePlans;
   final bool isCompletedInApi;
+  final String? emotion;
 
   DailyReadOnlyTaskItem({
     this.id,
@@ -47,6 +148,7 @@ class DailyReadOnlyTaskItem {
     this.customSteps,
     this.alternativePlans,
     this.isCompletedInApi = false,
+    this.emotion,
   });
 
   bool get isCompleted =>
@@ -90,6 +192,7 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
   ArasaacPictogram? _pictoHoja;
   ArasaacPictogram? _pictoCalendario;
   ArasaacPictogram? _pictoReloj;
+  final Map<String, ArasaacPictogram> _emotionPictograms = {};
 
   bool _isLoading = true;
   int _currentPage = 0;
@@ -125,13 +228,52 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
       'Diciembre',
     ];
     final now = DateTime.now();
-    return '${dayNames[now.weekday - 1]}, ${now.day} de ${monthNames[now.month - 1]}';
+    return '${dayNames[now.weekday - 1]}, ${now.day} de ${monthNames[now.month -
+        1]}';
   }
 
   @override
   void initState() {
     super.initState();
     _loadStudentDailyTasks();
+  }
+
+
+  String? _extractEmotionFromMap(Map<String, dynamic> map) {
+    final dynamic raw = map['emotion'] ??
+        map['completionEmotion'] ??
+        map['completion_emotion'];
+    if (raw == null) return null;
+    final String value = raw.toString().trim();
+    return value.isEmpty ? null : value;
+  }
+
+  Map<int, String> _extractEmotionsByTaskIdFromReport(
+      Map<String, dynamic>? report) {
+    final Map<int, String> byId = {};
+    if (report == null) return byId;
+
+    for (final value in report.values) {
+      if (value is List) {
+        for (final entry in value) {
+          if (entry is Map) {
+            final entryMap = Map<String, dynamic>.from(entry);
+            final int? id = int.tryParse(
+              (entryMap['id'] ??
+                  entryMap['taskId'] ??
+                  entryMap['task_id'] ??
+                  '')
+                  .toString(),
+            );
+            final String? emotion = _extractEmotionFromMap(entryMap);
+            if (id != null && emotion != null) {
+              byId[id] = emotion;
+            }
+          }
+        }
+      }
+    }
+    return byId;
   }
 
   Future<void> _loadStudentDailyTasks() async {
@@ -163,7 +305,7 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
         999,
       );
 
-// 2. Obtener tareas (pasadas por parámetro o desde la API filtrando por alumno)
+      // 2. Obtener tareas (pasadas por parámetro o desde la API filtrando por alumno)
       final List rawList;
       if (widget.initialTasks != null) {
         rawList = List.from(widget.initialTasks!);
@@ -178,65 +320,110 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
 
       final List todayMaps = [];
 
-      for (final raw in rawList) {
-        if (raw is! Map) continue;
-        final map = Map<String, dynamic>.from(raw);
+    for (final raw in rawList) {
+    if (raw is! Map) continue;
+    final map = Map<String, dynamic>.from(raw);
 
-        final dynamic rawBegin = map['beginDateTime'];
-        if (rawBegin == null) continue;
+    final dynamic rawBegin = map['beginDateTime'];
+    if (rawBegin == null) continue;
 
-        final DateTime? beginDt =
-        DateTime.tryParse(rawBegin.toString())?.toLocal();
-        if (beginDt == null) continue;
+    final DateTime? beginDt =
+    DateTime.tryParse(rawBegin.toString())?.toLocal();
+    if (beginDt == null) continue;
 
-        if (beginDt.year != now.year ||
-            beginDt.month != now.month ||
-            beginDt.day != now.day) {
-          continue;
-        }
+    if (beginDt.year != now.year ||
+    beginDt.month != now.month ||
+    beginDt.day != now.day) {
+    continue;
+    }
 
-        todayMaps.add(map);
-      }
+    todayMaps.add(map);
+    }
 
-      final List loadedTasks = [];
-      for (final map in todayMaps) {
-        final int? taskId = int.tryParse(
-          (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
-        );
-        if (taskId != null && widget.initialTasks == null) {
-          final bool ok = await _taskManager.getTaskDetails(taskId);
-          if (ok && _taskManager.tareaActual['steps'] is List) {
-            map['steps'] = _taskManager.tareaActual['steps'];
-          }
-        }
-        loadedTasks.add(_mapApiTaskToItem(map));
-      }
+    bool missingCompletedEmotion = false;
+    for (final map in todayMaps) {
+    final int? taskId = int.tryParse(
+    (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
+    );
+    if (taskId != null && widget.initialTasks == null) {
+    final bool ok = await _taskManager.getTaskDetails(taskId);
+    if (ok) {
+    if (_taskManager.tareaActual['steps'] is List) {
+    map['steps'] = _taskManager.tareaActual['steps'];
+    }
+    map['emotion'] ??= _extractEmotionFromMap(_taskManager.tareaActual);
+    }
+    }
+    final bool isCompleted =
+    map['completed'] == true || map['completed'] == 1;
+    if (isCompleted && _extractEmotionFromMap(map) == null) {
+    missingCompletedEmotion = true;
+    }
+    }
 
-      await Future.wait(
-        loadedTasks.map((t) async {
-          final task = t as DailyReadOnlyTaskItem;
-          if (task.thumbnailBytes == null && task.directImageUrl == null) {
-            try {
-              final pictos =
-              await _arasaacService.searchPictograms(task.keyword);
-              if (pictos.isNotEmpty) {
-                task.pictogram = pictos.first;
-              }
-            } catch (_) {}
-          }
-        }),
-      );
+    // Respaldo con el informe del alumno si el backend devuelve la emoción ahí
+    if (missingCompletedEmotion &&
+    widget.studentId != null &&
+    widget.initialTasks == null) {
+    final report = await _professionalManager.getManagedStudentReport(
+    studentId: widget.studentId!,
+    );
+    final reportEmotions = _extractEmotionsByTaskIdFromReport(report);
+    for (final map in todayMaps) {
+    final int? taskId = int.tryParse(
+    (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
+    );
+    if (taskId != null &&
+    _extractEmotionFromMap(map) == null &&
+    reportEmotions.containsKey(taskId)) {
+    map['emotion'] = reportEmotions[taskId];
+    }
+    }
+    }
 
-      if (!mounted) return;
-      setState(() {
-        _tasks = loadedTasks;
-        _currentPage = 0;
-        _isLoading = false;
-      });
+    final List<DailyReadOnlyTaskItem> loadedTasks = todayMaps
+        .map<DailyReadOnlyTaskItem>((map) => _mapApiTaskToItem(map))
+        .toList();
+
+    // Cargamos pictogramas de tareas sin miniatura y de las emociones presentes
+    final Set<String> emotionKeywords = loadedTasks
+        .map((t) => _resolveTaskEmotionMeta(t.emotion)?.keyword)
+        .whereType<String>()
+        .where((kw) => !_emotionPictograms.containsKey(kw))
+        .toSet();
+
+    await Future.wait([
+    ...loadedTasks.map((task) async {
+    if (task.thumbnailBytes == null && task.directImageUrl == null) {
+    try {
+    final pictos =
+    await _arasaacService.searchPictograms(task.keyword);
+    if (pictos.isNotEmpty) {
+    task.pictogram = pictos.first;
+    }
+    } catch (_) {}
+    }
+    }),
+    ...emotionKeywords.map((kw) async {
+    try {
+    final pictos = await _arasaacService.searchPictograms(kw);
+    if (pictos.isNotEmpty) {
+    _emotionPictograms[kw] = pictos.first;
+    }
+    } catch (_) {}
+    }),
+    ]);
+
+    if (!mounted) return;
+    setState(() {
+    _tasks = loadedTasks;
+    _currentPage = 0;
+    _isLoading = false;
+    });
     } catch (e) {
-      print('Error cargando horario diario de solo lectura: $e');
-      if (!mounted) return;
-      setState(() => _isLoading = false);
+    print('Error cargando horario diario de solo lectura: $e');
+    if (!mounted) return;
+    setState(() => _isLoading = false);
     }
   }
 
@@ -251,17 +438,20 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
         : null;
 
     final Duration? parsedDuration = _parseDuration(map['duration']);
-    final DateTime? endDateTime = (beginDateTime != null && parsedDuration != null)
+    final DateTime? endDateTime =
+    (beginDateTime != null && parsedDuration != null)
         ? beginDateTime.add(parsedDuration)
         : null;
 
     String? timeRange;
     if (beginDateTime != null) {
       final String startStr =
-          '${beginDateTime.hour.toString().padLeft(2, '0')}:${beginDateTime.minute.toString().padLeft(2, '0')}';
+          '${beginDateTime.hour.toString().padLeft(2, '0')}:${beginDateTime
+          .minute.toString().padLeft(2, '0')}';
       if (endDateTime != null) {
         final String endStr =
-            '${endDateTime.hour.toString().padLeft(2, '0')}:${endDateTime.minute.toString().padLeft(2, '0')}';
+            '${endDateTime.hour.toString().padLeft(2, '0')}:${endDateTime.minute
+            .toString().padLeft(2, '0')}';
         timeRange = '$startStr-\n$endStr';
       } else {
         timeRange = startStr;
@@ -269,7 +459,8 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
     }
 
     final String? durationLabel = _formatDurationFromDuration(parsedDuration);
-    final bool isCompletedApi = map['completed'] == true;
+    final bool isCompletedApi =
+        map['completed'] == true || map['completed'] == 1;
 
     final List rawSteps = (map['steps'] is List) ? map['steps'] : [];
     final List parsedSteps = rawSteps.isNotEmpty
@@ -310,6 +501,7 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
       thumbnailBytes: thumbBytes,
       customSteps: parsedSteps.isNotEmpty ? parsedSteps : null,
       isCompletedInApi: isCompletedApi,
+      emotion: _extractEmotionFromMap(map),
     );
   }
 
@@ -319,7 +511,9 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
     if (start == null) return null;
 
     final String startStr =
-        '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
+        '${start.hour.toString().padLeft(2, '0')}:${start.minute
+        .toString()
+        .padLeft(2, '0')}';
 
     if (rawDuration != null) {
       final parts = rawDuration.toString().split(':');
@@ -329,7 +523,9 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
         final int s = parts.length >= 3 ? (int.tryParse(parts[2]) ?? 0) : 0;
         final end = start.add(Duration(hours: h, minutes: m, seconds: s));
         final String endStr =
-            '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
+            '${end.hour.toString().padLeft(2, '0')}:${end.minute
+            .toString()
+            .padLeft(2, '0')}';
         return '$startStr-\n$endStr';
       }
     }
@@ -392,11 +588,12 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => ScheduleViewWeeklyPage(
-          studentId: widget.studentId,
-          studentName: widget.studentName,
-          initialTasks: widget.initialTasks,
-        ),
+        builder: (context) =>
+            ScheduleViewWeeklyPage(
+              studentId: widget.studentId,
+              studentName: widget.studentName,
+              initialTasks: widget.initialTasks,
+            ),
       ),
     );
   }
@@ -404,36 +601,43 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
   Future<void> _openReadOnlyTaskDetail(DailyReadOnlyTaskItem task) async {
     final String? effectiveTimeRange = task.timeRange ??
         (task.startDateTimeLabel != null
-            ? '${task.startDateTimeLabel!.replaceAll('\n', ' ')}${task.durationLabel != null ? ' (${task.durationLabel})' : ''}'
+            ? '${task.startDateTimeLabel!.replaceAll('\n', ' ')}${task
+            .durationLabel != null ? ' (${task.durationLabel})' : ''}'
             : null);
 
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => TaskViewPage(
-          taskId: task.id,
-          taskTitle: task.title,
-          taskKeyword: task.keyword,
-          timeRange: effectiveTimeRange,
-          beginDateTime: task.beginDateTime,
-          endDateTime: task.endDateTime,
-          mainImageUrl: task.resolvedImageUrl,
-          mainThumbnailBytes: task.thumbnailBytes,
-          initialSteps: task.customSteps?.cast<TaskStepViewItem>(),
-          alternativePlans:
-          task.alternativePlans?.cast<AlternativePlanViewItem>(),
-          initialCompletedSteps: task.completedSteps,
-          totalStepsCount: task.totalSteps,
-          initialIsCompletedInApi: task.isCompletedInApi,
-        ),
+        builder: (context) =>
+            TaskViewPage(
+              taskId: task.id,
+              taskTitle: task.title,
+              taskKeyword: task.keyword,
+              timeRange: effectiveTimeRange,
+              beginDateTime: task.beginDateTime,
+              endDateTime: task.endDateTime,
+              mainImageUrl: task.resolvedImageUrl,
+              mainThumbnailBytes: task.thumbnailBytes,
+              initialSteps: task.customSteps?.cast<TaskStepViewItem>(),
+              alternativePlans:
+              task.alternativePlans?.cast<AlternativePlanViewItem>(),
+              initialCompletedSteps: task.completedSteps,
+              totalStepsCount: task.totalSteps,
+              initialIsCompletedInApi: task.isCompletedInApi,
+            ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final String firstName = widget.studentName.trim().isNotEmpty
-        ? widget.studentName.trim().split(' ').first
+    final String firstName = widget.studentName
+        .trim()
+        .isNotEmpty
+        ? widget.studentName
+        .trim()
+        .split(' ')
+        .first
         : 'Alumno';
 
     final int totalPages =
@@ -474,7 +678,8 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
                               width: 42,
                               height: 42,
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const Icon(
+                              errorBuilder: (_, __, ___) =>
+                              const Icon(
                                 Icons.eco,
                                 size: 38,
                                 color: Colors.brown,
@@ -527,7 +732,8 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
                           width: 36,
                           height: 36,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Icon(
+                          errorBuilder: (_, __, ___) =>
+                          const Icon(
                             Icons.calendar_month,
                             size: 32,
                             color: Colors.black87,
@@ -630,10 +836,17 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
     required bool isCurrentActive,
   }) {
     final bool completed = task.isCompleted;
+    final _TaskEmotionMeta? emotionMeta =
+    completed ? _resolveTaskEmotionMeta(task.emotion) : null;
+    final ArasaacPictogram? emotionPicto =
+    emotionMeta != null ? _emotionPictograms[emotionMeta.keyword] : null;
+
     final String stepsText =
     (task.customSteps == null || task.customSteps!.isEmpty)
         ? 'Sin pasos'
-        : '${task.completedSteps}/${task.totalSteps} ${task.totalSteps == 1 ? 'paso' : 'pasos'}';
+        : '${task.completedSteps}/${task.totalSteps} ${task.totalSteps == 1
+        ? 'paso'
+        : 'pasos'}';
 
     final bool hasScheduleInfo = task.timeRange != null ||
         task.startDateTimeLabel != null ||
@@ -670,16 +883,17 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
                         fontWeight: FontWeight.w600,
                       ),
                     )
-                  else if (task.timeRange != null)
-                    Text(
-                      task.timeRange!,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        height: 1.15,
-                        color: Colors.black87,
-                        fontWeight: FontWeight.w500,
+                  else
+                    if (task.timeRange != null)
+                      Text(
+                        task.timeRange!,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          height: 1.15,
+                          color: Colors.black87,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
                   const SizedBox(height: 4),
                   if (_pictoReloj != null)
                     Image.network(
@@ -687,7 +901,8 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
                       width: 32,
                       height: 32,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
+                      errorBuilder: (_, __, ___) =>
+                      const Icon(
                         Icons.access_time,
                         size: 28,
                         color: Colors.black87,
@@ -705,7 +920,7 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.75),
+                        color: Colors.white.withValues(alpha: 0.75),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -752,7 +967,7 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: emotionMeta != null ? 5 : 10),
                   Text(
                     stepsText,
                     style: const TextStyle(
@@ -761,12 +976,64 @@ class _ScheduleViewDailyPageState extends State<ScheduleViewDailyPage> {
                       color: Colors.black87,
                     ),
                   ),
+                  if (emotionMeta != null) ...[
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: emotionMeta.color,
+                          width: 1.4,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (emotionPicto != null)
+                            Image.network(
+                              emotionPicto.imageUrl,
+                              width: 20,
+                              height: 20,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) =>
+                                  Icon(
+                                    emotionMeta.icon,
+                                    size: 18,
+                                    color: emotionMeta.color,
+                                  ),
+                            )
+                          else
+                            Icon(
+                              emotionMeta.icon,
+                              size: 18,
+                              color: emotionMeta.color,
+                            ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              emotionMeta.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: emotionMeta.color,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
             const SizedBox(width: 8),
 
-            // INDICADOR DE ESTADO EN SOLO LECTURA (NO INTERACTIVO)
+// INDICADOR DE ESTADO EN SOLO LECTURA (NO INTERACTIVO)
             Opacity(
               opacity: completed ? 1.0 : 0.4,
               child: Container(

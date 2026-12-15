@@ -1,16 +1,18 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
+import '../api/professional_manager.dart';
 import '../api/student_task_manager.dart';
 import '../components/app_colors.dart';
+import '../components/arasaac_pictogram_box.dart';
 import '../components/custom_app_bar.dart';
 import '../components/pill_pagination.dart';
-import '../components/arasaac_pictogram_box.dart';
-import 'dart:convert';
-import '../api/professional_manager.dart';
-import 'editar_tarea_virtual.dart';
 import '../components/sounds.dart';
+import 'alternative_task_menu.dart';
+import 'editar_tarea_virtual.dart';
+import 'task_emotion.dart';
 
 class TaskStepViewItem {
   final String text;
@@ -31,17 +33,28 @@ class TaskStepViewItem {
 }
 
 class AlternativePlanViewItem {
+  final String? id;
   final String title;
   final String? keyword;
   final String? directImageUrl;
+  final Uint8List? thumbnailBytes;
+  final String? durationLabel;
+  ArasaacPictogram? resolvedPictogram;
   final List<TaskStepViewItem> steps;
 
   AlternativePlanViewItem({
+    this.id,
     required this.title,
     this.keyword,
     this.directImageUrl,
+    this.thumbnailBytes,
+    this.durationLabel,
+    this.resolvedPictogram,
     required this.steps,
   });
+
+  String? get effectiveImageUrl =>
+      directImageUrl ?? resolvedPictogram?.imageUrl;
 }
 
 class TaskViewPage extends StatefulWidget {
@@ -97,16 +110,24 @@ class TaskViewPage extends StatefulWidget {
 class _TaskViewPageState extends State<TaskViewPage> {
   final ArasaacService _arasaacService = ArasaacService();
   final StudentTaskManager _taskManager = StudentTaskManager();
+  final ProfessionalManager _professionalManager = ProfessionalManager();
 
   ArasaacPictogram? _mainPictogram;
   ArasaacPictogram? _pictoReloj;
   ArasaacPictogram? _pictoVideo;
 
   late List<TaskStepViewItem> _steps;
-  late List<AlternativePlanViewItem> _plans;
-  late bool _isCompletedInApi;
 
+  /// Lista inmutable de los planes alternativos de la TAREA ORIGINAL.
+  late List<AlternativePlanViewItem> _originalPlans;
+
+  /// Índices de `_originalPlans` que el alumno ya ha seleccionado/intentado.
+  final Set<int> _attemptedPlanIndices = <int>{};
+
+  /// `-1` = tarea original; `>= 0` = índice del plan alternativo activo dentro de `_originalPlans`.
   int _activePlanIndex = -1;
+
+  late bool _isCompletedInApi;
   bool _isLoading = true;
   bool _isUpdatingApi = false;
   int _currentPage = 0;
@@ -114,6 +135,11 @@ class _TaskViewPageState extends State<TaskViewPage> {
 
   bool _confirmingDelete = false;
   Timer? _deleteConfirmTimer;
+
+  late String _currentTitle;
+  String? _currentWeekdaysLabel;
+  Uint8List? _currentThumbnailBytes;
+  bool _wasModified = false;
 
   /// Solo editable si la hora actual está dentro de la franja [beginDateTime, endDateTime].
   bool get _isInProgress {
@@ -142,12 +168,6 @@ class _TaskViewPageState extends State<TaskViewPage> {
     return null;
   }
 
-  final ProfessionalManager _professionalManager = ProfessionalManager();
-  late String _currentTitle;
-  String? _currentWeekdaysLabel;
-  Uint8List? _currentThumbnailBytes;
-  bool _wasModified = false;
-
   @override
   void initState() {
     super.initState();
@@ -156,8 +176,200 @@ class _TaskViewPageState extends State<TaskViewPage> {
     _currentWeekdaysLabel = widget.weekdaysLabel;
     _currentThumbnailBytes = widget.mainThumbnailBytes;
     _steps = [];
-    _plans = widget.alternativePlans ?? [];
+    _originalPlans = List<AlternativePlanViewItem>.from(
+      widget.alternativePlans ?? const [],
+    );
     _initializeData();
+  }
+
+  @override
+  void dispose() {
+    _deleteConfirmTimer?.cancel();
+    super.dispose();
+  }
+
+  Uint8List? _decodeBase64Bytes(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is Uint8List) return raw;
+    if (raw is String && raw.trim().isNotEmpty) {
+      try {
+        final clean = (raw.contains(',') ? raw.split(',').last : raw)
+            .replaceAll(RegExp(r'\s+'), '');
+        return base64Decode(base64.normalize(clean));
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  List<TaskStepViewItem> _parseStepsList(dynamic rawSteps,
+      {bool markCompleted = false}) {
+    if (rawSteps is! List) return [];
+    return rawSteps.map((s) {
+      if (s is Map) {
+        final String text =
+        (s['stepName'] ?? s['step'] ?? s['name'] ?? s['title'] ?? 'Paso')
+            .toString();
+        final String? pictoId =
+        (s['pictogramId'] ?? s['pictogram_id'] ?? s['pictogram'])
+            ?.toString();
+        return TaskStepViewItem(
+          text: text,
+          keyword: text.toLowerCase(),
+          isCompleted: markCompleted || (s['isCompleted'] == true),
+          directImageUrl: (pictoId != null && pictoId.isNotEmpty)
+              ? 'https://static.arasaac.org/pictograms/$pictoId/${pictoId}_300.png'
+              : (s['imageUrl'] ?? s['directImageUrl'])?.toString(),
+        );
+      }
+      final String text = s.toString();
+      return TaskStepViewItem(
+        text: text,
+        keyword: text.toLowerCase(),
+        isCompleted: markCompleted,
+      );
+    }).toList();
+  }
+
+  List<AlternativePlanViewItem> _parseAlternativePlansFromMap(
+      Map<String, dynamic> source) {
+    final dynamic rawList = source['alternativePlans'] ??
+        source['alternatives'] ??
+        source['alternativeTasks'] ??
+        source['plans'] ??
+        source['planesAlternativos'];
+
+    if (rawList is! List) return [];
+
+    final List<AlternativePlanViewItem> parsed = [];
+    for (final item in rawList) {
+      if (item is Map) {
+        final map = Map<String, dynamic>.from(item);
+        final String title =
+        (map['title'] ?? map['name'] ?? 'Plan alternativo')
+            .toString()
+            .trim();
+        final String? picId =
+        (map['pictogramId'] ?? map['pictogram_id'])?.toString();
+        final String? directUrl =
+            (map['imageUrl'] ?? map['directImageUrl'])?.toString() ??
+                ((picId != null && picId.isNotEmpty)
+                    ? 'https://static.arasaac.org/pictograms/$picId/${picId}_300.png'
+                    : null);
+
+        parsed.add(
+          AlternativePlanViewItem(
+            id: (map['id'] ?? map['vtId'] ?? map['taskId'])?.toString(),
+            title: title.isNotEmpty ? title : 'Plan alternativo',
+            keyword: (map['keyword'] ?? title).toString().toLowerCase(),
+            directImageUrl: directUrl,
+            thumbnailBytes:
+            _decodeBase64Bytes(map['thumbnail'] ?? map['imgBlob']),
+            durationLabel: map['duration']?.toString(),
+            steps: _parseStepsList(map['steps']),
+          ),
+        );
+      }
+    }
+    return parsed;
+  }
+
+  Future<void> _initializeData() async {
+    final bool hasInitialSteps =
+        widget.initialSteps != null && widget.initialSteps!.isNotEmpty;
+
+    if (hasInitialSteps) {
+      _steps = widget.initialSteps!;
+      if (_isCompletedInApi) {
+        for (final step in _steps) {
+          step.isCompleted = true;
+        }
+      }
+    }
+
+    if (widget.taskId != null) {
+      final bool ok = await _taskManager.getTaskDetails(widget.taskId!);
+      final Map<String, dynamic> details =
+      ok ? _taskManager.tareaActual : const <String, dynamic>{};
+
+      final int? originVtId = int.tryParse(
+        (details['originId'] ??
+            details['originVtId'] ??
+            details['origin_vt_id'] ??
+            details['virtualTaskId'] ??
+            '')
+            .toString(),
+      );
+
+      if (_originalPlans.isEmpty) {
+        var apiPlans = _parseAlternativePlansFromMap(details);
+        if (apiPlans.isEmpty && originVtId != null) {
+          final chain = await _taskManager
+              .getStudentVirtualTaskAlternativeChain(originVtId);
+          if (chain.isNotEmpty) {
+            apiPlans = _parseAlternativePlansFromMap({
+              'alternativePlans': chain,
+            });
+          }
+        }
+        if (apiPlans.isNotEmpty) {
+          _originalPlans = apiPlans;
+        }
+      }
+
+      // Restaura los planes ya intentados y el plan activo desde StudentTaskManager
+      final attemptedIds =
+      _taskManager.getAttemptedAlternativeVtIds(widget.taskId!);
+      final attemptedTitles =
+      _taskManager.getAttemptedAlternativeTitles(widget.taskId!);
+      final activeOverride =
+      _taskManager.getActiveAlternativeOverride(widget.taskId!);
+
+      for (int i = 0; i < _originalPlans.length; i++) {
+        final plan = _originalPlans[i];
+        final int? planVtId = int.tryParse(plan.id ?? '');
+        final String normTitle = plan.title.trim().toLowerCase();
+
+        if ((planVtId != null && attemptedIds.contains(planVtId)) ||
+            attemptedTitles.contains(normTitle)) {
+          _attemptedPlanIndices.add(i);
+        }
+
+        if (activeOverride != null &&
+            ((activeOverride.vtId != null &&
+                planVtId == activeOverride.vtId) ||
+                activeOverride.title.trim().toLowerCase() == normTitle)) {
+          _activePlanIndex = i;
+        }
+      }
+
+      if (!hasInitialSteps) {
+        if (activeOverride != null && activeOverride.steps.isNotEmpty) {
+          _steps = _parseStepsList(
+            activeOverride.steps,
+            markCompleted: _isCompletedInApi,
+          );
+        } else if (details['steps'] is List &&
+            (details['steps'] as List).isNotEmpty) {
+          _steps = _parseStepsList(
+            details['steps'],
+            markCompleted: _isCompletedInApi,
+          );
+        } else if (originVtId != null) {
+          final vtDetails =
+          await _taskManager.getStudentVirtualTaskPoolDetails(originVtId);
+          if (vtDetails != null && vtDetails['steps'] is List) {
+            _steps = _parseStepsList(
+              vtDetails['steps'],
+              markCompleted: _isCompletedInApi,
+            );
+          }
+        }
+      }
+    }
+
+    await _loadArasaacPictograms();
   }
 
   Future<void> _reloadVirtualTaskFromApi() async {
@@ -176,33 +388,13 @@ class _TaskViewPageState extends State<TaskViewPage> {
       final rawThumb = details['thumbnail'];
       if (rawThumb == null || rawThumb.toString().isEmpty) {
         newThumbBytes = null;
-      } else if (rawThumb is String) {
-        try {
-          newThumbBytes = base64Decode(rawThumb);
-        } catch (_) {}
+      } else {
+        newThumbBytes = _decodeBase64Bytes(rawThumb) ?? newThumbBytes;
       }
     }
 
-    final List<TaskStepViewItem> loadedSteps = [];
-    if (details['steps'] is List) {
-      for (final s in details['steps']) {
-        if (s is Map) {
-          final String text =
-          (s['stepName'] ?? s['step'] ?? s['name'] ?? 'Paso').toString();
-          final String? pictoId =
-          (s['pictogramId'] ?? s['pictogram'])?.toString();
-          loadedSteps.add(
-            TaskStepViewItem(
-              text: text,
-              keyword: text.toLowerCase(),
-              directImageUrl: (pictoId != null && pictoId.isNotEmpty)
-                  ? 'https://static.arasaac.org/pictograms/$pictoId/${pictoId}_300.png'
-                  : null,
-            ),
-          );
-        }
-      }
-    }
+    final List<TaskStepViewItem> loadedSteps =
+    _parseStepsList(details['steps']);
 
     setState(() {
       _currentTitle = newTitle.isNotEmpty ? newTitle : _currentTitle;
@@ -214,39 +406,6 @@ class _TaskViewPageState extends State<TaskViewPage> {
     });
   }
 
-  @override
-  void dispose() {
-    _deleteConfirmTimer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _initializeData() async {
-    if (widget.initialSteps != null && widget.initialSteps!.isNotEmpty) {
-      _steps = widget.initialSteps!;
-      if (_isCompletedInApi) {
-        for (final step in _steps) {
-          step.isCompleted = true;
-        }
-      }
-    } else if (widget.taskId != null) {
-      final bool ok = await _taskManager.getTaskDetails(widget.taskId!);
-      if (ok && _taskManager.tareaActual['steps'] is List) {
-        final List rawSteps = _taskManager.tareaActual['steps'];
-        _steps = rawSteps.map((s) {
-          final String text =
-          s is Map ? (s['step'] ?? 'Paso').toString() : s.toString();
-          return TaskStepViewItem(
-            text: text,
-            keyword: text.toLowerCase(),
-            isCompleted: _isCompletedInApi,
-          );
-        }).toList();
-      }
-    }
-
-    await _loadArasaacPictograms();
-  }
-
   Future<void> _loadArasaacPictograms() async {
     try {
       final fixedFutures = [
@@ -255,14 +414,22 @@ class _TaskViewPageState extends State<TaskViewPage> {
       ];
 
       final bool needMainPicto =
-          widget.mainThumbnailBytes == null && widget.mainImageUrl == null;
+          _currentThumbnailBytes == null && widget.mainImageUrl == null;
       final mainFuture = needMainPicto
           ? _arasaacService.searchPictograms(widget.taskKeyword)
           : Future.value(<ArasaacPictogram>[]);
 
+      final planFutures = _originalPlans
+          .map((plan) => (plan.thumbnailBytes == null &&
+          plan.effectiveImageUrl == null)
+          ? _arasaacService
+          .searchPictograms(plan.keyword ?? plan.title.toLowerCase())
+          : Future.value(<ArasaacPictogram>[]))
+          .toList();
+
       final allSteps = [
         ..._steps,
-        ..._plans.expand((plan) => plan.steps),
+        ..._originalPlans.expand((plan) => plan.steps),
       ];
 
       final stepFutures = allSteps
@@ -271,8 +438,12 @@ class _TaskViewPageState extends State<TaskViewPage> {
           : Future.value(<ArasaacPictogram>[]))
           .toList();
 
-      final results =
-      await Future.wait([...fixedFutures, mainFuture, ...stepFutures]);
+      final results = await Future.wait([
+        ...fixedFutures,
+        mainFuture,
+        ...planFutures,
+        ...stepFutures,
+      ]);
 
       if (!mounted) return;
       setState(() {
@@ -282,8 +453,17 @@ class _TaskViewPageState extends State<TaskViewPage> {
           _mainPictogram = results[2].first;
         }
 
+        const int planOffset = 3;
+        for (int i = 0; i < _originalPlans.length; i++) {
+          final list = results[planOffset + i];
+          if (list.isNotEmpty) {
+            _originalPlans[i].resolvedPictogram = list.first;
+          }
+        }
+
+        final int stepOffset = planOffset + _originalPlans.length;
         for (int i = 0; i < allSteps.length; i++) {
-          final list = results[3 + i];
+          final list = results[stepOffset + i];
           if (list.isNotEmpty) {
             allSteps[i].pictogram = list.first;
           }
@@ -308,7 +488,10 @@ class _TaskViewPageState extends State<TaskViewPage> {
     }
 
     setState(() => _isUpdatingApi = true);
-    final bool ok = await _taskManager.toggleTaskCompletion(widget.taskId!);
+    final bool ok = await _taskManager.toggleTaskCompletion(
+      widget.taskId!,
+      completed: targetCompleted,
+    );
     if (!mounted) return false;
 
     setState(() {
@@ -319,6 +502,23 @@ class _TaskViewPageState extends State<TaskViewPage> {
     });
 
     return ok;
+  }
+
+  void _persistActivePlanStepsIfNeeded() {
+    if (widget.taskId == null || _activePlanIndex < 0) return;
+    _taskManager.updateActiveAlternativeSteps(
+      widget.taskId!,
+      _steps
+          .map(
+            (s) => <String, dynamic>{
+          'stepName': s.text,
+          'isCompleted': s.isCompleted,
+          if (s.resolvedImageUrl != null)
+            'directImageUrl': s.resolvedImageUrl,
+        },
+      )
+          .toList(),
+    );
   }
 
   Future<void> _onToggleStep(TaskStepViewItem step) async {
@@ -342,7 +542,9 @@ class _TaskViewPageState extends State<TaskViewPage> {
     final bool nextValue = !previousValue;
     setState(() {
       step.isCompleted = nextValue;
+      _wasModified = true;
     });
+    _persistActivePlanStepsIfNeeded();
 
     if (nextValue) {
       await Sounds.playTaskCompleted();
@@ -352,14 +554,42 @@ class _TaskViewPageState extends State<TaskViewPage> {
     final bool allStepsCompleted =
         _steps.isNotEmpty && _steps.every((s) => s.isCompleted);
 
-    if (allStepsCompleted != _isCompletedInApi) {
-      final bool synced = await _syncCompletionWithApi(allStepsCompleted);
+    if (allStepsCompleted && !_isCompletedInApi) {
+      final emotionResult = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TaskFinishedEmotionPage(
+          taskId: widget.taskId,
+          taskTitle: _currentTitle,
+        ),
+      ),
+      );
+      if (!mounted) return;
+
+      if (emotionResult != null && emotionResult['completed'] == true) {
+        setState(() {
+          _isCompletedInApi = true;
+          _wasModified = true;
+        });
+        _volverAtras();
+      } else {
+        setState(() {
+          step.isCompleted = previousValue;
+        });
+        _persistActivePlanStepsIfNeeded();
+      }
+      return;
+    }
+
+    if (!allStepsCompleted && _isCompletedInApi) {
+      final bool synced = await _syncCompletionWithApi(false);
       if (!mounted) return;
 
       if (!synced) {
         setState(() {
           step.isCompleted = previousValue;
         });
+        _persistActivePlanStepsIfNeeded();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -367,15 +597,6 @@ class _TaskViewPageState extends State<TaskViewPage> {
                   'No se pudo guardar el estado en el servidor',
             ),
             backgroundColor: Colors.red,
-          ),
-        );
-      } else if (allStepsCompleted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('¡Tarea completada!'),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 2),
           ),
         );
       }
@@ -403,9 +624,29 @@ class _TaskViewPageState extends State<TaskViewPage> {
     if (target) {
       await Sounds.playTaskCompleted();
       if (!mounted) return;
+
+      final emotionResult = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TaskFinishedEmotionPage(
+          taskId: widget.taskId,
+          taskTitle: _currentTitle,
+        ),
+      ),
+      );
+      if (!mounted) return;
+
+      if (emotionResult != null && emotionResult['completed'] == true) {
+        setState(() {
+          _isCompletedInApi = true;
+          _wasModified = true;
+        });
+        _volverAtras();
+      }
+      return;
     }
 
-    final bool synced = await _syncCompletionWithApi(target);
+    final bool synced = await _syncCompletionWithApi(false);
     if (!mounted) return;
 
     if (!synced) {
@@ -417,15 +658,10 @@ class _TaskViewPageState extends State<TaskViewPage> {
           backgroundColor: Colors.red,
         ),
       );
-    } else if (target) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('¡Tarea completada!'),
-          backgroundColor: Colors.green,
-          duration: Duration(seconds: 2),
-        ),
-      );
+    } else {
+      setState(() {
+        _wasModified = true;
+      });
     }
   }
 
@@ -538,6 +774,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
       'completedSteps': _completedCount,
       'isCompletedInApi': _isCompletedInApi,
       'modified': _wasModified,
+      'taskTitle': _currentTitle,
     });
   }
 
@@ -558,40 +795,36 @@ class _TaskViewPageState extends State<TaskViewPage> {
     );
   }
 
-  void _onCannotDoTask() {
-    final int nextPlanIndex = _activePlanIndex + 1;
+  Future<void> _onCannotDoTask() async {
+    if (_isUpdatingApi) return;
 
-    if (nextPlanIndex < _plans.length) {
-      final nextPlan = _plans[nextPlanIndex];
-      setState(() {
-        _activePlanIndex = nextPlanIndex;
-        _steps = nextPlan.steps.isNotEmpty
-            ? nextPlan.steps
-            : [
-          TaskStepViewItem(
-            text: nextPlan.title,
-            keyword: nextPlan.keyword ?? nextPlan.title.toLowerCase(),
-            directImageUrl: nextPlan.directImageUrl,
-          ),
-        ];
-        _currentPage = 0;
-      });
+    final Set<int> persistedAttemptedIds = widget.taskId != null
+        ? _taskManager.getAttemptedAlternativeVtIds(widget.taskId!)
+        : const <int>{};
+    final Set<String> persistedAttemptedTitles = widget.taskId != null
+        ? _taskManager.getAttemptedAlternativeTitles(widget.taskId!)
+        : const <String>{};
 
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Plan alternativo ${nextPlanIndex + 1}: ${nextPlan.title}',
-          ),
-          backgroundColor: AppColors.primaryLilac,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    } else {
+    // Filtramos siempre sobre `_originalPlans` (los planes de la tarea original)
+    // excluyendo todos los que ya se hayan intentado (en esta sesión o antes).
+    final List<int> remainingPlanIndices = [
+      for (int i = 0; i < _originalPlans.length; i++)
+        if (!_attemptedPlanIndices.contains(i) &&
+            i != _activePlanIndex &&
+            !(int.tryParse(_originalPlans[i].id ?? '') != null &&
+                persistedAttemptedIds
+                    .contains(int.parse(_originalPlans[i].id!))) &&
+            !persistedAttemptedTitles
+                .contains(_originalPlans[i].title.trim().toLowerCase()))
+          i,
+    ];
+
+    if (remainingPlanIndices.isEmpty) {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Text('No hay más planes alternativos'),
           content: Text(
             'Avisa a tu profesor para completar la tarea "${widget.taskTitle}".',
@@ -610,7 +843,121 @@ class _TaskViewPageState extends State<TaskViewPage> {
           ],
         ),
       );
+      return;
     }
+
+    final List<AlternativeTaskItem> availableItems =
+    remainingPlanIndices.map((planIdx) {
+      final plan = _originalPlans[planIdx];
+      final String? subtitle = (plan.durationLabel != null &&
+          plan.durationLabel!.trim().isNotEmpty)
+          ? plan.durationLabel
+          : (plan.steps.isNotEmpty ? '${plan.steps.length} pasos' : null);
+
+      return AlternativeTaskItem(
+        id: plan.id ?? 'plan_$planIdx',
+        title: plan.title,
+        subtitle: subtitle,
+        imageUrl: plan.effectiveImageUrl,
+        thumbnailBytes: plan.thumbnailBytes,
+        rawData: {'planIndex': planIdx},
+      );
+    }).toList();
+
+    final AlternativeTaskItem? selectedItem =
+    await Navigator.push<AlternativeTaskItem>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AlternativeTaskSelectionPage(
+          tasks: availableItems,
+        ),
+      ),
+    );
+
+    if (!mounted || selectedItem == null) return;
+
+    final int? chosenPlanIndex = selectedItem.rawData['planIndex'] is int
+        ? selectedItem.rawData['planIndex'] as int
+        : int.tryParse(selectedItem.rawData['planIndex']?.toString() ?? '');
+
+    if (chosenPlanIndex == null ||
+        chosenPlanIndex < 0 ||
+        chosenPlanIndex >= _originalPlans.length) {
+      return;
+    }
+
+    final AlternativePlanViewItem chosenPlan = _originalPlans[chosenPlanIndex];
+
+    final List<TaskStepViewItem> replacementSteps = chosenPlan.steps.isNotEmpty
+        ? chosenPlan.steps
+        .map(
+          (s) => TaskStepViewItem(
+        text: s.text,
+        keyword: s.keyword,
+        isCompleted: false,
+        pictogram: s.pictogram,
+        directImageUrl: s.directImageUrl,
+      ),
+    )
+        .toList()
+        : <TaskStepViewItem>[];
+
+    setState(() {
+      _attemptedPlanIndices.add(chosenPlanIndex);
+      _activePlanIndex = chosenPlanIndex;
+      _currentTitle = chosenPlan.title;
+      _currentThumbnailBytes = chosenPlan.thumbnailBytes;
+      _steps = replacementSteps;
+      _isCompletedInApi = false;
+      _currentPage = 0;
+      _wasModified = true;
+    });
+
+    if ((chosenPlan.thumbnailBytes == null &&
+        chosenPlan.effectiveImageUrl == null) ||
+        replacementSteps.any((s) => s.resolvedImageUrl == null)) {
+      await _loadArasaacPictograms();
+    }
+
+    if (widget.taskId != null) {
+      setState(() => _isUpdatingApi = true);
+      final String? thumbBase64 = chosenPlan.thumbnailBytes != null
+          ? base64Encode(chosenPlan.thumbnailBytes!)
+          : null;
+      final List serializedSteps = replacementSteps
+        .map(
+    (s) => <String, dynamic>{
+    'stepName': s.text,
+    'isCompleted': false,
+    if (s.resolvedImageUrl != null)
+    'directImageUrl': s.resolvedImageUrl,
+    },
+    )
+        .toList();
+
+    await _taskManager.replaceTaskWithAlternativePlan(
+    widget.taskId!,
+    alternativeVtId: int.tryParse(chosenPlan.id ?? ''),
+    newTitle: chosenPlan.title,
+    imageUrl: chosenPlan.effectiveImageUrl,
+    thumbnailBytes: chosenPlan.thumbnailBytes,
+    thumbnailBase64: thumbBase64,
+    newSteps: serializedSteps,
+    );
+    if (mounted) {
+    setState(() => _isUpdatingApi = false);
+    }
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+    content: Text('Tarea cambiada a: ${chosenPlan.title}'),
+    backgroundColor: AppColors.primaryLilac,
+    duration: const Duration(seconds: 2),
+    ),
+    );
   }
 
   @override
@@ -625,13 +972,23 @@ class _TaskViewPageState extends State<TaskViewPage> {
     final List<TaskStepViewItem> pageSteps =
     _steps.isEmpty ? [] : _steps.sublist(startIndex, endIndex);
 
-    final String? resolvedMainImage = _activePlanIndex >= 0 &&
-        _plans[_activePlanIndex].directImageUrl != null
-        ? _plans[_activePlanIndex].directImageUrl
+    final AlternativePlanViewItem? activePlan =
+    (_activePlanIndex >= 0 && _activePlanIndex < _originalPlans.length)
+        ? _originalPlans[_activePlanIndex]
+        : null;
+
+    final Uint8List? effectiveThumbnailBytes = activePlan != null
+        ? (activePlan.thumbnailBytes ?? _currentThumbnailBytes)
+        : _currentThumbnailBytes;
+
+    final String? resolvedMainImage = activePlan != null
+        ? (activePlan.effectiveImageUrl ??
+        widget.mainImageUrl ??
+        _mainPictogram?.imageUrl)
         : (widget.mainImageUrl ?? _mainPictogram?.imageUrl);
 
-    final String sectionHeaderTitle = _activePlanIndex >= 0
-        ? 'Plan alt. ${_activePlanIndex + 1}: ${_plans[_activePlanIndex].title}'
+    final String sectionHeaderTitle = activePlan != null
+        ? 'Plan alt. ${_activePlanIndex + 1}: ${activePlan.title}'
         : 'Pasos de tarea';
 
     final String? notice = _readOnlyNotice;
@@ -677,9 +1034,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                     ),
                     Expanded(
                       child: Text(
-                        _activePlanIndex >= 0
-                            ? _plans[_activePlanIndex].title
-                            : widget.taskTitle,
+                        _currentTitle,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 26,
@@ -697,11 +1052,11 @@ class _TaskViewPageState extends State<TaskViewPage> {
                 const SizedBox(height: 4),
 
                 // 2. MINIATURA O PICTOGRAMA PRINCIPAL
-                if (_activePlanIndex < 0 && widget.mainThumbnailBytes != null)
+                if (effectiveThumbnailBytes != null)
                   ClipRRect(
                     borderRadius: BorderRadius.circular(16),
                     child: Image.memory(
-                      widget.mainThumbnailBytes!,
+                      effectiveThumbnailBytes,
                       width: 96,
                       height: 96,
                       fit: BoxFit.cover,
@@ -755,17 +1110,17 @@ class _TaskViewPageState extends State<TaskViewPage> {
 
                 if ((widget.durationLabel != null &&
                     widget.durationLabel!.isNotEmpty) ||
-                    (widget.weekdaysLabel != null &&
-                        widget.weekdaysLabel!.isNotEmpty)) ...[
+                    (_currentWeekdaysLabel != null &&
+                        _currentWeekdaysLabel!.isNotEmpty)) ...[
                   const SizedBox(height: 4),
                   Text(
                     [
                       if (widget.durationLabel != null &&
                           widget.durationLabel!.isNotEmpty)
                         'Duración: ${widget.durationLabel!}',
-                      if (widget.weekdaysLabel != null &&
-                          widget.weekdaysLabel!.isNotEmpty)
-                        'Días: ${widget.weekdaysLabel!}',
+                      if (_currentWeekdaysLabel != null &&
+                          _currentWeekdaysLabel!.isNotEmpty)
+                        'Días: ${_currentWeekdaysLabel!}',
                     ].join(' · '),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
@@ -782,7 +1137,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                     padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                     decoration: BoxDecoration(
-                      color: Colors.orange.withOpacity(0.16),
+                      color: Colors.orange.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Row(
@@ -917,7 +1272,8 @@ class _TaskViewPageState extends State<TaskViewPage> {
                                     icon: Icon(
                                       _isCompletedInApi
                                           ? Icons.check_circle
-                                          : Icons.check_circle_outline,
+                                          : Icons
+                                          .check_circle_outline,
                                     ),
                                     label: Text(
                                       _isCompletedInApi
@@ -980,7 +1336,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                   ),
                 ),
 
-                // 5. BOTONES INFERIORES (ocultos cuando hideBottomActionButton es true)
+                // 5. BOTONES INFERIORES
                 if (!widget.hideBottomActionButton) ...[
                   const SizedBox(height: 12),
                   if (widget.isVirtualTaskManagement)
@@ -1094,7 +1450,8 @@ class _TaskViewPageState extends State<TaskViewPage> {
                             width: 310,
                             height: 48,
                             child: ElevatedButton(
-                              onPressed: _onCannotDoTask,
+                              onPressed:
+                              _isUpdatingApi ? null : _onCannotDoTask,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primaryLilac,
                                 foregroundColor: Colors.white,
@@ -1157,7 +1514,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                       width: 310,
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: _onCannotDoTask,
+                        onPressed: _isUpdatingApi ? null : _onCannotDoTask,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primaryLilac,
                           foregroundColor: Colors.white,

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 class AlternativeTaskItem {
@@ -6,6 +7,7 @@ class AlternativeTaskItem {
   final String? subtitle;
   final String? imageBase64;
   final String? imageUrl;
+  final Uint8List? thumbnailBytes;
   final IconData fallbackIcon;
   final Map<String, dynamic> rawData;
 
@@ -15,6 +17,7 @@ class AlternativeTaskItem {
     this.subtitle,
     this.imageBase64,
     this.imageUrl,
+    this.thumbnailBytes,
     this.fallbackIcon = Icons.assignment_turned_in_outlined,
     this.rawData = const {},
   });
@@ -72,7 +75,8 @@ class AlternativeTaskController extends ChangeNotifier {
     setTasks(initialTasks);
   }
 
-  List<AlternativeTaskItem> get tasks => List<AlternativeTaskItem>.unmodifiable(_tasks);
+  List<AlternativeTaskItem> get tasks =>
+      List<AlternativeTaskItem>.unmodifiable(_tasks);
   int get currentPage => _currentPage;
   int get pageNumber => _currentPage + 1;
 
@@ -98,10 +102,11 @@ class AlternativeTaskController extends ChangeNotifier {
   }
 
   void setTasks(List<AlternativeTaskItem>? newTasks, {bool notify = false}) {
-    final List<AlternativeTaskItem> provided = newTasks ?? const [];
-    _tasks = provided.isNotEmpty
-        ? List<AlternativeTaskItem>.from(provided)
-        : <AlternativeTaskItem>[AlternativeTaskItem.exampleTask];
+    if (newTasks == null) {
+      _tasks = <AlternativeTaskItem>[AlternativeTaskItem.exampleTask];
+    } else {
+      _tasks = List<AlternativeTaskItem>.from(newTasks);
+    }
 
     final int maxPage = totalPages - 1;
     if (_currentPage > maxPage) {

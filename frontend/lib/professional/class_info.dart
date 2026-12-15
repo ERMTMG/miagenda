@@ -7,9 +7,8 @@ import '../components/back_buttons.dart';
 import '../components/user_accesibility_info.dart';
 import '../task/alta_tarea.dart';
 import '../task/task_pool.dart';
-// Añade este import arriba en class_info_page.dart:
 import '../users/profile.dart';
-
+import 'take_attendance.dart';
 
 class ClassInfoPage extends StatefulWidget {
   final Map<String, dynamic> classData;
@@ -150,6 +149,62 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
     if (raw == null) return null;
     final text = raw.toString().trim();
     return text.isEmpty ? null : text;
+  }
+
+  List<AttendanceStudentItem> _mapStudentsForRollCall() {
+    return _students
+        .whereType()
+        .map((raw) {
+      final Map<String, dynamic> map = Map<String, dynamic>.from(raw);
+      final String resolvedName = (map['name'] ??
+          map['studentName'] ??
+          map['nombre'] ??
+          map['username'] ??
+          'Alumno')
+          .toString()
+          .trim();
+      final String resolvedId = (map['id'] ??
+          map['studentId'] ??
+          map['userId'] ??
+          map['user_id'] ??
+          resolvedName)
+          .toString();
+
+      return AttendanceStudentItem(
+        id: resolvedId,
+        name: resolvedName.isNotEmpty ? resolvedName : 'Alumno',
+        isPresent: false,
+        imageBase64:
+        (map['imageBinary'] ?? map['imgBlob'] ?? map['imageBase64'])
+            ?.toString(),
+        imageUrl: (map['imageUrl'] ?? map['avatarUrl'])?.toString(),
+        rawData: map,
+      );
+    })
+        .toList();
+  }
+
+  void _openTakeAttendance() {
+    if (widget.onTakeAttendanceTap != null) {
+      widget.onTakeAttendanceTap!();
+      return;
+    }
+
+    final String? classId =
+    (widget.classData['id'] ?? widget.classData['classId'])?.toString();
+    final List<AttendanceStudentItem> attendanceList =
+    _mapStudentsForRollCall();
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => RollCallPage(
+          classTitle: _resolveClassName(),
+          classId: classId,
+          students: attendanceList.isNotEmpty ? attendanceList : null,
+        ),
+      ),
+    );
   }
 
   void _openAddTaskForClass() {
@@ -566,13 +621,13 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
 
                   const SizedBox(height: 16),
 
-                  // 4. BOTÓN "Pasar lista"
+                  // 4. BOTÓN "Pasar lista" -> roll_call_page.dart
                   _buildCheckActionPill(
                     label: 'Pasar lista',
                     backgroundColor: outerCardBg,
                     textColor: textCol,
                     minHeight: 54 * btnScale,
-                    onTap: widget.onTakeAttendanceTap,
+                    onTap: _openTakeAttendance,
                   ),
 
                   const SizedBox(height: 16),

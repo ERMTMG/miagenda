@@ -191,9 +191,9 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
       final DateTime endOfWeek =
       DateTime(sunday.year, sunday.month, sunday.day, 23, 59, 59);
       final List<dynamic> apiTasks =
-      await _taskManager.getTasks(until: endOfWeek);
+      await _taskManager.getTasks(until: endOfWeek.toUtc());
 
-      // 2. Pictogramas aislados para no bloquear nunca la carga
+      // 2. Pictogramas fijos aislados
       try {
         final pictoResults = await Future.wait([
           _arasaacService.searchPictograms('calendario'),
@@ -204,101 +204,145 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
           _pictoSeleccionar = pictoResults[1].first;
         }
       } catch (e) {
-        print('[WEEKLY] Error cargando pictogramas: $e');
+        debugPrint('[WEEKLY] Error cargando pictogramas fijos: $e');
       }
 
       final Set<String> validWeekKeys = _weekDays.map(_dateKey).toSet();
       final List weekMaps = [];
 
-      for (final raw in apiTasks) {
-        if (raw is! Map) continue;
-        final map = Map<String, dynamic>.from(raw);
+    for (final raw in apiTasks) {
+    if (raw is! Map) continue;
+    final map = Map<String, dynamic>.from(raw);
 
-        final DateTime? beginDt = _parseBeginDateTime(map);
-        if (beginDt == null) continue;
+    final DateTime? beginDt = _parseBeginDateTime(map);
+    if (beginDt == null) continue;
 
-        if (!validWeekKeys.contains(_dateKey(beginDt))) {
-          continue;
-        }
+    if (!validWeekKeys.contains(_dateKey(beginDt))) {
+    continue;
+    }
 
-        weekMaps.add(map);
-      }
+    weekMaps.add(map);
+    }
 
-      // 3. Cargamos detalles (pasos, originId, fechas y duración) de cada tarea
-      final Map<String, List<WeeklyTaskItem>> grouped = {
-        for (final key in validWeekKeys) key: [],
-      };
+    // 3. Cargamos detalles, cadena de planes alternativos y overrides activos
+    final List<WeeklyTaskItem> loadedWeeklyItems = await Future.wait(
+    weekMaps.map((rawMap) async {
+    final map = Map<String, dynamic>.from(rawMap);
+    final int? taskId = int.tryParse(
+    (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
+    );
+    if (taskId != null) {
+    final bool ok = await _taskManager.getTaskDetails(taskId);
+    if (ok) {
+    if (_taskManager.tareaActual['steps'] is List &&
+    (_taskManager.tareaActual['steps'] as List).isNotEmpty) {
+    map['steps'] = _taskManager.tareaActual['steps'];
+    }
+    if (_taskManager.tareaActual['alternativePlans'] is List &&
+    (_taskManager.tareaActual['alternativePlans'] as List)
+        .isNotEmpty) {
+    map['alternativePlans'] =
+    _taskManager.tareaActual['alternativePlans'];
+    }
+    map['originId'] ??= _taskManager.tareaActual['originId'];
+    map['beginDateTime'] ??=
+    _taskManager.tareaActual['beginDateTime'] ??
+    _taskManager.tareaActual['beginTime'];
+    map['duration'] ??= _taskManager.tareaActual['duration'];
+    }
+    }
 
-      for (final map in weekMaps) {
-        final int? taskId = int.tryParse(
-          (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
-        );
-        if (taskId != null) {
-          final bool ok = await _taskManager.getTaskDetails(taskId);
-          if (ok) {
-            if (_taskManager.tareaActual['steps'] is List &&
-                (_taskManager.tareaActual['steps'] as List).isNotEmpty) {
-              map['steps'] = _taskManager.tareaActual['steps'];
-            }
-            if (_taskManager.tareaActual['alternativePlans'] is List &&
-                (_taskManager.tareaActual['alternativePlans'] as List)
-                    .isNotEmpty) {
-              map['alternativePlans'] =
-              _taskManager.tareaActual['alternativePlans'];
-            }
-            map['originId'] ??= _taskManager.tareaActual['originId'];
-            map['beginDateTime'] ??=
-                _taskManager.tareaActual['beginDateTime'] ??
-                    _taskManager.tareaActual['beginTime'];
-            map['duration'] ??= _taskManager.tareaActual['duration'];
-          }
-        }
+    final int? originId =
+    int.tryParse((map['originId'] ?? '').toString());
+    if (originId != null) {
+    final vtDetailsRaw =
+    await _taskManager.getStudentVirtualTaskPoolDetails(originId);
+    final Map<String, dynamic>? vtDetails = vtDetailsRaw is Map
+    ? Map<String, dynamic>.from(vtDetailsRaw)
+        : null;
 
-        // Si proviene de una tarea virtual (originId != null) y aún no tiene pasos,
-        // los obtenemos de GET /api/student/virtualTasksPool/:originId
-        final int? originId = int.tryParse((map['originId'] ?? '').toString());
-        if (originId != null &&
-            (map['steps'] is! List || (map['steps'] as List).isEmpty)) {
-          final vtDetails =
-          await _taskManager.getStudentVirtualTaskPoolDetails(originId);
-          if (vtDetails != null) {
-            if (vtDetails['steps'] is List) {
-              map['steps'] = vtDetails['steps'];
-            }
-            if (vtDetails['alternativePlans'] is List) {
-              map['alternativePlans'] = vtDetails['alternativePlans'];
-            }
-          }
-        }
+    if (vtDetails != null &&
+    (map['steps'] is! List || (map['steps'] as List).isEmpty) &&
+    vtDetails['steps'] is List) {
+    map['steps'] = vtDetails['steps'];
+    }
 
-        final WeeklyTaskItem item = _mapApiTaskToWeeklyItem(map);
-        if (item.beginDateTime != null) {
-          final String key = _dateKey(item.beginDateTime!);
-          grouped.putIfAbsent(key, () => []).add(item);
-        }
-      }
+    final altChain =
+    await _taskManager.getStudentVirtualTaskAlternativeChain(
+    originId,
+    rootDetails: vtDetails,
+    );
+    if (altChain.isNotEmpty) {
+    map['alternativePlans'] = altChain;
+    }
+    }
 
-      // Ordenamos las tareas de cada día cronológicamente
-      for (final list in grouped.values) {
-        list.sort((a, b) {
-          final dtA = a.beginDateTime ?? DateTime(2100);
-          final dtB = b.beginDateTime ?? DateTime(2100);
-          return dtA.compareTo(dtB);
-        });
-      }
+    if (taskId != null) {
+    final activeOverride =
+    _taskManager.getActiveAlternativeOverride(taskId);
+    if (activeOverride != null) {
+    map['title'] = activeOverride.title;
+    map['steps'] = activeOverride.steps;
+    if (activeOverride.thumbnailBytes != null) {
+    map['thumbnail'] =
+    base64Encode(activeOverride.thumbnailBytes!);
+    } else if (activeOverride.imageUrl != null) {
+    map['directImageUrl'] = activeOverride.imageUrl;
+    }
+    }
+    }
 
-      if (!mounted) return;
-      setState(() {
-        _tasksByDay
-          ..clear()
-          ..addAll(grouped);
-        _currentPage = 0;
-        _isLoading = false;
-      });
+    return _mapApiTaskToWeeklyItem(map);
+    }),
+    );
+
+    // 4. Buscamos pictogramas ARASAAC para las tareas sin miniatura ni URL directa
+    await Future.wait(
+    loadedWeeklyItems.map((task) async {
+    if (task.thumbnailBytes == null && task.directImageUrl == null) {
+    try {
+    final pictos =
+    await _arasaacService.searchPictograms(task.keyword);
+    if (pictos.isNotEmpty) {
+    task.pictogram = pictos.first;
+    }
+    } catch (_) {}
+    }
+    }),
+    );
+
+    final Map<String, List<WeeklyTaskItem>> grouped = {
+    for (final key in validWeekKeys) key: [],
+    };
+
+    for (final item in loadedWeeklyItems) {
+    if (item.beginDateTime != null) {
+    final String key = _dateKey(item.beginDateTime!);
+    grouped.putIfAbsent(key, () => []).add(item);
+    }
+    }
+
+    // Ordenamos las tareas de cada día cronológicamente
+    for (final list in grouped.values) {
+    list.sort((a, b) {
+    final dtA = a.beginDateTime ?? DateTime(2100);
+    final dtB = b.beginDateTime ?? DateTime(2100);
+    return dtA.compareTo(dtB);
+    });
+    }
+
+    if (!mounted) return;
+    setState(() {
+    _tasksByDay
+    ..clear()
+    ..addAll(grouped);
+    _currentPage = 0;
+    _isLoading = false;
+    });
     } catch (e) {
-      print('Error cargando horario semanal: $e');
-      if (!mounted) return;
-      setState(() => _isLoading = false);
+    debugPrint('Error cargando horario semanal: $e');
+    if (!mounted) return;
+    setState(() => _isLoading = false);
     }
   }
 
@@ -357,9 +401,11 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
     }
 
     final int totalSteps = parsedSteps.isNotEmpty ? parsedSteps.length : 1;
+    final int completedFromSteps =
+        parsedSteps.where((s) => s.isCompleted).length;
     final int completedSteps = map['completedSteps'] is int
         ? map['completedSteps']
-        : (isCompletedApi ? totalSteps : 0);
+        : (isCompletedApi ? totalSteps : completedFromSteps);
 
     Uint8List? thumbBytes;
     final dynamic rawThumb = map['thumbnail'];
@@ -383,10 +429,38 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
       completedSteps: completedSteps,
       totalSteps: totalSteps,
       isCompletedInApi: isCompletedApi,
+      directImageUrl: map['directImageUrl']?.toString(),
       thumbnailBytes: thumbBytes,
       customSteps: parsedSteps.isNotEmpty ? parsedSteps : null,
       alternativePlans: parsedAltPlans.isNotEmpty ? parsedAltPlans : null,
     );
+  }
+
+  String? _formatDuration(Map<String, dynamic> taskMap) {
+    if (taskMap['duration'] != null) {
+      final String raw = taskMap['duration'].toString();
+      final parts = raw.split(':');
+      if (parts.length >= 2) {
+        final int hours = int.tryParse(parts[0]) ?? 0;
+        final int mins = int.tryParse(parts[1]) ?? 0;
+        if (hours > 0 && mins > 0) return '${hours}h ${mins}m';
+        if (hours > 0) return '${hours}h';
+        if (mins > 0) return '${mins} min';
+      }
+      return raw;
+    }
+
+    if (taskMap['durationMinutes'] != null) {
+      final int? mins = int.tryParse(taskMap['durationMinutes'].toString());
+      if (mins != null && mins > 0) {
+        final int h = mins ~/ 60;
+        final int m = mins % 60;
+        if (h > 0 && m > 0) return '${h}h ${m}m';
+        if (h > 0) return '${h}h';
+        return '$m min';
+      }
+    }
+    return null;
   }
 
   List<TaskStepViewItem> _parseStepsFromResult(
@@ -402,12 +476,18 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
             'Paso')
             .toString();
         final dynamic picId = step['pictogramId'] ?? step['pictogram_id'];
+        final String? explicitUrl =
+        (step['directImageUrl'] ?? step['imageUrl'])?.toString();
+
         return TaskStepViewItem(
           text: desc,
           keyword: desc.toLowerCase(),
-          directImageUrl: (picId != null && picId.toString().isNotEmpty)
+          isCompleted: step['isCompleted'] == true,
+          directImageUrl: (explicitUrl != null && explicitUrl.isNotEmpty)
+              ? explicitUrl
+              : ((picId != null && picId.toString().isNotEmpty)
               ? 'https://static.arasaac.org/pictograms/$picId/${picId}_500.png'
-              : null,
+              : null),
         );
       }
       final String text = step.toString();
@@ -429,12 +509,25 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
         final parsedPlanSteps =
         _parseStepsFromResult(rawPlanSteps, planName.toLowerCase());
 
+        Uint8List? planThumbBytes;
+        final dynamic rawThumb = plan['thumbnail'];
+        if (rawThumb is String && rawThumb.isNotEmpty) {
+          try {
+            planThumbBytes = base64Decode(rawThumb);
+          } catch (_) {}
+        } else if (rawThumb is Map && rawThumb['data'] is List) {
+          planThumbBytes = Uint8List.fromList(List<int>.from(rawThumb['data']));
+        }
+
         return AlternativePlanViewItem(
+          id: (plan['id'] ?? plan['vt_id'])?.toString(),
           title: planName,
           keyword: planName.toLowerCase(),
           directImageUrl: (planPicId != null && planPicId.toString().isNotEmpty)
               ? 'https://static.arasaac.org/pictograms/$planPicId/${planPicId}_500.png'
               : null,
+          thumbnailBytes: planThumbBytes,
+          durationLabel: _formatDuration(Map<String, dynamic>.from(plan)),
           steps: parsedPlanSteps,
         );
       }
@@ -523,37 +616,43 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
           totalStepsCount: task.totalSteps,
           initialIsCompletedInApi: task.isCompletedInApi,
           showStudentAssignedActions: true,
-            onDeleteTask: task.id == null
-                ? null
-                : () async {
-              final ok = await _taskManager.deleteTask(task.id!);
-              if (!mounted) return;
-              if (ok) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Tarea eliminada correctamente'),
-                    backgroundColor: Colors.green,
+          onDeleteTask: task.id == null
+              ? null
+              : () async {
+            final ok = await _taskManager.deleteTask(task.id!);
+            if (!mounted) return;
+            if (ok) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Tarea eliminada correctamente'),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    _taskManager.lastError ??
+                        'No se pudo eliminar la tarea',
                   ),
-                );
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      _taskManager.lastError ??
-                          'No se pudo eliminar la tarea',
-                    ),
-                    backgroundColor: Colors.red,
-                  ),
-                );
-                throw Exception('Delete failed');
-              }
+                  backgroundColor: Colors.red,
+                ),
+              );
+              throw Exception('Delete failed');
+            }
           },
         ),
       ),
     );
 
-    if (result is Map && result['deleted'] == true && mounted) {
-      await _loadWeeklyTasks(); // o await _loadWeeklyTasks(); en la semanal
+    if (result is Map &&
+        (result['deleted'] == true ||
+            result['modified'] == true ||
+            result['completedSteps'] != task.completedSteps ||
+            result['isCompletedInApi'] != task.isCompletedInApi) &&
+        mounted) {
+      _hasChanges = true;
+      await _loadWeeklyTasks();
     }
   }
 
@@ -965,7 +1064,7 @@ class _WeeklyStudentSchedulePageState extends State<WeeklyStudentSchedulePage> {
               ),
             ),
 
-            // Contenido derecho: Miniatura / Imagen vacía + Título y pasos + Indicador
+            // Contenido derecho: Miniatura / Pictograma + Título y pasos + Indicador
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12.0),

@@ -293,15 +293,15 @@ export async function removeTask(taskId) {
 /**
  * Marca una tarea como completada o deja de hacerlo si ya lo está.
  * @param {number} taskId 
- * @param {'happy' | 'bored' | 'tired' | 'scared' | 'angry' | 'sad' | undefined}  completionEmotion 
+ * @param {'happy' | 'bored' | 'tired' | 'scared' | 'angry' | 'bad' | undefined} completionEmotion 
  */
 export async function setTaskAsCompleted(taskId, completionEmotion) {
     const QUERY = `UPDATE ma_student_tasks 
         SET completed = 1, completion_emotion = ?
         WHERE task_id = ?;`;
     const [result, _] = await getDbPool().execute(QUERY, [
-        taskId, 
-        (completionEmotion === undefined) ? null : completionEmotion
+        (completionEmotion === undefined) ? null : completionEmotion,
+        taskId
     ]);
     return (result.affectedRows > 0);
 }
@@ -322,7 +322,7 @@ export async function setTaskAsIncomplete(taskId) {
  * @returns {Promise<string[]>}
  */
 async function getPossibleTaskEmotions() {
-    const QUERY = `SELECT COLUMN_TYPE
+    const QUERY = `SELECT COLUMN_TYPE AS column_type
     FROM INFORMATION_SCHEMA.COLUMNS
     WHERE 
         TABLE_SCHEMA = DATABASE()
@@ -330,16 +330,16 @@ async function getPossibleTaskEmotions() {
         AND COLUMN_NAME = 'completion_emotion';`;
     const [rows, _] = await getDbPool().query(QUERY);
     if(rows.length !== 1) {
-        throw new Error('La columna `ma_student_tasks.completion_emotion` aparentemente no existe. ¿Qué cojones?');
+        throw new Error('La columna `ma_student_tasks.completion_emotion` aparentemente no existe.');
     }
-    /** @type {string} */ const columnTypeStr = rows[0].column_type;
-    if(columnTypeStr.replace(/enum\(.*\)/, '') !== '') {
-        throw new Error('La columna `ma_student_tasks.completion_emotion` aparentemente no es un enumerado. ¿Qué cojones?');
+    /** @type {string} */ const columnTypeStr = String(rows[0].column_type ?? rows[0].COLUMN_TYPE ?? '');
+    if(columnTypeStr.replace(/^enum\(.*\)$/i, '') !== '') {
+        throw new Error('La columna `ma_student_tasks.completion_emotion` aparentemente no es un enumerado.');
     }
     return columnTypeStr                            // formato "enum('a','b',...,'n')"
             .substring(5, columnTypeStr.length - 1) // formato "'a','b',...,'n'"
             .split(',')                             // formato ["'a'","'b'",...,"'n'"]
-            .map((value) => value.substring(1, value.length - 1)) // formato ["a","b",..."n"]
+            .map((value) => value.substring(1, value.length - 1)); // formato ["a","b",..."n"]
 }
 
 /**
