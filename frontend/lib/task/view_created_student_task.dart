@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../api/student_task_manager.dart';
 import '../components/custom_app_bar.dart';
+import '../components/sounds.dart';
 import '../components/user_accesibility_info.dart';
-import 'dart:async';
 import 'create_task_accesible.dart';
 
 class ViewCreatedStudentTaskPage extends StatefulWidget {
@@ -36,13 +37,8 @@ class _ViewCreatedStudentTaskPageState
   bool _confirmingDelete = false;
   Timer? _deleteConfirmTimer;
 
-  @override
-  void dispose() {
-    _deleteConfirmTimer?.cancel();
-    super.dispose();
-  }
-
   late String _currentTitle;
+  late String _currentTimeRange;
   Uint8List? _currentCustomBytes;
   String? _currentPictoUrl;
 
@@ -53,8 +49,15 @@ class _ViewCreatedStudentTaskPageState
         widget.taskData['isCompleted'] ?? widget.taskData['completed'];
     _isCompleted = rawCompleted == true || rawCompleted == 1;
     _currentTitle = _resolveTitle();
+    _currentTimeRange = _resolveTimeRange();
     _currentCustomBytes = _resolveCustomBytes();
     _currentPictoUrl = _resolvePictogramUrl();
+  }
+
+  @override
+  void dispose() {
+    _deleteConfirmTimer?.cancel();
+    super.dispose();
   }
 
   bool get _isTaskActive {
@@ -98,7 +101,9 @@ class _ViewCreatedStudentTaskPageState
       ),
     );
 
-    if (result is Map && result['updated'] == true && mounted) {
+    if (!mounted) return;
+
+    if (result is Map && result['updated'] == true) {
       setState(() {
         _hasChanges = true;
         if (result['title'] is String &&
@@ -110,6 +115,23 @@ class _ViewCreatedStudentTaskPageState
           _currentPictoUrl = result['imageUrl'] as String?;
         }
       });
+    } else if (result == true) {
+      _hasChanges = true;
+      final int? taskId = _resolveTaskId();
+      if (taskId != null && await _taskManager.getTaskDetails(taskId)) {
+        final details = _taskManager.tareaActual;
+        if (!mounted) return;
+        setState(() {
+          final updatedTitle =
+          (details['title'] ?? details['name'] ?? '').toString().trim();
+          if (updatedTitle.isNotEmpty) {
+            _currentTitle = updatedTitle;
+          }
+          if (details['thumbnail'] != null) {
+            _currentCustomBytes = _decodeBytes(details['thumbnail']);
+          }
+        });
+      }
     }
   }
 
@@ -151,15 +173,15 @@ class _ViewCreatedStudentTaskPageState
     if (directUrl != null && directUrl.toString().trim().isNotEmpty) {
       return directUrl.toString().trim();
     }
-    final pictoId = widget.taskData['pictogramId'] ?? widget.taskData['arasaacId'];
+    final pictoId =
+        widget.taskData['pictogramId'] ?? widget.taskData['arasaacId'];
     if (pictoId != null && pictoId.toString().trim().isNotEmpty) {
       return 'https://static.arasaac.org/pictograms/$pictoId/${pictoId}_300.png';
     }
     return null;
   }
 
-  Uint8List? _resolveCustomBytes() {
-    final raw = widget.taskData['imageBinary'] ?? widget.taskData['customImage'];
+  Uint8List? _decodeBytes(dynamic raw) {
     if (raw is Uint8List) return raw;
     if (raw is String && raw.trim().isNotEmpty) {
       try {
@@ -169,7 +191,16 @@ class _ViewCreatedStudentTaskPageState
         return null;
       }
     }
+    if (raw is Map && raw['data'] is List) {
+      return Uint8List.fromList(List<int>.from(raw['data']));
+    }
     return null;
+  }
+
+  Uint8List? _resolveCustomBytes() {
+    return _decodeBytes(
+      widget.taskData['imageBinary'] ?? widget.taskData['customImage'],
+    );
   }
 
   Future<void> _toggleCompleteTask() async {
@@ -201,20 +232,27 @@ class _ViewCreatedStudentTaskPageState
       return;
     }
 
+    final bool targetCompleted = !_isCompleted;
     setState(() => _isProcessing = true);
 
-    final bool ok = await _taskManager.toggleTaskCompletion(taskId);
+    final bool ok = await _taskManager.toggleTaskCompletion(
+      taskId,
+      completed: targetCompleted,
+    );
     if (!mounted) return;
 
     setState(() {
       _isProcessing = false;
       if (ok) {
-        _isCompleted = !_isCompleted;
+        _isCompleted = targetCompleted;
         _hasChanges = true;
       }
     });
 
-
+    if (ok && targetCompleted) {
+      await Sounds.playTaskCompleted();
+      if (!mounted) return;
+    }
 
     messenger.hideCurrentSnackBar();
     if (ok) {
@@ -225,7 +263,8 @@ class _ViewCreatedStudentTaskPageState
                 ? '¡Tarea marcada como completada!'
                 : 'Tarea marcada como pendiente',
           ),
-          backgroundColor: _isCompleted ? const Color(0xFF4CAF50) : Colors.orange,
+          backgroundColor:
+          _isCompleted ? const Color(0xFF4CAF50) : Colors.orange,
           duration: const Duration(seconds: 2),
         ),
       );
@@ -233,7 +272,8 @@ class _ViewCreatedStudentTaskPageState
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            _taskManager.lastError ?? 'No se pudo actualizar el estado de la tarea',
+            _taskManager.lastError ??
+                'No se pudo actualizar el estado de la tarea',
           ),
           backgroundColor: Colors.red,
         ),
@@ -309,7 +349,7 @@ class _ViewCreatedStudentTaskPageState
   @override
   Widget build(BuildContext context) {
     final String title = _currentTitle;
-    final String timeRange = _resolveTimeRange();
+    final String timeRange = _currentTimeRange;
     final String? pictoUrl = _currentPictoUrl;
     final Uint8List? customBytes = _currentCustomBytes;
 
@@ -367,7 +407,7 @@ class _ViewCreatedStudentTaskPageState
                             ),
                             child: Center(
                               child: Icon(
-                                Icons.refresh_rounded,
+                                Icons.arrow_back_rounded,
                                 size: 32 * btnScale,
                                 color: textCol,
                               ),
@@ -445,7 +485,7 @@ class _ViewCreatedStudentTaskPageState
 
                     const SizedBox(height: 36),
 
-                    // 4. BLOQUE CENTRAL DE 3 PÍLDORAS DE ACCIÓN
+                    // 4. BLOQUE CENTRAL DE ACCIONES (Completar, Modificar, Eliminar)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6.0),
                       child: Column(
@@ -486,14 +526,11 @@ class _ViewCreatedStudentTaskPageState
                             height: 48 * btnScale,
                             fontSize: 21 * fScale,
                             leadingIcon: Icons.edit,
-                            onTap: _isProcessing
-                                ? null
-                                : _openEditTask,
+                            onTap: _isProcessing ? null : _openEditTask,
                           ),
 
                           const SizedBox(height: 16),
 
-                          // Botón 3: Eliminar tarea
                           // Botón 3: Eliminar tarea (confirmación en 2 pulsaciones)
                           _buildActionPill(
                             label: _confirmingDelete
@@ -515,29 +552,13 @@ class _ViewCreatedStudentTaskPageState
                       ),
                     ),
 
-                    const SizedBox(height: 68),
-
-                    // 5. BOTÓN INFERIOR: "No puedo hacer esta tarea"
-                    _buildActionPill(
-                      label: 'No puedo hacer esta tarea',
-                      backgroundColor: primary,
-                      textColor: primaryFg,
-                      height: 50 * btnScale,
-                      fontSize: 21 * fScale,
-                      onTap: _isProcessing
-                          ? null
-                          : () {
-                        // Pendiente de conectar con planes alternativos
-                      },
-                    ),
-
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 24),
                   ],
                 ),
               ),
             ),
 
-            // 6. PIE DE PÁGINA COPYRIGHT
+            // 5. PIE DE PÁGINA COPYRIGHT
             bottomNavigationBar: Container(
               color: _accessibilityInfo.cardColor,
               padding:

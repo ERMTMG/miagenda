@@ -231,12 +231,6 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
                   (_taskManager.tareaActual['steps'] as List).isNotEmpty) {
                 taskMap['steps'] = _taskManager.tareaActual['steps'];
               }
-              if (_taskManager.tareaActual['alternativePlans'] is List &&
-                  (_taskManager.tareaActual['alternativePlans'] as List)
-                      .isNotEmpty) {
-                taskMap['alternativePlans'] =
-                _taskManager.tareaActual['alternativePlans'];
-              }
               taskMap['originId'] ??= _taskManager.tareaActual['originId'];
               taskMap['beginDateTime'] ??=
                   _taskManager.tareaActual['beginDateTime'] ??
@@ -247,17 +241,41 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
 
           final int? originId =
           int.tryParse((taskMap['originId'] ?? '').toString());
-          if (originId != null &&
-              (taskMap['steps'] is! List ||
-                  (taskMap['steps'] as List).isEmpty)) {
-            final vtDetails =
+          if (originId != null) {
+            final vtDetailsRaw =
             await _taskManager.getStudentVirtualTaskPoolDetails(originId);
-            if (vtDetails != null) {
-              if (vtDetails['steps'] is List) {
-                taskMap['steps'] = vtDetails['steps'];
-              }
-              if (vtDetails['alternativePlans'] is List) {
-                taskMap['alternativePlans'] = vtDetails['alternativePlans'];
+            final Map<String, dynamic>? vtDetails = vtDetailsRaw is Map
+                ? Map<String, dynamic>.from(vtDetailsRaw)
+                : null;
+
+            if (vtDetails != null &&
+                (taskMap['steps'] is! List ||
+                    (taskMap['steps'] as List).isEmpty) &&
+                vtDetails['steps'] is List) {
+              taskMap['steps'] = vtDetails['steps'];
+            }
+
+            final altChain =
+            await _taskManager.getStudentVirtualTaskAlternativeChain(
+              originId,
+              rootDetails: vtDetails,
+            );
+            if (altChain.isNotEmpty) {
+              taskMap['alternativePlans'] = altChain;
+            }
+          }
+
+          if (taskId != null) {
+            final activeOverride =
+            _taskManager.getActiveAlternativeOverride(taskId);
+            if (activeOverride != null) {
+              taskMap['title'] = activeOverride.title;
+              taskMap['steps'] = activeOverride.steps;
+              if (activeOverride.thumbnailBytes != null) {
+                taskMap['thumbnail'] =
+                    base64Encode(activeOverride.thumbnailBytes!);
+              } else if (activeOverride.imageUrl != null) {
+                taskMap['directImageUrl'] = activeOverride.imageUrl;
               }
             }
           }
@@ -348,9 +366,12 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
     }
 
     final int totalSteps = parsedSteps.isNotEmpty ? parsedSteps.length : 1;
+    final int completedFromSteps = parsedSteps
+        .where((s) => (s as TaskStepViewItem).isCompleted)
+        .length;
     final int completedSteps = map['completedSteps'] is int
         ? map['completedSteps']
-        : (isCompletedApi ? totalSteps : 0);
+        : (isCompletedApi ? totalSteps : completedFromSteps);
 
     Uint8List? thumbBytes;
     final dynamic rawThumb = map['thumbnail'];
@@ -372,6 +393,7 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
       durationLabel: durationLabel,
       completedSteps: completedSteps,
       totalSteps: totalSteps,
+      directImageUrl: map['directImageUrl']?.toString(),
       thumbnailBytes: thumbBytes,
       customSteps: parsedSteps.isNotEmpty ? parsedSteps : null,
       alternativePlans: parsedAltPlans.isNotEmpty ? parsedAltPlans : null,
@@ -433,12 +455,18 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
             'Paso')
             .toString();
         final dynamic picId = step['pictogramId'] ?? step['pictogram_id'];
+        final String? explicitUrl =
+        (step['directImageUrl'] ?? step['imageUrl'])?.toString();
+
         return TaskStepViewItem(
           text: desc,
           keyword: desc.toLowerCase(),
-          directImageUrl: (picId != null && picId.toString().isNotEmpty)
+          isCompleted: step['isCompleted'] == true,
+          directImageUrl: (explicitUrl != null && explicitUrl.isNotEmpty)
+              ? explicitUrl
+              : ((picId != null && picId.toString().isNotEmpty)
               ? 'https://static.arasaac.org/pictograms/$picId/${picId}_500.png'
-              : null,
+              : null),
         );
       }
       final String text = step.toString();
@@ -455,18 +483,33 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
       if (plan is Map) {
         final String planName =
         (plan['name'] ?? plan['title'] ?? 'Plan alternativo').toString();
-        final dynamic planPicId = plan['pictogramId'];
+        final dynamic planPicId =
+            plan['pictogramId'] ?? plan['pictogram_id'];
         final List rawPlanSteps = (plan['steps'] is List) ? plan['steps'] : [];
         final parsedPlanSteps =
         _parseStepsFromResult(rawPlanSteps, planName.toLowerCase())
             .cast<TaskStepViewItem>();
 
+        Uint8List? planThumbBytes;
+        final dynamic rawThumb = plan['thumbnail'];
+        if (rawThumb is String && rawThumb.isNotEmpty) {
+          try {
+            planThumbBytes = base64Decode(rawThumb);
+          } catch (_) {}
+        } else if (rawThumb is Map && rawThumb['data'] is List) {
+          planThumbBytes =
+              Uint8List.fromList(List.from(rawThumb['data']).cast<int>());
+        }
+
         return AlternativePlanViewItem(
+          id: (plan['id'] ?? plan['vt_id'])?.toString(),
           title: planName,
           keyword: planName.toLowerCase(),
           directImageUrl: planPicId != null
               ? 'https://static.arasaac.org/pictograms/$planPicId/${planPicId}_500.png'
               : null,
+          thumbnailBytes: planThumbBytes,
+          durationLabel: _formatDuration(Map<String, dynamic>.from(plan)),
           steps: parsedPlanSteps,
         );
       }
@@ -576,7 +619,12 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
       ),
     );
 
-    if (result is Map && result['deleted'] == true && mounted) {
+    if (result is Map &&
+        (result['deleted'] == true ||
+            result['modified'] == true ||
+            result['completedSteps'] != task.completedSteps ||
+            result['isCompletedInApi'] != task.isCompletedInApi) &&
+        mounted) {
       await _loadTodayTasks();
     }
   }
@@ -626,9 +674,8 @@ class _StudentSchedulePageState extends State<StudentSchedulePage> {
         final Color softPill = _accessibilityInfo.softPillColor;
         final Color primaryCol = _accessibilityInfo.primaryColor;
         final Color cardBg = _accessibilityInfo.cardColor;
-        final Color onPrimaryCol = _accessibilityInfo.isDarkMode
-            ? Colors.black87
-            : Colors.white;
+        final Color onPrimaryCol =
+        _accessibilityInfo.isDarkMode ? Colors.black87 : Colors.white;
 
         return Scaffold(
           backgroundColor: bgColor,
