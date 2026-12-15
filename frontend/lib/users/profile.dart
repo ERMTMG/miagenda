@@ -627,46 +627,36 @@ class _ProfilePageState extends State<ProfilePage> {
                               ),
                             ),
                           ),
-                        ],
-
-                        // Botón "Ver estadísticas" + "Cerrar Sesión" (en perfil propio)
-                        if (_isOwnProfile) ...[
                           const SizedBox(height: 16),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8.0),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(28),
-                              onTap: () => _onViewStatisticsTap(
-                                  targetUserId, fullName),
-                              child: Container(
-                                constraints: BoxConstraints(
-                                  minHeight: 54 * btnScale,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: statsPillBg,
-                                  borderRadius: BorderRadius.circular(28),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  'Ver estadísticas',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 18 * fScale,
-                                    fontWeight: FontWeight.w400,
-                                    color: statsTextColor,
-                                  ),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(28),
+                            onTap: () => _onViewStatisticsTap(
+                                targetUserId, fullName),
+                            child: Container(
+                              height: 56 * btnScale,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 20),
+                              decoration: BoxDecoration(
+                                color: statsPillBg,
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Estadísticas',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 18 * fScale,
+                                  fontWeight: FontWeight.w400,
+                                  color: statsTextColor,
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 14),
+                        ],
+
+                        // Botón "Cerrar Sesión" (en perfil propio)
+                        if (_isOwnProfile) ...[
+                          const SizedBox(height: 16),
                           const Padding(
                             padding:
                             EdgeInsets.symmetric(horizontal: 8.0),

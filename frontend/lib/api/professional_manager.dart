@@ -532,10 +532,21 @@ class ProfessionalManager extends BaseTaskService {
 
   Future? getManagedStudentReport({
     required int studentId,
+    String? from,
+    String? to,
   }) async {
+    final Map<String, String> queryParams = {};
+    if (from != null && from.trim().isNotEmpty) {
+      queryParams['from'] = from.trim();
+    }
+    if (to != null && to.trim().isNotEmpty) {
+      queryParams['to'] = to.trim();
+    }
+
     final response = await sendRequest(
       'GET',
       '/api/tutor/managedStudents/$studentId/report',
+      queryParameters: queryParams.isEmpty ? null : queryParams,
       fallbackError: 'Error al obtener el informe del alumno',
     );
     final decoded = decodeJson(response);
