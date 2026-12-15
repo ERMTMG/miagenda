@@ -61,7 +61,7 @@ class StudentTaskManager extends BaseTaskService {
   );
   }
 
-  Future<List> getTasks({DateTime? until}) {
+  Future<List<dynamic>> getTasks({DateTime? until}) {
   return fetchTasksList(
   '/api/student/tasks',
   until: until,
@@ -69,7 +69,7 @@ class StudentTaskManager extends BaseTaskService {
   );
   }
 
-  Future<List> getTodayTasks() {
+  Future<List<dynamic>> getTodayTasks() {
   final now = DateTime.now();
   final endOfToday = DateTime(now.year, now.month, now.day, 23, 59, 59);
   return getTasks(until: endOfToday.toUtc());
@@ -157,21 +157,30 @@ class StudentTaskManager extends BaseTaskService {
   return response != null;
   }
 
-  Future<bool> toggleTaskCompletion(int taskId, {bool? completed}) async {
+  Future<bool> toggleTaskCompletion(
+  int taskId, {
+  bool? completed,
+  String? emotion,
+  }) async {
   final bool targetCompleted = completed ?? true;
   final String primaryPath = targetCompleted
   ? '/api/student/tasks/$taskId/complete'
       : '/api/student/tasks/$taskId/uncomplete';
 
+  final Map<String, dynamic> requestBody = <String, dynamic>{};
+  if (targetCompleted && emotion != null && emotion.trim().isNotEmpty) {
+  requestBody['emotion'] = emotion.trim();
+  }
+
   final response = await sendRequest(
   'POST',
   primaryPath,
-  body: <String, dynamic>{},
+  body: requestBody,
   fallbackError: 'Error al actualizar el estado',
   );
   if (response != null) {
   final data = decodeJson(response);
-  debugPrint('[StudentTaskManager] $primaryPath -> $data');
+  debugPrint('[StudentTaskManager] $primaryPath ($requestBody) ->$data');
   if (data is Map && data['error'] != null) {
   return false;
   }
@@ -182,7 +191,7 @@ class StudentTaskManager extends BaseTaskService {
   final legacyResponse = await sendRequest(
   'POST',
   '/api/student/tasks/$taskId/completed',
-  body: <String, dynamic>{},
+  body: requestBody,
   fallbackError: 'Error al actualizar el estado',
   );
   return legacyResponse != null;
@@ -269,7 +278,7 @@ class StudentTaskManager extends BaseTaskService {
 
   if (currentMap == null) {
   final fetched = await getStudentVirtualTaskPoolDetails(rootVirtualTaskId);
-  if (fetched is Map) {
+  if (fetched != null) {
   currentMap = Map<String, dynamic>.from(fetched);
   }
   }
@@ -281,7 +290,7 @@ class StudentTaskManager extends BaseTaskService {
   if (altId == null || !visited.add(altId)) break;
 
   final altRaw = await getStudentVirtualTaskPoolDetails(altId);
-  if (altRaw is! Map) break;
+  if (altRaw == null) break;
 
   final altDetails = Map<String, dynamic>.from(altRaw);
   altDetails['id'] = altId;
@@ -300,7 +309,7 @@ class StudentTaskManager extends BaseTaskService {
   String? imageUrl,
   Uint8List? thumbnailBytes,
   String? thumbnailBase64,
-  List newSteps = const [],
+  List<dynamic> newSteps = const [],
   }) async {
   if (alternativeVtId != null) {
   _attemptedVtIdsByTaskId

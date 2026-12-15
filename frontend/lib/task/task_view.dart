@@ -12,6 +12,7 @@ import '../components/pill_pagination.dart';
 import '../components/sounds.dart';
 import 'alternative_task_menu.dart';
 import 'editar_tarea_virtual.dart';
+import 'task_emotion.dart';
 
 class TaskStepViewItem {
   final String text;
@@ -358,7 +359,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
         } else if (originVtId != null) {
           final vtDetails =
           await _taskManager.getStudentVirtualTaskPoolDetails(originVtId);
-          if (vtDetails is Map && vtDetails['steps'] is List) {
+          if (vtDetails != null && vtDetails['steps'] is List) {
             _steps = _parseStepsList(
               vtDetails['steps'],
               markCompleted: _isCompletedInApi,
@@ -452,7 +453,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
           _mainPictogram = results[2].first;
         }
 
-        final int planOffset = 3;
+        const int planOffset = 3;
         for (int i = 0; i < _originalPlans.length; i++) {
           final list = results[planOffset + i];
           if (list.isNotEmpty) {
@@ -553,8 +554,35 @@ class _TaskViewPageState extends State<TaskViewPage> {
     final bool allStepsCompleted =
         _steps.isNotEmpty && _steps.every((s) => s.isCompleted);
 
-    if (allStepsCompleted != _isCompletedInApi) {
-      final bool synced = await _syncCompletionWithApi(allStepsCompleted);
+    if (allStepsCompleted && !_isCompletedInApi) {
+      final emotionResult = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TaskFinishedEmotionPage(
+          taskId: widget.taskId,
+          taskTitle: _currentTitle,
+        ),
+      ),
+      );
+      if (!mounted) return;
+
+      if (emotionResult != null && emotionResult['completed'] == true) {
+        setState(() {
+          _isCompletedInApi = true;
+          _wasModified = true;
+        });
+        _volverAtras();
+      } else {
+        setState(() {
+          step.isCompleted = previousValue;
+        });
+        _persistActivePlanStepsIfNeeded();
+      }
+      return;
+    }
+
+    if (!allStepsCompleted && _isCompletedInApi) {
+      final bool synced = await _syncCompletionWithApi(false);
       if (!mounted) return;
 
       if (!synced) {
@@ -569,15 +597,6 @@ class _TaskViewPageState extends State<TaskViewPage> {
                   'No se pudo guardar el estado en el servidor',
             ),
             backgroundColor: Colors.red,
-          ),
-        );
-      } else if (allStepsCompleted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('¡Tarea completada!'),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 2),
           ),
         );
       }
@@ -605,9 +624,29 @@ class _TaskViewPageState extends State<TaskViewPage> {
     if (target) {
       await Sounds.playTaskCompleted();
       if (!mounted) return;
+
+      final emotionResult = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TaskFinishedEmotionPage(
+          taskId: widget.taskId,
+          taskTitle: _currentTitle,
+        ),
+      ),
+      );
+      if (!mounted) return;
+
+      if (emotionResult != null && emotionResult['completed'] == true) {
+        setState(() {
+          _isCompletedInApi = true;
+          _wasModified = true;
+        });
+        _volverAtras();
+      }
+      return;
     }
 
-    final bool synced = await _syncCompletionWithApi(target);
+    final bool synced = await _syncCompletionWithApi(false);
     if (!mounted) return;
 
     if (!synced) {
@@ -619,18 +658,10 @@ class _TaskViewPageState extends State<TaskViewPage> {
           backgroundColor: Colors.red,
         ),
       );
-    } else if (target) {
+    } else {
       setState(() {
         _wasModified = true;
       });
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('¡Tarea completada!'),
-          backgroundColor: Colors.green,
-          duration: Duration(seconds: 2),
-        ),
-      );
     }
   }
 
@@ -792,7 +823,8 @@ class _TaskViewPageState extends State<TaskViewPage> {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Text('No hay más planes alternativos'),
           content: Text(
             'Avisa a tu profesor para completar la tarea "${widget.taskTitle}".',
@@ -1105,7 +1137,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
                     padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                     decoration: BoxDecoration(
-                      color: Colors.orange.withOpacity(0.16),
+                      color: Colors.orange.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Row(

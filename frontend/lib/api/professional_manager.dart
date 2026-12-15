@@ -529,4 +529,19 @@ class ProfessionalManager extends BaseTaskService {
 
     return chain;
   }
+
+  Future? getManagedStudentReport({
+    required int studentId,
+  }) async {
+    final response = await sendRequest(
+      'GET',
+      '/api/tutor/managedStudents/$studentId/report',
+      fallbackError: 'Error al obtener el informe del alumno',
+    );
+    final decoded = decodeJson(response);
+    if (decoded is Map) {
+      return Map<String, dynamic>.from(decoded);
+    }
+    return null;
+  }
 }

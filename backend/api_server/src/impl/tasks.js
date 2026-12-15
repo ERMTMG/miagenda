@@ -293,15 +293,15 @@ export async function removeTask(taskId) {
 /**
  * Marca una tarea como completada o deja de hacerlo si ya lo está.
  * @param {number} taskId 
- * @param {'happy' | 'bored' | 'tired' | 'scared' | 'angry' | 'sad' | undefined}  completionEmotion 
+ * @param {'happy' | 'bored' | 'tired' | 'scared' | 'angry' | 'bad' | undefined} completionEmotion 
  */
 export async function setTaskAsCompleted(taskId, completionEmotion) {
     const QUERY = `UPDATE ma_student_tasks 
         SET completed = 1, completion_emotion = ?
         WHERE task_id = ?;`;
     const [result, _] = await getDbPool().execute(QUERY, [
-        taskId, 
-        (completionEmotion === undefined) ? null : completionEmotion
+        (completionEmotion === undefined) ? null : completionEmotion,
+        taskId
     ]);
     return (result.affectedRows > 0);
 }

@@ -7,6 +7,7 @@ import '../components/custom_app_bar.dart';
 import '../components/sounds.dart';
 import '../components/user_accesibility_info.dart';
 import 'create_task_accesible.dart';
+import 'task_emotion.dart';
 
 class ViewCreatedStudentTaskPage extends StatefulWidget {
   final Map<String, dynamic> taskData;
@@ -233,39 +234,55 @@ class _ViewCreatedStudentTaskPageState
     }
 
     final bool targetCompleted = !_isCompleted;
+
+    if (targetCompleted) {
+      await Sounds.playTaskCompleted();
+      if (!mounted) return;
+
+      final emotionResult = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TaskFinishedEmotionPage(
+          taskId: taskId,
+          taskTitle: _currentTitle,
+        ),
+      ),
+      );
+      if (!mounted) return;
+
+      if (emotionResult != null && emotionResult['completed'] == true) {
+        setState(() {
+          _isCompleted = true;
+          _hasChanges = true;
+        });
+        Navigator.pop(context, true);
+      }
+      return;
+    }
+
     setState(() => _isProcessing = true);
 
     final bool ok = await _taskManager.toggleTaskCompletion(
       taskId,
-      completed: targetCompleted,
+      completed: false,
     );
     if (!mounted) return;
 
     setState(() {
       _isProcessing = false;
       if (ok) {
-        _isCompleted = targetCompleted;
+        _isCompleted = false;
         _hasChanges = true;
       }
     });
 
-    if (ok && targetCompleted) {
-      await Sounds.playTaskCompleted();
-      if (!mounted) return;
-    }
-
     messenger.hideCurrentSnackBar();
     if (ok) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            _isCompleted
-                ? '¡Tarea marcada como completada!'
-                : 'Tarea marcada como pendiente',
-          ),
-          backgroundColor:
-          _isCompleted ? const Color(0xFF4CAF50) : Colors.orange,
-          duration: const Duration(seconds: 2),
+        const SnackBar(
+          content: Text('Tarea marcada como pendiente'),
+          backgroundColor: Colors.orange,
+          duration: Duration(seconds: 2),
         ),
       );
     } else {

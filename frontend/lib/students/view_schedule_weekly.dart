@@ -12,6 +12,106 @@ import '../components/arasaac_pictogram_box.dart';
 import '../components/schedule_switch_pill.dart';
 import '../api/professional_manager.dart';
 
+class _TaskEmotionMeta {
+  final String label;
+  final String keyword;
+  final IconData icon;
+  final Color color;
+
+  const _TaskEmotionMeta({
+    required this.label,
+    required this.keyword,
+    required this.icon,
+    required this.color,
+  });
+}
+
+const Map<String, _TaskEmotionMeta> _kTaskEmotionMetaMap = {
+  'happy': _TaskEmotionMeta(
+    label: 'Alegría',
+    keyword: 'alegría',
+    icon: Icons.sentiment_satisfied_alt_rounded,
+    color: Color(0xFF2E7D32),
+  ),
+  'alegría': _TaskEmotionMeta(
+    label: 'Alegría',
+    keyword: 'alegría',
+    icon: Icons.sentiment_satisfied_alt_rounded,
+    color: Color(0xFF2E7D32),
+  ),
+  'alegria': _TaskEmotionMeta(
+    label: 'Alegría',
+    keyword: 'alegría',
+    icon: Icons.sentiment_satisfied_alt_rounded,
+    color: Color(0xFF2E7D32),
+  ),
+  'bored': _TaskEmotionMeta(
+    label: 'Aburrimiento',
+    keyword: 'aburrimiento',
+    icon: Icons.sentiment_neutral_rounded,
+    color: Color(0xFF455A64),
+  ),
+  'aburrimiento': _TaskEmotionMeta(
+    label: 'Aburrimiento',
+    keyword: 'aburrimiento',
+    icon: Icons.sentiment_neutral_rounded,
+    color: Color(0xFF455A64),
+  ),
+  'tired': _TaskEmotionMeta(
+    label: 'Cansancio',
+    keyword: 'cansancio',
+    icon: Icons.sentiment_dissatisfied_rounded,
+    color: Color(0xFF3949AB),
+  ),
+  'cansancio': _TaskEmotionMeta(
+    label: 'Cansancio',
+    keyword: 'cansancio',
+    icon: Icons.sentiment_dissatisfied_rounded,
+    color: Color(0xFF3949AB),
+  ),
+  'scared': _TaskEmotionMeta(
+    label: 'Miedo',
+    keyword: 'miedo',
+    icon: Icons.sentiment_very_dissatisfied_rounded,
+    color: Color(0xFF6A1B9A),
+  ),
+  'miedo': _TaskEmotionMeta(
+    label: 'Miedo',
+    keyword: 'miedo',
+    icon: Icons.sentiment_very_dissatisfied_rounded,
+    color: Color(0xFF6A1B9A),
+  ),
+  'angry': _TaskEmotionMeta(
+    label: 'Enfado',
+    keyword: 'enfado',
+    icon: Icons.mood_bad_rounded,
+    color: Color(0xFFC62828),
+  ),
+  'enfado': _TaskEmotionMeta(
+    label: 'Enfado',
+    keyword: 'enfado',
+    icon: Icons.mood_bad_rounded,
+    color: Color(0xFFC62828),
+  ),
+  'bad': _TaskEmotionMeta(
+    label: 'Tristeza',
+    keyword: 'tristeza',
+    icon: Icons.sentiment_dissatisfied_outlined,
+    color: Color(0xFF1565C0),
+  ),
+  'tristeza': _TaskEmotionMeta(
+    label: 'Tristeza',
+    keyword: 'tristeza',
+    icon: Icons.sentiment_dissatisfied_outlined,
+    color: Color(0xFF1565C0),
+  ),
+};
+
+_TaskEmotionMeta? _resolveTaskEmotionMeta(String? rawEmotion) {
+  if (rawEmotion == null || rawEmotion.trim().isEmpty) return null;
+  return _kTaskEmotionMetaMap[rawEmotion.trim().toLowerCase()];
+}
+
 class WeeklyReadOnlyTaskItem {
   final int? id;
   final String title;
@@ -28,6 +128,7 @@ class WeeklyReadOnlyTaskItem {
   final Uint8List? thumbnailBytes;
   final List? customSteps;
   final List? alternativePlans;
+  final String? emotion;
 
   WeeklyReadOnlyTaskItem({
     this.id,
@@ -45,6 +146,7 @@ class WeeklyReadOnlyTaskItem {
     this.thumbnailBytes,
     this.customSteps,
     this.alternativePlans,
+    this.emotion,
   });
 
   bool get isCompleted =>
@@ -84,6 +186,7 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
   final ProfessionalManager _professionalManager = ProfessionalManager();
 
   ArasaacPictogram? _pictoCalendario;
+  final Map<String, ArasaacPictogram> _emotionPictograms = {};
   bool _isLoading = true;
 
   late final DateTime _today;
@@ -146,6 +249,43 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
     return '$dayName, ${date.day} de $monthName';
   }
 
+  String? _extractEmotionFromMap(Map<String, dynamic> map) {
+    final dynamic raw = map['emotion'] ??
+        map['completionEmotion'] ??
+        map['completion_emotion'];
+    if (raw == null) return null;
+    final String value = raw.toString().trim();
+    return value.isEmpty ? null : value;
+  }
+
+  Map<int, String> _extractEmotionsByTaskIdFromReport(
+      Map<String, dynamic>? report) {
+    final Map<int, String> byId = {};
+    if (report == null) return byId;
+
+    for (final value in report.values) {
+      if (value is List) {
+        for (final entry in value) {
+          if (entry is Map) {
+            final entryMap = Map<String, dynamic>.from(entry);
+            final int? id = int.tryParse(
+              (entryMap['id'] ??
+                  entryMap['taskId'] ??
+                  entryMap['task_id'] ??
+                  '')
+                  .toString(),
+            );
+            final String? emotion = _extractEmotionFromMap(entryMap);
+            if (id != null && emotion != null) {
+              byId[id] = emotion;
+            }
+          }
+        }
+      }
+    }
+    return byId;
+  }
+
   Future<void> _loadStudentWeeklyTasks() async {
     setState(() => _isLoading = true);
 
@@ -178,114 +318,155 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
       _weekDays.map((d) => _dateKey(d as DateTime)).toSet();
       final List weekMaps = [];
 
-      for (final raw in apiTasks) {
-        if (raw is! Map) continue;
-        final map = Map<String, dynamic>.from(raw);
+    for (final raw in apiTasks) {
+    if (raw is! Map) continue;
+    final map = Map<String, dynamic>.from(raw);
 
-        // Filtramos por alumno si viene especificado
-        if (widget.studentId != null) {
-          final dynamic targetStudent =
-              map['forStudent'] ?? map['studentId'] ?? map['student_id'];
-          if (targetStudent != null &&
-              targetStudent.toString() != widget.studentId.toString()) {
-            continue;
-          }
-        }
+    // Filtramos por alumno si viene especificado
+    if (widget.studentId != null) {
+    final dynamic targetStudent =
+    map['forStudent'] ?? map['studentId'] ?? map['student_id'];
+    if (targetStudent != null &&
+    targetStudent.toString() != widget.studentId.toString()) {
+    continue;
+    }
+    }
 
-        final dynamic rawBegin = map['beginDateTime'];
-        if (rawBegin == null) continue;
+    final dynamic rawBegin = map['beginDateTime'];
+    if (rawBegin == null) continue;
 
-        final DateTime? beginDt =
-        DateTime.tryParse(rawBegin.toString())?.toLocal();
-        if (beginDt == null) continue;
+    final DateTime? beginDt =
+    DateTime.tryParse(rawBegin.toString())?.toLocal();
+    if (beginDt == null) continue;
 
-        if (!validWeekKeys.contains(_dateKey(beginDt))) {
-          continue;
-        }
+    if (!validWeekKeys.contains(_dateKey(beginDt))) {
+    continue;
+    }
 
-        weekMaps.add(map);
-      }
+    weekMaps.add(map);
+    }
 
-      // 3. Cargamos detalles de cada tarea
-      final Map grouped = {
-        for (final key in validWeekKeys) key: [],
-      };
-      final List allLoadedTasks = [];
+    // 3. Cargamos detalles de cada tarea
+    bool missingCompletedEmotion = false;
+    for (final map in weekMaps) {
+    final int? taskId = int.tryParse(
+    (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
+    );
+    if (taskId != null && widget.initialTasks == null) {
+    final bool ok = await _taskManager.getTaskDetails(taskId);
+    if (ok) {
+    if (_taskManager.tareaActual['steps'] is List) {
+    map['steps'] = _taskManager.tareaActual['steps'];
+    }
+    map['emotion'] ??= _extractEmotionFromMap(_taskManager.tareaActual);
+    }
+    }
+    final bool isCompleted =
+    map['completed'] == true || map['completed'] == 1;
+    if (isCompleted && _extractEmotionFromMap(map) == null) {
+    missingCompletedEmotion = true;
+    }
+    }
 
-      for (final map in weekMaps) {
-        final int? taskId = int.tryParse(
-          (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
-        );
-        if (taskId != null && widget.initialTasks == null) {
-          final bool ok = await _taskManager.getTaskDetails(taskId);
-          if (ok && _taskManager.tareaActual['steps'] is List) {
-            map['steps'] = _taskManager.tareaActual['steps'];
-          }
-        }
+    // Respaldo con el informe del alumno si el backend devuelve la emoción ahí
+    if (missingCompletedEmotion &&
+    widget.studentId != null &&
+    widget.initialTasks == null) {
+    final report = await _professionalManager.getManagedStudentReport(
+    studentId: widget.studentId!,
+    );
+    final reportEmotions = _extractEmotionsByTaskIdFromReport(report);
+    for (final map in weekMaps) {
+    final int? taskId = int.tryParse(
+    (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
+    );
+    if (taskId != null &&
+    _extractEmotionFromMap(map) == null &&
+    reportEmotions.containsKey(taskId)) {
+    map['emotion'] = reportEmotions[taskId];
+    }
+    }
+    }
 
-        final WeeklyReadOnlyTaskItem item = _mapApiTaskToWeeklyItem(map);
-        if (item.beginDateTime != null) {
-          final String key = _dateKey(item.beginDateTime!);
-          (grouped.putIfAbsent(key, () => []) as List).add(item);
-          allLoadedTasks.add(item);
-        }
-      }
+    final Map grouped = {
+    for (final key in validWeekKeys) key: [],
+    };
+    final List<WeeklyReadOnlyTaskItem> allLoadedTasks = [];
 
-      // Ordenamos las tareas de cada día cronológicamente
-      for (final list in grouped.values) {
-        (list as List).sort((a, b) {
-          final dtA = (a as WeeklyReadOnlyTaskItem).beginDateTime ?? DateTime(2100);
-          final dtB = (b as WeeklyReadOnlyTaskItem).beginDateTime ?? DateTime(2100);
-          return dtA.compareTo(dtB);
-        });
-      }
+    for (final map in weekMaps) {
+    final WeeklyReadOnlyTaskItem item = _mapApiTaskToWeeklyItem(map);
+    if (item.beginDateTime != null) {
+    final String key = _dateKey(item.beginDateTime!);
+    (grouped.putIfAbsent(key, () => []) as List).add(item);
+    allLoadedTasks.add(item);
+    }
+    }
 
-      // 4. Pictogramas ARASAAC solo para tareas sin miniatura propia
-      final uniqueKeywords = allLoadedTasks
-          .where((t) {
-        final item = t as WeeklyReadOnlyTaskItem;
-        return item.thumbnailBytes == null && item.directImageUrl == null;
-      })
-          .map((t) => (t as WeeklyReadOnlyTaskItem).keyword)
-          .toSet()
-          .toList();
+    // Ordenamos las tareas de cada día cronológicamente
+    for (final list in grouped.values) {
+    (list as List).sort((a, b) {
+    final dtA =
+    (a as WeeklyReadOnlyTaskItem).beginDateTime ?? DateTime(2100);
+    final dtB =
+    (b as WeeklyReadOnlyTaskItem).beginDateTime ?? DateTime(2100);
+    return dtA.compareTo(dtB);
+    });
+    }
 
-      if (uniqueKeywords.isNotEmpty) {
-        final Map pictoCache = {};
-        await Future.wait(
-          uniqueKeywords.map((kw) async {
-            try {
-              final pictos =
-              await _arasaacService.searchPictograms(kw.toString());
-              if (pictos.isNotEmpty) {
-                pictoCache[kw] = pictos.first;
-              }
-            } catch (_) {}
-          }),
-        );
+    // 4. Pictogramas ARASAAC para tareas sin miniatura propia y emociones
+    final uniqueKeywords = allLoadedTasks
+        .where((item) =>
+    item.thumbnailBytes == null && item.directImageUrl == null)
+        .map((item) => item.keyword)
+        .toSet()
+        .toList();
 
-        for (final t in allLoadedTasks) {
-          final task = t as WeeklyReadOnlyTaskItem;
-          if (task.thumbnailBytes == null &&
-              task.directImageUrl == null &&
-              pictoCache.containsKey(task.keyword)) {
-            task.pictogram = pictoCache[task.keyword] as ArasaacPictogram;
-          }
-        }
-      }
+    final Set<String> emotionKeywords = allLoadedTasks
+        .map((t) => _resolveTaskEmotionMeta(t.emotion)?.keyword)
+        .whereType<String>()
+        .where((kw) => !_emotionPictograms.containsKey(kw))
+        .toSet();
 
-      if (!mounted) return;
-      setState(() {
-        _tasksByDay
-          ..clear()
-          ..addAll(grouped);
-        _currentPage = 0;
-        _isLoading = false;
-      });
+    final Map<String, ArasaacPictogram> pictoCache = {};
+    await Future.wait([
+    ...uniqueKeywords.map((kw) async {
+    try {
+    final pictos = await _arasaacService.searchPictograms(kw);
+    if (pictos.isNotEmpty) {
+    pictoCache[kw] = pictos.first;
+    }
+    } catch (_) {}
+    }),
+    ...emotionKeywords.map((kw) async {
+    try {
+    final pictos = await _arasaacService.searchPictograms(kw);
+    if (pictos.isNotEmpty) {
+    _emotionPictograms[kw] = pictos.first;
+    }
+    } catch (_) {}
+    }),
+    ]);
+
+    for (final task in allLoadedTasks) {
+    if (task.thumbnailBytes == null &&
+    task.directImageUrl == null &&
+    pictoCache.containsKey(task.keyword)) {
+    task.pictogram = pictoCache[task.keyword];
+    }
+    }
+
+    if (!mounted) return;
+    setState(() {
+    _tasksByDay
+    ..clear()
+    ..addAll(grouped);
+    _currentPage = 0;
+    _isLoading = false;
+    });
     } catch (e) {
-      print('Error cargando horario semanal de solo lectura: $e');
-      if (!mounted) return;
-      setState(() => _isLoading = false);
+    print('Error cargando horario semanal de solo lectura: $e');
+    if (!mounted) return;
+    setState(() => _isLoading = false);
     }
   }
 
@@ -361,6 +542,7 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
       isCompletedInApi: isCompletedApi,
       thumbnailBytes: thumbBytes,
       customSteps: parsedSteps.isNotEmpty ? parsedSteps : null,
+      emotion: _extractEmotionFromMap(map),
     );
   }
 
@@ -646,6 +828,11 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
   Widget _buildReadOnlyWeeklyTaskRow(WeeklyReadOnlyTaskItem task) {
     final bool completed = task.isCompleted;
     final bool isActiveNow = task.isInProgress;
+    final _TaskEmotionMeta? emotionMeta =
+    completed ? _resolveTaskEmotionMeta(task.emotion) : null;
+    final ArasaacPictogram? emotionPicto =
+    emotionMeta != null ? _emotionPictograms[emotionMeta.keyword] : null;
+
     final String stepsText =
     (task.customSteps == null || task.customSteps!.isEmpty)
         ? 'Sin pasos'
@@ -697,7 +884,7 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
               ),
             ),
 
-            // Contenido derecho: Miniatura / Pictograma + Título y pasos + Indicador circular (solo lectura)
+            // Contenido derecho: Miniatura / Pictograma + Título, pasos y emoción + Indicador circular
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12.0),
@@ -737,7 +924,7 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 3),
                           Text(
                             stepsText,
                             style: const TextStyle(
@@ -746,6 +933,57 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
                               color: Colors.black54,
                             ),
                           ),
+                          if (emotionMeta != null) ...[
+                            const SizedBox(height: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.9),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: emotionMeta.color,
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (emotionPicto != null)
+                                    Image.network(
+                                      emotionPicto.imageUrl,
+                                      width: 17,
+                                      height: 17,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, __, ___) => Icon(
+                                        emotionMeta.icon,
+                                        size: 16,
+                                        color: emotionMeta.color,
+                                      ),
+                                    )
+                                  else
+                                    Icon(
+                                      emotionMeta.icon,
+                                      size: 16,
+                                      color: emotionMeta.color,
+                                    ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      emotionMeta.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: emotionMeta.color,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
