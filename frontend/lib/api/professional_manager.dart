@@ -555,4 +555,120 @@ class ProfessionalManager extends BaseTaskService {
     }
     return null;
   }
+
+  /// Registra las faltas de asistencia de una clase para una fecha concreta (`YYYY-MM-DD`).
+  Future<bool> submitClassAttendanceMisses({
+    required int classId,
+    required List<int> missingStudentIds,
+    DateTime? date,
+  }) async {
+    final DateTime targetDate = date ?? DateTime.now();
+    final String dateStr =
+        '${targetDate.year.toString().padLeft(4, '0')}-${targetDate.month.toString().padLeft(2, '0')}-${targetDate.day.toString().padLeft(2, '0')}';
+
+    final response = await sendRequest(
+      'POST',
+      '/api/professional/classes/$classId/misses',
+      body: {
+        'date': dateStr,
+        'missingStudentIds': missingStudentIds,
+      },
+      fallbackError: 'Error al registrar la asistencia de la clase',
+      errorMapper: (rawErr) {
+        if (rawErr == 'Professional not in class') {
+          return 'No perteneces a esta clase para pasar lista.';
+        }
+        return rawErr;
+      },
+    );
+
+    if (response == null) return false;
+    final decoded = decodeJson(response);
+    if (decoded is Map && decoded.containsKey('added')) {
+      final dynamic added = decoded['added'];
+      if (added is bool) return added;
+      if (added is num) return added >= 0;
+    }
+    return true;
+  }
+
+  /// Obtiene las faltas registradas de un alumno gestionado.
+  Future<List> getManagedStudentMisses({
+    required int studentId,
+    String? from,
+    String? to,
+  }) async {
+    if (!hasProfile) {
+      await getProfile();
+    }
+
+    final Map<int, String> classNamesById = {};
+    for (final rawClass in allClasses) {
+      if (rawClass is! Map) continue;
+      final int? cId = parseIntId(rawClass['id'] ?? rawClass['classId']);
+      final String cName = (rawClass['className'] ?? rawClass['name'] ?? '')
+          .toString()
+          .trim();
+      if (cId != null && cName.isNotEmpty) {
+        classNamesById[cId] = cName;
+      }
+    }
+
+    final Map<String, String> queryParams = {};
+    if (from != null && from.trim().isNotEmpty) {
+      queryParams['from'] = from.trim();
+    }
+    if (to != null && to.trim().isNotEmpty) {
+      queryParams['to'] = to.trim();
+    }
+
+    final response = await sendRequest(
+      'GET',
+      '/api/professional/managedStudents/$studentId/misses',
+      queryParameters: queryParams.isEmpty ? null : queryParams,
+      fallbackError: 'Error al obtener las faltas del alumno',
+    );
+
+    final decoded = decodeJson(response);
+    final List rawList;
+    if (decoded is Map && decoded['misses'] is List) {
+      rawList = decoded['misses'] as List;
+    } else if (decoded is List) {
+      rawList = decoded;
+    } else {
+      return [];
+    }
+
+    return parseMapList(rawList).map((item) {
+      final int? cId = parseIntId(item['classId'] ?? item['class_id']);
+      final String existingName =
+      (item['className'] ?? item['class_name'] ?? '').toString().trim();
+      if (existingName.isEmpty &&
+          cId != null &&
+          classNamesById.containsKey(cId)) {
+        item['className'] = classNamesById[cId];
+      }
+      return item;
+    }).toList();
+  }
+
+  /// Elimina una falta concreta de un alumno en una clase y fecha (`YYYY-MM-DD`).
+  Future<bool> deleteManagedStudentMiss({
+    required int studentId,
+    required int classId,
+    required String dateSql,
+  }) async {
+    final response = await sendRequest(
+      'DELETE',
+      '/api/professional/managedStudents/$studentId/misses/$classId/$dateSql',
+      fallbackError: 'Error al eliminar la falta',
+    );
+
+    if (response == null) return false;
+    final decoded = decodeJson(response);
+    if (decoded is Map && decoded.containsKey('removed')) {
+      return decoded['removed'] == true;
+    }
+    return true;
+  }
 }

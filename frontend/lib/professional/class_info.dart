@@ -201,7 +201,7 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
         builder: (context) => RollCallPage(
           classTitle: _resolveClassName(),
           classId: classId,
-          students: attendanceList.isNotEmpty ? attendanceList : null,
+          students: _isLoadingStudents ? null : attendanceList,
         ),
       ),
     );

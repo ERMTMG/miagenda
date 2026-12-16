@@ -3,6 +3,7 @@ import '../components/back_buttons.dart';
 import '../components/custom_app_bar.dart';
 import '../components/user_accesibility_info.dart';
 import 'absence_item.dart';
+import '../api/professional_manager.dart';
 
 class AbsencesPage extends StatefulWidget {
   final List<AbsenceItem> initialAbsences;
@@ -24,16 +25,91 @@ class AbsencesPage extends StatefulWidget {
 
 class _AbsencesPageState extends State<AbsencesPage> {
   final UserAccessibilityInfo _accessibilityInfo = UserAccessibilityInfo();
+  final ProfessionalManager _professionalManager = ProfessionalManager();
+
   late List<AbsenceItem> _absences;
+  bool _isLoading = false;
+  int? _deletingIndex;
 
   @override
   void initState() {
     super.initState();
     _absences = List<AbsenceItem>.from(widget.initialAbsences);
+    if (widget.studentId != null) {
+      _loadStudentAbsences();
+    }
   }
 
-  void _removeAbsence(int index) {
-    if (index < 0 || index >= _absences.length) return;
+  Future<void> _loadStudentAbsences() async {
+    final int? studentId = widget.studentId;
+    if (studentId == null) return;
+
+    setState(() => _isLoading = true);
+
+    final rawMisses = await _professionalManager.getManagedStudentMisses(
+      studentId: studentId,
+    );
+
+    if (!mounted) return;
+
+    final String? err = _professionalManager.lastError;
+    if (err != null && err.isNotEmpty && rawMisses.isEmpty) {
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(err),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    final List<AbsenceItem> loaded = rawMisses
+        .map((m) => AbsenceItem.fromJson(m))
+        .toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+
+    setState(() {
+      _absences = loaded;
+      _isLoading = false;
+    });
+    widget.onAbsencesChanged?.call(List<AbsenceItem>.unmodifiable(_absences));
+  }
+
+  Future<void> _removeAbsence(int index) async {
+    if (index < 0 || index >= _absences.length || _deletingIndex != null) return;
+
+    final AbsenceItem item = _absences[index];
+    final int? studentId = widget.studentId;
+    final int? classId = item.classId;
+
+    if (studentId != null && classId != null) {
+      setState(() => _deletingIndex = index);
+
+      final bool deleted = await _professionalManager.deleteManagedStudentMiss(
+        studentId: studentId,
+        classId: classId,
+        dateSql: item.sqlDate,
+      );
+
+      if (!mounted) return;
+      setState(() => _deletingIndex = null);
+
+      if (!deleted) {
+        final String err = _professionalManager.lastError ??
+            'No se pudo eliminar la falta';
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(err),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+    }
+
     setState(() {
       _absences.removeAt(index);
     });
@@ -71,6 +147,11 @@ class _AbsencesPageState extends State<AbsencesPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_isLoading)
+                  LinearProgressIndicator(
+                    minHeight: 3,
+                    color: _accessibilityInfo.primaryColor,
+                  ),
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
@@ -135,7 +216,14 @@ class _AbsencesPageState extends State<AbsencesPage> {
                           const SizedBox(height: 16),
 
                           // Lista de objetos AbsenceItem
-                          if (_absences.isNotEmpty)
+                          if (_isLoading && _absences.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 48.0),
+                              child: Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                            )
+                          else if (_absences.isNotEmpty)
                             ...List.generate(_absences.length, (index) {
                               final AbsenceItem item = _absences[index];
                               return Padding(
@@ -146,6 +234,7 @@ class _AbsencesPageState extends State<AbsencesPage> {
                                   whiteBubbleBg: whiteBubbleBg,
                                   textCol: textCol,
                                   fScale: fScale,
+                                  isDeleting: _deletingIndex == index,
                                   onDelete: () => _removeAbsence(index),
                                 ),
                               );
@@ -205,6 +294,7 @@ class _AbsencesPageState extends State<AbsencesPage> {
     required Color whiteBubbleBg,
     required Color textCol,
     required double fScale,
+    required bool isDeleting,
     required VoidCallback onDelete,
   }) {
     return Container(
@@ -261,15 +351,28 @@ class _AbsencesPageState extends State<AbsencesPage> {
             ),
           ),
           const SizedBox(width: 6),
-          IconButton(
-            onPressed: onDelete,
-            tooltip: 'Eliminar falta',
-            icon: Icon(
-              Icons.delete_outline_rounded,
-              size: 32,
-              color: textCol,
+          if (isDeleting)
+            Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: textCol,
+                ),
+              ),
+            )
+          else
+            IconButton(
+              onPressed: onDelete,
+              tooltip: 'Eliminar falta',
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                size: 32,
+                color: textCol,
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -282,68 +385,27 @@ class _AbsencesPageState extends State<AbsencesPage> {
     required double fScale,
   }) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: pillBg,
         borderRadius: BorderRadius.circular(28),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            flex: 5,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-              decoration: BoxDecoration(
-                color: whiteBubbleBg,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                'Falta del dia\ndd/mm/yyyy',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14 * fScale,
-                  height: 1.2,
-                  fontWeight: FontWeight.w400,
-                  color: textCol,
-                ),
-              ),
-            ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        decoration: BoxDecoration(
+          color: whiteBubbleBg,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          'No hay faltas registradas',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 15 * fScale,
+            fontWeight: FontWeight.w400,
+            color: textCol,
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 4,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 20),
-              decoration: BoxDecoration(
-                color: whiteBubbleBg,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                'Clase',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14 * fScale,
-                  fontWeight: FontWeight.w400,
-                  color: textCol,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Icon(
-              Icons.delete_outline_rounded,
-              size: 32,
-              color: textCol,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -17,6 +17,20 @@ export default async function professionalAttendanceRoutes(fastify) {
 
     fastify.get('/managedStudents/:studentId/misses', {
         schema: {
+            querystring: {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                    from: {
+                        type: 'string',
+                        pattern: '^\\d{4}-\\d{2}-\\d{2}$'
+                    },
+                    to: {
+                        type: 'string',
+                        pattern: '^\\d{4}-\\d{2}-\\d{2}$'
+                    }
+                }
+            },
             params: {
                 type: 'object',
                 required: ['studentId'],
@@ -39,7 +53,8 @@ export default async function professionalAttendanceRoutes(fastify) {
             });
         }
 
-        const [startDate, endDate] = getDefaultReportStartAndEndDates();
+        const startDate = request.query.from ?? '2000-01-01';
+        const endDate = request.query.to ?? '2100-12-31';
         const misses = await getAttendanceMissesForStudent(studentId, startDate, endDate);
         return {
             total: misses.length,
@@ -83,7 +98,13 @@ export default async function professionalAttendanceRoutes(fastify) {
         /** @type {number} */ const tutorId = request.userId;
         /** @type {number} */ const classId = request.params.classId;
         const memberIds = await getClassMemberList(classId);
-        if(memberIds.indexOf(tutorId) === 1) {
+        const isMember = memberIds.some((member) => {
+            const memberId = (member !== null && typeof member === 'object')
+                ? (member.id ?? member.userId ?? member.user_id)
+                : member;
+            return Number(memberId) === Number(tutorId);
+        });
+        if (!isMember) {
             return reply.code(400).send({
                 error: 'Professional not in class'
             });
@@ -91,6 +112,9 @@ export default async function professionalAttendanceRoutes(fastify) {
 
         /** @type {{ date: string, missingStudentIds: number[] }} */
         const { date: missDate, missingStudentIds } = request.body;
+        if (missingStudentIds.length === 0) {
+            return { added: true };
+        }
         const result = await addAttendanceMissesForClass(classId, missDate, missingStudentIds);
         return { added: result };
     });
@@ -128,7 +152,13 @@ export default async function professionalAttendanceRoutes(fastify) {
             });
         }
         const memberIds = await getClassMemberList(classId);
-        if(memberIds.indexOf(tutorId) === 1) {
+        const isMember = memberIds.some((member) => {
+            const memberId = (member !== null && typeof member === 'object')
+                ? (member.id ?? member.userId ?? member.user_id)
+                : member;
+            return Number(memberId) === Number(tutorId);
+        });
+        if (!isMember) {
             return reply.code(400).send({
                 error: 'Professional not in class'
             });

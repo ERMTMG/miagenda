@@ -5,6 +5,7 @@ import '../api/arasaac_service.dart';
 import '../components/back_buttons.dart';
 import '../components/custom_app_bar.dart';
 import '../components/user_accesibility_info.dart';
+import '../api/professional_manager.dart';
 
 class AttendanceStudentItem {
   final String id;
@@ -121,18 +122,29 @@ class _RollCallPageState extends State<RollCallPage> {
 
   final UserAccessibilityInfo _accessibility = UserAccessibilityInfo();
   final ArasaacService _arasaacService = ArasaacService();
+  final ProfessionalManager _professionalManager = ProfessionalManager();
 
   ArasaacPictogram? _pictoClase;
   late List<AttendanceStudentItem> _students;
+  late DateTime _selectedDate;
   int _currentPage = 0;
+  bool _isLoadingStudents = false;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
-    final List<AttendanceStudentItem> provided = widget.students ?? const [];
-    _students = provided.isNotEmpty
-        ? List<AttendanceStudentItem>.from(provided)
-        : List<AttendanceStudentItem>.from(RollCallPage.defaultStudents);
+    _selectedDate = DateTime.now();
+
+    if (widget.students != null) {
+      _students = List<AttendanceStudentItem>.from(widget.students!);
+    } else if (widget.classId != null && widget.classId!.trim().isNotEmpty) {
+      _students = [];
+      _loadClassStudentsFromApi();
+    } else {
+      _students = List<AttendanceStudentItem>.from(RollCallPage.defaultStudents);
+    }
+
     _loadClassPictogram();
   }
 
@@ -140,15 +152,46 @@ class _RollCallPageState extends State<RollCallPage> {
   void didUpdateWidget(covariant RollCallPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.students != oldWidget.students) {
-      final List<AttendanceStudentItem> provided = widget.students ?? const [];
-      _students = provided.isNotEmpty
-          ? List<AttendanceStudentItem>.from(provided)
-          : List<AttendanceStudentItem>.from(RollCallPage.defaultStudents);
+      if (widget.students != null) {
+        _students = List<AttendanceStudentItem>.from(widget.students!);
+      } else if (widget.classId != null && widget.classId!.trim().isNotEmpty) {
+        _loadClassStudentsFromApi();
+      } else {
+        _students =
+        List<AttendanceStudentItem>.from(RollCallPage.defaultStudents);
+      }
       final int maxPage = _totalPages - 1;
       if (_currentPage > maxPage) {
         _currentPage = maxPage < 0 ? 0 : maxPage;
       }
     }
+  }
+
+  Future<void> _loadClassStudentsFromApi() async {
+    final int? parsedClassId = int.tryParse((widget.classId ?? '').trim());
+    if (parsedClassId == null) return;
+
+    setState(() => _isLoadingStudents = true);
+
+    final members = await _professionalManager.getClassMembers(parsedClassId);
+    if (!mounted) return;
+
+    final List<AttendanceStudentItem> loaded = members
+        .whereType()
+        .map((raw) {
+      final map = Map<String, dynamic>.from(raw);
+      return AttendanceStudentItem.fromMap({
+        ...map,
+        'isPresent': false,
+      });
+    })
+        .toList();
+
+    setState(() {
+      _students = loaded;
+      _currentPage = 0;
+      _isLoadingStudents = false;
+    });
   }
 
   Future<void> _loadClassPictogram() async {
@@ -178,7 +221,33 @@ class _RollCallPageState extends State<RollCallPage> {
     return _students.sublist(start, end);
   }
 
+  String _formatDisplayDate(DateTime date) {
+    final DateTime now = DateTime.now();
+    final bool isToday =
+        date.year == now.year && date.month == now.month && date.day == now.day;
+    final String dd = date.day.toString().padLeft(2, '0');
+    final String mm = date.month.toString().padLeft(2, '0');
+    final String yyyy = date.year.toString().padLeft(4, '0');
+    return isToday ? 'Hoy · $dd/$mm/$yyyy' : '$dd/$mm/$yyyy';
+  }
+
+  Future<void> _pickAttendanceDate() async {
+    final DateTime now = DateTime.now();
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(now.year - 1, 1, 1),
+      lastDate: DateTime(now.year + 1, 12, 31),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _selectedDate = picked;
+      });
+    }
+  }
+
   void _toggleStudentAttendance(int globalIndex) {
+    if (_isSubmitting) return;
     if (globalIndex < 0 || globalIndex >= _students.length) return;
     final AttendanceStudentItem current = _students[globalIndex];
     final bool nextPresent = !current.isPresent;
@@ -212,9 +281,57 @@ class _RollCallPageState extends State<RollCallPage> {
     }
   }
 
-  void _onFinishPressed() {
+  Future<void> _onFinishPressed() async {
+    if (_isSubmitting) return;
+
     final List<AttendanceStudentItem> snapshot =
     List<AttendanceStudentItem>.unmodifiable(_students);
+    final int? parsedClassId = int.tryParse((widget.classId ?? '').trim());
+
+    if (parsedClassId != null) {
+      final List<int> missingStudentIds = _students
+          .where((s) => !s.isPresent)
+          .map((s) => int.tryParse(s.id.trim()))
+          .whereType<int>()
+          .toList();
+
+      setState(() => _isSubmitting = true);
+
+      final bool saved =
+      await _professionalManager.submitClassAttendanceMisses(
+        classId: parsedClassId,
+        missingStudentIds: missingStudentIds,
+        date: _selectedDate,
+      );
+
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+
+      if (!saved) {
+        final String err = _professionalManager.lastError ??
+            'No se pudo guardar la lista de asistencia';
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(err),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      final int presentCount = _students.length - missingStudentIds.length;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Lista guardada: $presentCount presentes, ${missingStudentIds.length} faltas',
+          ),
+          backgroundColor: const Color(0xFF2E7D32),
+        ),
+      );
+    }
+
     if (widget.onFinishAttendance != null) {
       widget.onFinishAttendance!(snapshot);
       return;
@@ -266,7 +383,7 @@ class _RollCallPageState extends State<RollCallPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Cabecera superior: Botón volver + pictograma clase + título de clase
+                  // Cabecera superior: Botón volver + pictograma clase + título y fecha
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -275,15 +392,58 @@ class _RollCallPageState extends State<RollCallPage> {
                       _buildClassHeaderBadge(textCol, panelBg),
                       const SizedBox(width: 14),
                       Expanded(
-                        child: Text(
-                          widget.classTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 22 * fScale,
-                            fontWeight: FontWeight.w400,
-                            color: textCol,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.classTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 22 * fScale,
+                                fontWeight: FontWeight.w400,
+                                color: textCol,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: _isSubmitting ? null : _pickAttendanceDate,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: paginationBg,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.calendar_today_rounded,
+                                      size: 14,
+                                      color: textCol,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        _formatDisplayDate(_selectedDate),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13 * fScale,
+                                          fontWeight: FontWeight.w500,
+                                          color: textCol,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -315,37 +475,58 @@ class _RollCallPageState extends State<RollCallPage> {
 
                         const SizedBox(height: 12),
 
+                        if (_isLoadingStudents)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 56.0),
+                            child: Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                          )
+                        else if (_students.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 48.0),
+                            child: Text(
+                              'No hay alumnos en esta clase',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 16 * fScale,
+                                color: textCol,
+                              ),
+                            ),
+                          )
+                        else
                         // Cuadrícula 3x3 de 9 huecos por página
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: _studentsPerPage,
-                          gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            crossAxisSpacing: 10,
-                            mainAxisSpacing: 12,
-                            childAspectRatio: 0.78,
-                          ),
-                          itemBuilder: (context, slotIndex) {
-                            if (slotIndex < pageStudents.length) {
-                              final int globalIndex = pageStartIndex + slotIndex;
-                              final AttendanceStudentItem student =
-                              pageStudents[slotIndex];
-                              return _buildStudentTile(
-                                student: student,
-                                slotBg: slotBg,
-                                textCol: textCol,
-                                btnScale: btnScale,
-                                fScale: fScale,
-                                onTap: () =>
-                                    _toggleStudentAttendance(globalIndex),
-                              );
-                            }
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: _studentsPerPage,
+                            gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 12,
+                              childAspectRatio: 0.78,
+                            ),
+                            itemBuilder: (context, slotIndex) {
+                              if (slotIndex < pageStudents.length) {
+                                final int globalIndex =
+                                    pageStartIndex + slotIndex;
+                                final AttendanceStudentItem student =
+                                pageStudents[slotIndex];
+                                return _buildStudentTile(
+                                  student: student,
+                                  slotBg: slotBg,
+                                  textCol: textCol,
+                                  btnScale: btnScale,
+                                  fScale: fScale,
+                                  onTap: () =>
+                                      _toggleStudentAttendance(globalIndex),
+                                );
+                              }
 
-                            return _buildEmptyStudentSlot(slotBg: slotBg);
-                          },
-                        ),
+                              return _buildEmptyStudentSlot(slotBg: slotBg);
+                            },
+                          ),
 
                         const SizedBox(height: 16),
 
@@ -406,7 +587,9 @@ class _RollCallPageState extends State<RollCallPage> {
                     label: 'Terminar de pasar lista',
                     child: InkWell(
                       borderRadius: BorderRadius.circular(28),
-                      onTap: _onFinishPressed,
+                      onTap: _isSubmitting || _isLoadingStudents
+                          ? null
+                          : _onFinishPressed,
                       child: Container(
                         constraints: BoxConstraints(
                           minHeight: 54 * btnScale,
@@ -420,7 +603,16 @@ class _RollCallPageState extends State<RollCallPage> {
                           borderRadius: BorderRadius.circular(28),
                         ),
                         alignment: Alignment.center,
-                        child: Text(
+                        child: _isSubmitting
+                            ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: textCol,
+                          ),
+                        )
+                            : Text(
                           'Terminar',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
