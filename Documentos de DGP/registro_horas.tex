@@ -1,0 +1,501 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+\usepackage{longtable}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Registro de horas}
+\subtitle{Periodo anterior a la primera iteración}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Introducción}
+    Este documento lista las horas dedicadas al proyecto de forma individual y colectiva en el periodo de trabajo anterior a la primera iteración. Esto incluye las reuniones ordinarias, extraordinarias y el trabajo realizado fuera de éstas.
+    
+    \section{Iteración 0}
+    Se han sustentado un total de \textbf{cuatro reuniones ordinarias} en las clases prácticas de la asignatura DGP, cada una con dos horas de duración. Adicionalmente se han organizado varias \textbf{reuniones extraordinarias telemáticas}, cuya duración combinada estimamos de tres horas. Teniendo estas once horas de reuniones en cuenta, estimamos las horas dedicadas por cada miembro.
+    \begin{itemize}
+        \item \textbf{Lucía Expósito:} 12 horas (\textit{Redacción de actas})
+        \item \textbf{Manuel López:} 13 horas (\textit{Visitas al colegio, revisión de documentos})
+        \item \textbf{Gabriel Alejandro Pasco:} 12 horas (\textit{Gestión de Jira})
+        \item \textbf{Lucía Pérez-Victoria:} 13 horas (\textit{Visitas al colegio, documento de accesibilidad})
+        \item \textbf{Eduardo Rodríguez:} 15 horas (\textit{Creación de plantilla de documento, redacción de mayoría de la propuesta técnica})
+        \item \textbf{Carlos Romero:} 13 horas (\textit{Redacción de propuesta de solución})
+    \end{itemize}
+
+    Sumando todo, vemos que el total de horas dedicadas por el grupo asciende a \textbf{78 (setenta y ocho) horas}.
+
+    \section{Iteración 1}
+    \subsection{Lucía Expósito}
+        \begin{table}[H]
+        \begin{tabular}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+            Redacción del acta de reuniones del 29 de octubre & 15 minutos & 15 minutos & 29/10/26 \\
+            \hline
+            Añadir \textbf{Beneficios y beneficiarios} & 30 minutos & 30 minutos & 30/10/26 \\
+            \hline
+            Especificar todas las herramientas empleadas & 10 minutos & 10 minutos & 30/10/26 \\
+            \hline
+            Concretar las \textbf{responsabilidades de cada rol} & 30 minutos & 40 minutos & 30/10/26 \\
+            \hline
+            Especificar archivos que mirar en GitHub & 10 minutos & 10 minutos & 30/10/26 \\
+            \hline
+            Implementación de las funciones para unir la API para la creación de clases  & 45 minutos & 3 horas & 11/11/26 \\
+            \hline
+            Implementación de las funciones para unir la API para la modificación de clases  & 45 minutos &  1 hora y 30 minutos & 11/11/26 \\
+            \hline
+            Implementación de las funciones para unir la API para la eliminación de clases & 45 minutos & 1 hora y 30 minutos & 11/11/26 \\
+        \hline
+        \end{tabular}
+    \end{table}
+    \subsection{Manuel López}
+    (Provisional)2 horas haciendo y arreglando diagrama de Pert. 1 hora testeando API. 4 horas revisando, arreglando y redactando documentos primera iteración.
+        \begin{table}[H]
+        \begin{tabular}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+            Elaboración y arreglos del diagrama de Pert & 30 minutos & 2 horas & 04/11/26 \\
+            \hline
+            Testeo de la API & 1 hora & 1 hora & 05/11/26 \\
+            \hline
+            Revisión, arreglo y redacción de documentos de la primera iteración &  $\approx$2 horas & $\approx$4 horas & 29/10/26 - 11/11/2026 \\
+        \hline
+        \end{tabular}
+    \end{table}
+    \subsection{Gabriel Alejandro Pasco}
+        \begin{table}[H]
+        \begin{tabular}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+            Diseño de Wireframes de inicio de sesión por defecto e inicio de sesión accesible & 1 hora  & 1 hora y 30 minutos & 30/10/26 \\
+            \hline
+            Diseño de Wireframes del menu de administrador, usuario y clase, además de la alta de usuarios y clases
+             & 4 hora & 2 horas & 31/10/26 \\
+            \hline
+            Implementación del inicio de sesión por defecto, el menú de administrador, usuarios y clases
+             & 5 horas & 2 hora y media & 01/11/26 \\
+            \hline
+            Diseño de los Wireframes de menu de clases, modificación de usuario y clases & 2 horas & 1 hora y media & 01/11/26 \\
+            \hline
+            Añadir los requisitos funcionales de las funcionalidades de la  \textbf{propuesta de valor} & 40 minutos & 55 minutos & 02/11/26 \\
+            \hline
+            Creación de los wireframes de dar alta y modificación de usuario y clase & 1 hora y media & 30 minutos & 02/11/26\\
+            \hline
+            Creacioón de los wireframes de dar alta y modificar tarea & 1 hora & 40 minutos & 03/11/26\\
+            \hline
+            Implementación del menu de de clases y usuarios & 1 horas y media & 1 hora y media & 06/11/26\\
+            \hline
+            Implementación del menu de alta y modificación de tareas & 1 hora & 1 hora y media & 07/11/26\\
+            \hline
+            Implementación del menu de estudiante, profesional y vista del estudiante para el profesional & 2 horas & 2 horas & 08/11/26\\
+            \hline
+            Modificación de la interfaz de la alta de clases & 20 minutos & 15 minutos & 11/11/26\\
+            \hline
+            Implementación de la conexión con la api de ARASAAC & 1 hora & 20 minutos & 11/11/26\\
+            
+            
+
+        \hline
+        \end{tabular}
+    \end{table}
+    \subsection{Lucía Pérez-Victoria}
+
+    \begin{longtable}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endfirsthead
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endhead
+        Creación a mano del logotipo del equipo & 30 minutos & 2 horas & 2/11/26 \\
+        \hline
+        Rediseño de los wireframes de inicio de sesión; diseño del formato de contraseña y de la selección accesible de usuario; retoques a las interfaces del menú de administrador creadas por Gabriel & 1 hora & 2 horas & 3/11/26 \\
+        \hline
+        Cambios en las interfaces de creación y modificación de tareas, y diseño del wireframe para seleccionar pictogramas, definir los pasos y establecer planes alternativos & 1 hora & 1 hora y 20 minutos & 5/11/26 \\
+        \hline
+        Diseño de la página principal del alumno y de las vistas diaria y semanal, con un nivel mínimo de accesibilidad & 2 horas & 2 horas y 45 minutos & 6/11/26 \\
+        \hline
+        Diseño de la vista desplegada de una tarea y de la ventana que aparece al terminarla & 1 hora & 1 hora y 5 minutos & 7/11/26 \\
+        \hline
+        Diseño de la página principal del profesor & 30 minutos & 50 minutos & 9/11/26 \\
+        \hline
+        Diseño de la página principal del tutor & 30 minutos & 1 hora & 10/11/26 \\
+        \hline
+        Incorporación de la planificación en texto de la siguiente iteración al documento de planificación interna elaborado por Manuel López & 10 minutos & 20 minutos & 11/11/26 \\
+        \hline
+    \end{longtable}
+    \subsection{Eduardo Rodríguez}
+    \begin{longtable}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endfirsthead
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endhead
+            Diseño de la estructura de la base de datos (junto con Manuel López) & 1 hora & 1 hora 30 minutos & Antes del 24/10/26 \\
+            \hline
+            Creación de la base de datos en el servidor & 2 hora & 1 hora y 30 minutos & Antes del 29/10/26 \\
+            \hline
+            Investigación sobre Node.js y herramientas para desarrollo del servidor API & 30 minutos & 30 minutos & Antes del 30/10/26 \\
+            \hline
+            Creación del proyecto de servidor API e implementación de la estructura base & 2 horas & 1 hora y 30 minutos & Antes del 1/11/26 \\
+            \hline
+            Corrección de documentos de la entrega pre-primera iteración (especificación de requisitos de información y planificación, cambios en el diagrama de arquitectura) & 30 minutos & 1 hora & Antes del 1/11/26 \\
+            \hline
+            Trabajo reunido de corrección de documentos & - & 3 horas & 2/11/26 \\
+            \hline
+            Implementación del inicio de sesión en la API & 2 horas & 2 horas & 3/11/26 \\
+            \hline
+            Implementación de adición de usuarios en la API & 1 hora & 1 hora y 40 minutos & 4/11/26 \\
+            \hline
+            Arreglo de errores & - & 40 minutos & 5/11/26 \\
+            \hline
+            Implementación de funcionalidad para añadir, consultar y modificar clases en la API & 3 horas & 2 horas 5 minutos & 5/11/26 \\
+            \hline
+            Documentación interna de la API & 30 minutos & 45 minutos & 6/11/26 \\
+            \hline
+            Implementación de funcionalidad para eliminar clases en la API & 30 minutos & 15 minutos & 6/11/26 \\
+            \hline
+            Implementación de funcionalidad para modificar usuarios en la API & 1 hora & 1 hora 20 minutos & 7/11/26 \\
+            \hline
+            Implementación de funcionalidad para consultar tareas en la API & 1 hora 30 minutos & 2 horas & 8/11/26 \\
+            \hline   
+            Implementación de funcionalidad para perfiles en API: ver información de perfil, cambiar contraseña & 1 hora & 1 hora & 9/11/26 \\
+            \hline
+            Implementación de funcionalidad adicional para consulta de tareas en API: Filtros y formas de ordenación & 1 hora & 40 minutos & 9/11/26 \\
+            \hline
+            Implementación de funcionalidad de creación de tareas para estudiantes en API & 1 hora 30 minutos & 1 hora 15 minutos & 10/11/26 \\
+            \hline
+            Implementación de funcionalidad de creación de tareas para tutores en API & 30 minutos & 30 minutos & 10/11/26 \\
+            \hline
+            Implementación de comprobación de horario escolar en tareas para la API & 30 minutos & 45 minutos & 10/11/26 \\
+            \hline
+            Redacción de documentación externa para la API del servidor y registro de horas & 1 hora 30 minutos & 1 hora 30 minutos & 11/11/26 \\
+            \hline
+    \end{longtable}
+    \subsection{Carlos Romero}
+    \begin{table}[H]
+        \begin{tabular}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+            Redacción de la sección de \textbf{Estudio etnográfico} & 30 minutos & 40 minutos & 30/10/26 \\
+            \hline
+            Especificar mejor las \textbf{tareas} y añadirlas al \textbf{diagrama de Gantt} & 1 hora & 1 hora y 40 minutos & 02/11/26 \\
+            \hline
+            Ayudar al diseño de la \textbf{API intermedia preliminar} & 1 hora y media & 1 hora & 31/10/26 \\
+            \hline
+            Arreglar la \textbf{Propuesta de Solución} & 1 hora & 1 hora y 10 minutos & 04/11/26 \\
+            \hline
+            Crear el \textbf{documento de cambios} & 10 minutos & 12 minutos & 05/11/26 \\
+            \hline
+            Arreglar la redacción del documento de \textbf{Planificación interna} & 30 minutos & 45 minutos & 05/11/26 \\
+            \hline
+            Implementar la cookie & 15 minutos & 5 minutos & 07/11/26 \\
+            \hline
+            Añadir la funcionalidad de login & 10 minutos & 5 minutos & 07/11/26 \\
+            \hline
+            Añadir la funcionalidad de listar usuarios & 5 minutos & 10 minutos & 07/11/26 \\
+            \hline
+            Añadir la funcionalidad de dar de alta & 30 minutos & 2 horas & 08/11/26 \\
+            \hline
+            Implementar el obtener la información de un usuario concreto dentro de la API & 5 minutos & 5 minutos & 09/11/26\\
+            \hline
+            Implementar la modificación de usuarios & 1 hora & 30 minutos & 10/11/26 \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    \section{Iteración 2}
+    \subsection{Carlos Romero}
+         \begin{longtable}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endfirsthead
+                \hline
+                Arreglar la funcionalidad de listar clases & 30 minutos & 1 hora & 15/11/2026 \\
+                \hline
+                Arreglar la funcionalidad de crear clases & 30 minutos & 20 minutos & 15/11/2026 \\
+                \hline
+                Arreglar la funcionalidad de borrar clases & 10 minutos & 5 minutos & 15/11/2026 \\ 
+                \hline
+                Arreglar la funcionalidad de moficar clases & 20 minutos & 10 minutos & 15/11/2026 \\
+                \hline
+                Implementar el sistema de páginas en la lista de usuarios & 30 minutos & 10 minutos & 19/11/2026 \\ 
+                \hline
+                Implementar el buscador y el sistema de filtros en la lista de usuarios & 1 hora & 40 minutos & 19/11/2026 \\ 
+                \hline
+                Cambiar buscadores dinámicos a la hora de asignar profesionales y alumnos & 30 minutos & 1 hora & 19/11/2026 \\ 
+                \hline
+                Implementar el buscador y el sistema de filtros en el listado de clases & 30 minutos & 20 minutos & 19/11/2026\\ 
+                \hline
+                Implementar la creación de tareas por parte del alumno & 1 hora & 1 hora y 30 minutos & 29/11/2026 \\
+                \hline
+                Implementar la lista de tareas para el día actual por parte del alumno & 20 minutos & 50 minutos & 29/11/2026 \\
+                \hline
+                Implementar la modificación de tareas por parte del alumno & 30 minutos & 40 minutos & 29/11/2026 \\
+                \hline
+                Implementar la eliminación de tareas por parte del alumno & 5 minutos & 20 minutos & 29/11/2026 \\
+                \hline
+                Implementar el seguimiento de tareas marcando los pasos completados & 15 minutos & 15 minutos & 29/11/2026 \\
+                \hline
+                Implementar la visualización semanal de tareas por parte del alumno & 5 minutos & 15 minutos & 29/11/2026 \\
+                \hline
+                Implementar el menú del profesor & 5 minutos & 15 minutos & 01/12/2026 \\
+                \hline
+                Implementar la gestión de perfiles & 20 minutos & 30 minutos & 01/12/2026 \\
+                \hline
+                Implementar la funcionalidad de profesor crear tarea para alumno & 30 minutos & 1 hora & 01/12/2026 \\
+                \hline
+                Implementar la funcionalidad de profesor ver horario de un alumno & 15 minutos & 30 minutos & 02/12/2026 \\
+                \hline
+                Implementar la funcionalidad de profesor ver tareas creadas para un alumno & 20 minutos & 10 minutos & 02/12/2026 \\
+                \hline
+                Implementar la funcionalidad de profesor ver clase & 10 minutos & 30 minutos & 02/12/2026 & 01/12/2026\\
+                \hline
+                Implementar la funcionalidad de profesor crear tarea para clase & 20 minutos & 30 minutos & 01/12/2026\\
+                \hline
+                Implementar la funcionalidad de profesor ver tareas de una clase & 10 minutos & 20 minutos & 01/12/2026\\
+                \hline
+                Implementar la funcionalidad de tutor crear tarea para alumno & 20 minutos & 5 minutos & 01/12/2026 \\
+                \hline
+                Implementar la funcionalidad de tutor ver horario de un alumno & 15 minutos & 5 minutos & 02/12/2026 \\
+                \hline
+                Implementar la funcionalidad de tutor ver tareas creadas para un alumno & 20 minutos & 5 minutos & 02/12/2026 \\
+                \hline
+                Implementar la funcionalidad de alumno ver tareas creadas por profesionales/tutores & 20 minutos & 10 minutos & 01/12/2026\\
+                \hline
+        \end{longtable}
+
+    \subsection{Eduardo Rodríguez}
+    \begin{longtable}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endfirsthead
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endhead
+            Modificación del esquema de clases en la base de datos y cambio correspondiente en la API & 1 hora & 1 hora & 13/11/26 \\
+            \hline
+            Adición de filtros en consulta de usuarios y clases para API & 30 minutos & 45 minutos & 14/11/26 \\
+            \hline
+            Modificación ligera del diseño de la base de datos y la API & 1 hora & 30 minutos & 14/11/26 \\
+            \hline
+            Adición de funcionalidad para la configuración de los alumnos en el \textit{back-end}& 1 hora & 1 hora 15 minutos & 14/11/26 \\
+            \hline
+            Adición de funcionalidad para crear tareas en masa para una clase en el \textit{back-end} & 1 hora 30 minutos & 1 hora 15 minutos & 15/11/26 \\
+            \hline
+            Adición de funcionalidad para crear pasos de tareas en la API & 1 hora & 1 hora 30 minutos & 16/11/26 \\
+            \hline
+            Adición de comprobación en el lado del servidor para que las tareas no se intersequen & 1 hora & 40 minutos & 16/11/26 \\
+            \hline
+            Adición de consulta para tareas individuales y eliminación de pasos de tareas en la API & 1 hora & 45 minutos & 17/11/26 \\
+            \hline
+            Adición de modificación de tareas en la API & 30 minutos & 45 minutos & 17/11/26 \\
+            \hline
+            Diseño preliminar de API para tareas recurrentes & 30 minutos & 20 minutos & 20/11/26 \\
+            \hline
+            Documentación del código fuente de la API & 30 minutos & 30 minutos & 20/11/26 \\
+            \hline
+            Investigación para tareas automáticas del servidor & 1 hora & 1 hora & 21/11/26 \\
+            \hline
+            Implementación preliminar de generación de tareas a partir de tareas recurrentes en el servidor & 1 hora & 1 hora 30 minutos & 22/11/26 \\
+            \hline
+            Eliminación del campo de descripción para las tareas & 30 minutos & 15 minutos & 24/11/26 \\
+            \hline
+            Adición de tareas alternativas en el lado del servidor & 1 hora & 45 minutos & 24/11/26 \\
+            \hline
+            Pulimento de la implementación de la generación a partir de tareas recurrentes& 30 minutos & 45 minutos & 25/11/26 \\
+            \hline
+            \textit{Setup} para el trabajo automático de generación de tareas & 15 minutos & 15 minutos & 25/11/26 \\
+            \hline
+            Adición de estado de completitud para pasos individuales de tareas en la base de datos y la API & 30 minutos & 25 minutos & 26/11/26 \\
+            \hline
+            Cambio íntegro del diseño de la base de datos para acomodar los cambios de requisitos de la reunión del 27/11 & 1 hora & 1 hora 30 minutos & 27/11/26 \\
+            \hline
+            Implementación del cambio de diseño en la base de datos real & 1 hora & 30 minutos & 27/11/26 \\
+            \hline
+            Cambio íntegro del diseño de la API para acomodar los cambiio de requisitos de la reunión del 27/11 & 45 minutos & 30 minutos & 28/11/26 \\
+            \hline
+            Eliminación de código inutilizado por los cambios de requisitos e implementación de consulta y adición de tareas nuevas en la API & 1 hora & 1 hora 30 minutos & 28/11/26 \\
+            \hline
+            Implementación del resto de operaciones básicas sobre las nuevas tareas en la API & 1 hora & 1 hora & 29/11/26 \\
+            \hline
+            Diseño de API para tareas sugeridas & 30 minutos & 25 minutos & 30/11/26 \\
+            \hline
+            Implementación de operaciones de consulta y adición de tareas sugeridas & 1 hora & 1 hora & 30/11/26 \\
+            \hline
+            Implementación de consulta de tareas sugeridas por parte del alumno & 20 minutos & 30 minutos & 30/11/26 \\
+            \hline
+            Adición de pasos para tareas sugeridas en el lado del servidor & 1 hora & 35 minutos & 1/12/26 \\
+            \hline
+            Adición de incorporación de tareas sugeridas en horario de alumnos en la API & 30 minutos & 25 minutos & 1/12/26 \\
+            \hline
+            Implementación de consulta para tarea sugerida específica en la API & 1 hora & 50 minutos & 1/12/26 \\
+            \hline
+            Cambios a propuesta técnica & 1 hora & 1 hora 10 minutos & 2/12/26 \\
+            \hline
+            Redacción de actas de revisión y retrospectiva del sprint & 1 hora & 1 hora 30 minutos & 2/12/26 \\
+            \hline
+    \end{longtable}
+
+    \subsection{Gabriel Alejandro Pasco}
+        \begin{table}[H]
+        \begin{tabular}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+            Creación de tareas en JIRA & 1 hora y media & 1 hora (8:30-9:30)  & 12/11/2026 \\
+        \hline
+            Modificación de wireframes para la alta y modificacion de tareas, añadir navegación a los wireframes, añadir busqueda y filtro a los wireframes de vista de administrador para los usuarios y clases. & 2 horas & 1 hora y media (11:00-12:30) & 13/11/2026 \\
+        \hline
+            Modificación del menu de usuario y clase para añadir un buscador y sistema de filtrado & 2 horas & 1 hora 30 minutos (17:00-18:10) & 14/11/2026\\
+
+        \hline
+            Modificación del menu de usuario y clase para añadir el sistema de paginación & 50 minutos & 1 hora 10 minutos (17:00-18:10) & 15/11/2026\\
+
+        \hline
+            Modificación del alta tarea para separar seleccion de pictogramas, favoritos y recientes tal y como está en el wireframe actualizado. Adaptación de la interfaz de alta tarea para concordar con los datos de la base de datos, además de la consiguiente modificación del wireframe & 3 horas & 2 horas 23 minutos (17:12 - 19:35) & 16/11/2026 \\
+
+        \hline
+             Creación de login accesible y conexion con el login & 1 hora 10 minutos & 1 hora y 18 minutos (21:32-22:50) & 16/11/2026\\
+
+        \hline
+             Modificación de wireframes e interfaz de inicio de sesión accesible para eliminar ambigüedad de borrado. & 50 minutos & 1 hora (10:30-11:30) & 20/11/2026\\
+
+        \hline
+             Creación de menu de tutores y profesionales tal y como estan en los wireframes, modificación de la interfaz de horario de estudiantes & 3 horas & 2 horas (9:30-11:30) & 21/11/2026\\
+        
+        \hline
+             Refactorización del código creando componentes para evitar repetición del código. & 30 minutos & 1 hora (15:00-16:00) & 22/11/2026\\
+            
+        \hline
+             Creación de wireframe de perfil y adaptación e implementación a flutter ( profile.dart ) & 1 hora & 30 minutos (10:45-11:15) & 23/11/2026\\
+        \hline
+             Modificación en el perfil de usuario segun los wireframes, participacion en reunion. & 2 horas & 2 horas (8:30-10:30) & 25/11/2026\\
+            
+        \hline
+             Implementación de la funcionalidad de aumentar y disminuir tamaño de botones y texto desde el menu de accesibilidad de usuario, ademas de un acercamiento a los temas de colores de la app (solo en el menu de accesibilidad) & 3 horas y media & 1 hora 23 minutos (17:30-18:53) & 25/11/2026\\
+
+        \hline
+            Cambios en el menu de login accesible, creación de cuatro páginas para que el estudiante introduzca como se ha sentido ese dia, cambios relativos al menu de accesibilidad del usuario. & 2 horas y media & 4 horas (19:00-23:00) & 27/11/2026\\
+            
+        \hline
+            Mejoras en el menu de accesibilidad para añadir distinta forma de cambiar el tamaño, añadido gestión interna del input de duración y fecha/hora de inicio de tareas & 1 horas y media & 2 horas (9:30-11:30) & 28/11/2026\\
+            
+        \hline
+            Cambios de calidad a las paginas relativas a la elección de pictograma (quitado los campos grises al no seleccionar pictogramas). Ahora se puede acceder a la alta de tareas a partir de la creación de tareas para una clase por el profesor & 2 horas & 2 horas (15:00 - 17:00) & 28/11/2026\\
+            
+        \hline
+            Añadida barra de busqueda a la vista de alumnos de un profesional, añadida coneccion de ver el perfil del alumno al profile.dart & 1 hora y media & 2 horas (10:30-12:30) & 29/11/2026\\
+
+        \hline
+            Añadidos vista de horario diario y semanal en modo lectura del alumno para los profesores y tutores. Añadido el botón de visualizar horario al profile. & 1 hora & 50 minutos (9:45-10:35) & 30/11/2026\\
+        
+        \hline
+            Añadido colores de accesibilidad por toda la interfaz, realizado cambios menores de disposición de botones & 2 horas & 3 horas y media (10:00-13:30) & 01/11/2026\\
+
+        \hline
+            Añadido la vista del conjunto de tareas de una clase, corregido bug que mostraba un menu de creación de tareas distinto para la creacion de tareas de clase y alumno especificos. & 30 minutos & 30 minutos (20:30-21:00) & 01/11/2026\\
+
+        \hline
+             Mejoras de accesibilidad añadiendo pictogramas a algunos botones (crear tarea accesible) & 1 hora & 1 hora (10:30-11:30) & 02/11/2026\\
+        
+        \hline
+             Cambios menores en la interfaz (cambios en iconos y pictogramas, además de arreglar bugs), Adición y modificación de historias de usuario en jira y en el documento del product backlog. & 2 horas & 4 horas (16:00 - 20:00) & 02/11/2026
+        
+        
+        
+
+        
+            
+        
+                         
+        \end{tabular}
+    \end{table}
+
+
+\subsection{Lucía Expósito}
+        \begin{table}[H]
+        \begin{tabular}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+            Creación del diagrama de casos general & Media hora & 45 minutos & 02/12/2026 \\
+        \hline
+            Creación del diagrama de casos de usos de la administración de usuarios & Media hora & 40 minutos & 02/12/2026 \\   
+        \hline
+            Creación del diagrama de casos de usos de la administración de clases & Media hora & 45 minutos & 02/12/2026 \\   
+        \hline
+            Creación del diagrama de usos de autenticación y cuentas & Media hora & 40 minutos & 02/12/2026 \\  
+        \hline
+            Creación del diagrama de usos de gestión de alumnos & Media hora & 45 minutos & 02/12/2026 \\  
+        \hline
+            Creación del diagrama de usos de gestión de profesionales & Media hora & 45 minutos & 02/12/2026 \\
+        \hline
+            Creación del diagrama de usos de la agenda & Media hora & 40 minutos & 02/12/2026 \\
+        \hline
+            Creación del diagrama de usos de la gestión de tareas & Media hora & 40 minutos & 02/12/2026 \\
+        \hline
+            Creación del diagrama de usos de configuración y accesibilidad & Media hora & 35 minutos & 02/12/2026 \\
+        \hline
+            Creación del diagrama de usos de la gestión de tareas recurrentes & Media hora & 45 minutos & 02/12/2026 \\
+        \hline
+            Creación del diagrama de usos de la personalización del alumno & Media hora & 30 minutos & 02/12/2026 \\
+        \end{tabular}
+    \end{table}
+\end{document}

@@ -1,0 +1,67 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{../packages/sleek}
+\usepackage{../packages/sleek-title}
+\usepackage{../packages/sleek-theorems}
+\usepackage{../packages/sleek-listings}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\IfFileExists{../resources/logo_ugr.pdf}{\logo{../resources/logo_ugr.pdf}}{\logo{resources/logo_ugr.pdf}}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Acta}
+\subtitle{Reunión del 8 de octubre de 2026}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Introducción}
+    En este acta se detalla la \textbf{reunión ordinaria} del 8 de octubre de 2026 en el aula 2.7 de la ETSIIT. El objetivo de la reunión fue discutir la visita realizada recientemente al Colegio Purísima Concepción y comenzar a rellenar la propuesta técnica.
+    
+    \section{Acta}
+    En primer lugar la gestora de accesibilidad y el gestor de calidad informaron al resto del grupo sobre la visita al colegio Fundación Purísima Concepción. Explicaron que la mayoría de alumnos del centro padecen de discapacidad intelectual, aunque algunos tenían discapacidad motora. Hablaron de las diferentes herramientas que se emplean para facilitar su comunicación y organización y también de lo que los profesores y alumnos esperaban de la aplicación. Las nuevas peticiones incluyeron: 
+    \begin{itemize}
+        \item La posibilidad de usar grabaciones de voz en lugar de texto.
+        \item La inclusión de un mapa del centro durante la tarea de visitas guiadas.
+    \end{itemize}
+
+    Posteriormente el equipo comenzó a trabajar en la propuesta técnica del proyecto, específicamente la compilación de una lista de requisitos funcionales para el sistema. 
+
+    Eduardo Rodríguez y Gabriel Alejandro Pasco se encargaron de la redacción de la propuesta y Lucía Expósito del acta de reuniones. Todos los miembros del equipo debatieron y negociaron los aspectos de la propuesta hasta que todos estuvieron conformes con el resultado. Los resultados de dichas discusiones se pueden comprobar en el documento correspondiente a la propuesta técnica.
+\end{document}

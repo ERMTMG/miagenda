@@ -1,0 +1,55 @@
+\documentclass[a4paper,12pt]{report}
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{graphicx}
+\usepackage{pdflscape}
+
+\newcommand{\nombreApp}{MiAgenda}
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Diagramas de Gantt y PERT}
+\subtitle{\nombreApp\\[1ex]
+    \begin{minipage}{0.55\textwidth}
+        \centering
+        \begin{itemize}
+            \setlength{\itemsep}{0.5ex}
+            \centering
+            \item Carlos Romero García
+            \item Eduardo Rodríguez Hoces
+            \item Lucía Pérez-Victoria Puertas
+            \item Gabriel Alejandro Pasco Fernández
+            \item Lucía Expósito Linares
+            \item Manuel López López
+        \end{itemize}
+    \end{minipage}}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})\\[0.5ex]
+    \texorpdfstring{\includegraphics[height=2.4cm]{resources/seluvis.png}}{}}
+\date{\today}
+
+\begin{document}
+    \maketitle
+    \setcounter{page}{2}
+
+    \begin{landscape}
+        \thispagestyle{empty}
+        \vspace*{\fill}
+        \begin{center}
+            \includegraphics[width=0.96\linewidth,height=0.9\textheight,keepaspectratio]{resources/diagramas/Gantt.png}
+        \end{center}
+        \vspace*{\fill}
+    \end{landscape}
+
+    \begin{landscape}
+        \thispagestyle{empty}
+        \vspace*{\fill}
+        \begin{center}
+            \includegraphics[width=0.96\linewidth,height=0.9\textheight,keepaspectratio]{resources/diagramas/Pert.jpg}
+        \end{center}
+        \vspace*{\fill}
+    \end{landscape}
+\end{document}

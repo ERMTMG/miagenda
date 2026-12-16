@@ -1,0 +1,893 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+\usepackage{pdflscape}
+\usepackage{hyperref}
+\usepackage{longtable}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/seluvis.png}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Planificación interna}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \tableofcontents
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Manual de coordinación}
+    \textbf{Metodología de desarrollo y ciclo de vida}
+    
+    Se usará un modelo de desarrollo ágil con un ciclo de vida consistente en tres iteraciones del software.
+
+    \textbf{Recursos software de desarrollo}
+
+    Debido a que se requiere una aplicación móvil, para el front-end se utilizará el entorno de desarrollo Flutter. El back-end será un servidor de base de datos MySQL que se comunica con el front-end mediante una API desarrollada en Javascript*. Para la elaboración se utilizará LaTeX con Prism y \href{https://github.com/ERMTMG/miagenda}{GitHub} para el control de versiones. Además, hemos utilizado un tablero de \href{https://practicas-dgp-mda.atlassian.net/jira/software/projects/SCRUM/boards/1?filter=\&groupBy=none\&atlOrigin=eyJpIjoiNzY2ZDI1ZWY4ZDUxNGZhYTk1NjhhNjUyZmM2MmE4YmQiLCJwIjoiaiJ9}{JIRA} para organizar el trabajo.
+
+    \textbf{Organización del equipo de trabajo}
+
+    Los dos roles fijos, el de gestor de accesibilidad y el de gestor de calidad, serán ocupados por Lucía Pérez-Victoria y Manuel López, respectivamente. El resto de roles (dos coordinadores, dos catalogadores, un moderador y un presentador) serán rotados entre los seis miembros del equipo, por orden alfabético de apellidos, realizándose la rotación cada dos semanas (inicialmente los roles serán aplicados de forma respectiva a la lista de integrantes arriba). Todos los integrantes del equipo se involucrarán en el desarrollo de código, con Manuel López y Eduardo Rodríguez especializándose en el back-end, y Gabriel Pasco y Lucía Pérez-Victoria especializándose en el front-end.
+
+    \begin{itemize}
+        \item Gestor de accesibilidad: se encargará de formarse y de instruir al resto del grupo en los aspectos claves de accesibilidad, revisando además las interfaces de modo que estén adaptadas a los alumnos del colegio.
+        \item Gestor de calidad: se encargará de revisar que se cumplan los estándares de documentación y código especificados debajo en todas las etapas del desarrollo del proyecto.
+        \item Coordinador: se encargará de comprobar el cumplimiento de los objetivos, así como de motivar o amonestar según decida conveniente a los miembros del equipo que se queden atrás.
+        \item Catalogador: se encargará de la organización de repositorios y de la compilación satisfactoria de la documentación.
+        \item Moderador: se encargará de que las reuniones, debates y decisiones se desarrollen de forma ordenada, participativa y productiva.
+        \item Presentador: se encargará de las comunicaciones con profesores y clientes.
+    \end{itemize}
+
+    \textbf{Herramientas para comunicaciones en el equipo}
+
+    Además de reuniones en persona en las asignaturas de DGP y MDA, existirá un grupo de WhatsApp para comunicaciones puntuales así como un servidor de Discord en donde se realizan cuestiones de organización y reuniones telemáticas.
+
+    \clearpage
+    \textbf{Relaciones con el cliente}
+
+    El grupo de trabajo se comunicará con los clientes a través de reuniones presenciales durante y fuera de las clases de prácticas, además de correos electrónicos. Se encargará el gestor de calidad, Manuel López, avisando con un mínimo de tres días de antelación.
+
+    \textbf{Estándares de documentación}
+
+    Los documentos a entregar y mostrar, con excepción de éste, serán realizados en LaTeX con el editor Prism. Los diagramas UML auxiliares a los documentos se harán con apoyo de la herramienta Draw.io. El gestor de calidad se encargará de la consistencia estética y corrección de los documentos. En cuanto a estándares de estética, se utilizará como base una plantilla modificada basada en la disponible en \href{https://github.com/francois-rozet/sleek-template/blob/master/main.pdf} {este enlace}. Los nombres de archivos de los documentos obtendrán el prefijo DGP\_X, donde X es el número de la iteración (0 si es de antes de la primera), y el nombre en cuestión será escrito en minúscula con las palabras separadas por guiones bajos.
+
+    \textbf{Estándares de código}
+
+    Tanto el código en Dart como en Javascript como en SQL deberá ser escrito respetando los estándares de estilo idiomáticos de sus lenguajes respectivos. El código en cuestión (nombres de variables, funciones, etc.) será escrito en inglés mientras que los comentarios aclaratorios se escribirán en español. Cada función deberá describir con un comentario breve su desempeño, además de precondiciones y argumentos destacables. 
+
+    \textbf{Plan de gestión de cambios}
+
+    Si los clientes realizan un cambio imprevisto de los requisitos, el grupo de trabajo decidirá, mediante votación de los miembros, si aceptar o rechazar el cambio, dependiendo de factores como la dificultad técnica y organizativa de su realización y el tiempo restante. En caso de rechazarlo, el grupo puede presentar una alternativa de compromiso. En caso de empate en la votación, quedará a decisión unilateral de quien sea el moderador en dicho momento.
+
+    \textbf{Control de versiones}
+
+    El proyecto será controlado mediante un repositorio de GitHub donde colaborarán los seis integrantes y se almacenará tanto el código como los documentos. 
+
+    \textbf{Gestión de calidad}
+
+    Por «calidad» en el trabajo entenderemos el seguimiento de los estándares propuestos en este documento, además del correcto funcionamiento del software y el cumplimiento de los requisitos aceptados en el pliego técnico.
+
+    \textbf{Plan de medición del desempeño y recompensas}
+
+    En caso de que un integrante no pueda realizar su trabajo en algún periodo de rotación de dos semanas de manera justificada, se deberá encargar el compañero siguiente alfabéticamente durante ese periodo, y en el siguiente periodo deberá recuperar realizando más trabajo para compensar. En caso de no ser justificado, al integrante en cuestión se le incautarán 0’5 puntos de la nota final los cuales serán repartidos entre el resto de integrantes debido a que han tenido que compensar su incompetencia. 
+
+    En caso de obtener una nota mayor o igual a ocho (8) puntos, se realizará una quedada celebratoria en la casa de Lucía.
+
+    \section{Diagrama de Gantt para la primera iteración}
+    La leyenda es la siguiente:
+    \begin{itemize}
+        \item Negro: Todo el grupo
+        \item Rojo: Equipo de back-end (Manuel López, Eduardo Rodríguez).
+        \item Amarillo: Equipo de front-end (Gabriel Alejandro Pasco, Lucía Pérez-Victoria).
+        \item Azul: Equipo auxiliar (Lucía Expósito, Carlos Romero).
+        \item Morado: Equipo de back-end + Equipo auxiliar
+    \end{itemize}
+
+    \begin{figure}[ht]
+        \centering
+        \includegraphics[width=\textwidth]{resources/gantt.png}
+        \caption{Diagrama de Gantt de la primera iteración.}
+        \label{fig:diagrama-gantt}
+    \end{figure}
+
+    \section{Diagrama de Gantt para la segunda iteración}
+    La leyenda es la siguiente:
+    \begin{itemize}
+        \item Rojo: Equipo de back-end (Manuel López, Eduardo Rodríguez).
+        \item Amarillo: Equipo de front-end (Gabriel Alejandro Pasco, Lucía Pérez-Victoria).
+        \item Azul: Equipo auxiliar (Lucía Expósito, Carlos Romero).
+    \end{itemize}
+
+    \begin{figure}[ht]
+        \centering
+        \includegraphics[width=\textwidth]{resources/gantt2.png}
+        \caption{Diagrama de Gantt de la segunda iteración.}
+        \label{fig:diagrama-gantt}
+    \end{figure}
+
+
+    \clearpage
+
+    \section{Distribución temporal real de la primera iteración}
+    
+    El ritmo de trabajo de los distintos equipos y el progreso en el desarrollo a lo largo de la iteración se ha asemejado en gran medida a la planificación inicial con casi completa exactitud.
+
+    \textbf{Trabajo de back-end}
+
+    El día 22 se creó el repositorio de GitHub, como estaba previsto. De la misma manera, el diseño de la base de datos tomó hasta el día 24. El día 25 fue creada la base de datos y se estuvo diseñando la API los siguientes días, hasta el día 1 del mes siguiente. La implementación de la API comenzó el día 1, siguiendo la planificación, pero se extendió ligeramente fuera del tiempo previsto debido a la detección de errores menores durante las pruebas. La adición de los datos iniciales a la base de datos se llevó a cabo un día antes de lo planeado.  
+
+    \textbf{Trabajo de front-end}
+
+    La creación de bocetos comenzó el día 23, como estaba indicado en la planificación. El trabajo del equipo de front-end se desvió de la planificación, ya que se encontró más eficiente llevar de manera paralela la creación de bocetos con la implementación de los bocetos ya creados. De esta manera, el equipo de front-end terminó las tareas previstas con mucho tiempo de sobra y dedicaron el resto de la iteración a implementar la vista del profesional, la vista del estudiante, la vista del perfil de un estudiante desde la cuenta de un profesional y la conexión con la API de ARASAAC.
+
+    \textbf{Implementación y prueba de funcionalidades}
+
+    La etapa de implementación y prueba comenzó el viernes 6. Algunas funcionalidades relacionadas con la gestión de usuarios tomaron más tiempo de lo esperado y su implementación se extendió hasta el lunes 9. A pesar de esto, conseguimos implementar las funcionalidades de la gestión de clases para el día de la entrega. En cambio, no fue posible implementar las funcionalidades relacionadas con la creación de tareas y quedarán 
+
+    \clearpage
+
+    \section{Planificación para la segunda iteración}
+    En la segunda iteración se completará la implementación de las interfaces de creación y modificación de tareas, cuyo desarrollo no pudo finalizarse durante la primera iteración. Asimismo, se desarrollará la página principal (homepage) de profesores y tutores, incorporando sus principales funcionalidades, como la consulta de clases y la creación de tareas. La vista del perfil de usuario también se diseñará en esta iteración, para que el usuario pueda cambiar su contraseña.
+
+    Por otra parte se trabajará en la accesibilidad y personalización de las interfaces, así como en el desarrollo de la pantalla de ajustes y configuración de preferencias.
+
+    El objetivo al finalizar esta iteración será disponer de una aplicación funcional, accesible, con las principales funcionalidades implementadas y operativas. Los detalles menores, los ajustes finales y las mejoras pendientes se abordarán durante la tercera iteración
+
+    \clearpage
+
+    \section{Distribución temporal real de la segunda iteración}
+    \subsection{Primera semana (13-15 de noviembre)}
+    Esta semana la dedicamos a arreglar los fallos de la primera iteración.
+    Eduardo Rodríguez implementó en la API unos filtros de búsqueda tanto para usuarios como para clases para poder agilizar el trabajo del administrador.
+    Gabriel Pasco se encargó de implementar en la interfaz un buscador y una sección de filtros, que luego fueron conectados con las funciones de la API por Carlos Romero. Además, Carlos se encargó de solucionar los errores que ocurrían en la gestión de clases.
+    El resto del equipo propusieron ideas para mejorar las interfaces y documentaron el trabjo realizado por los otros.
+
+    Esta semana se cubrieron las siguientes historias de usuario:
+    \begin{itemize}
+        \item Como administrador quiero crear clases para gestionarlas en el sistema
+        \item Como administrador quiero listar las clases del sistema para tener un control
+        \item Como administrador quiero eliminar una clase para quitarla del sistema
+        \item Como administrador quiero modificar clases para realizar cambios o corregir errores
+        \item Como administrador quiero asignar alumnos a clases para que los profesores sepan qué alumnos tienen
+        \item Como administrador quiero asignar profesores a clases para que sepan la información de las respectivas clases
+        \item Como administrador quiero filtrar usuarios para encontrar rápidamente lo que busco
+        \item Como administrador quiero filtrar clases para encontrar rápidamente la que quiero
+    \end{itemize}
+    
+
+    \subsection{Segunda semana (16-22 de noviembre)}
+    Durante esta semana, el equipo de back-end dejó la API preparada para la gestión básica de tareas para todos los roles: crear, ver, modificar y eliminar tareas.
+    
+    El equipo de front-end se encargó de hacer los bocetos de de las interfaces para gestionar las tareas, además de las interfaces de menú principal de cada rol. Para el final de esta semana ya tenían implementadas todas las interfaces que usarán los alumnos.
+    
+    El equipo auxiliar ayudó a ambos equipos, además de dejar implementada la gestión de tareas por parte del alumno.
+    
+    Esta semana se cubrieron las siguientes historias de usuario:
+    \begin{itemize}
+        \item Como alumno quiero poder crear una tarea, pudiendo gestionar sus pasos detallados, para determinar mi rutina con antelación
+        \item Como alumno quiero poder ver mi horario para ver las tareas que tengo que hacer
+        \item Como alumno quiero poder eliminar una tarea que yo haya creado para poder corregir tareas que haya creado erróneamente o ajustarme a cambios de planes
+        \item Como alumno quiero poder modificar una tarea que yo haya creado para poder corregir tareas que haya escrito erróneamente o ajustarme a cambios de planes
+    \end{itemize}
+    
+    Además se comenzaron las siguientes:
+    \begin{itemize}
+        \item Como profesor quiero poder crear una tarea para que el alumno pueda ejecutarla fácilmente a su debido momento
+        \item Como tutor quiero poder crear una tarea
+        \item Como tutor quiero poder ver el horario de un tutelado para ver sus tareas
+        \item Como profesor quiero poder visualizar el horario de un alumno para ver sus tareas
+        \item Como profesor quiero poder eliminar una tarea que yo haya creado
+        \item Como profesor quiero poder modificar una tarea que yo haya creado
+        \item Como tutor quiero poder eliminar una tarea que yo haya creado
+        \item Como tutor quiero poder modificar una tarea que yo haya creado
+    \end{itemize}
+
+    \subsection{Tercera semana (23-29 de noviembre)}
+    En esta semana el equipo de back-end dejó todo listo para poder configurar la personalización de la aplicación, teniendo en cuenta el permiso de autonomía; y el equipo de frontend implementó la interfaz de los ajustes de personalización y configuró su funcionamiento. El equipo de apoyo implemntó la funcionalidad para que un alumno pudiera cambiar su configuración y esta se quedase guardada.
+
+    Se implementaron las siguientes historias de usuario:
+    \begin{itemize}
+        \item Como usuario quiero ver mi propio perfil para consultar mis datos en caso de discrepancias administrativas
+        \item Como alumno quiero cambiar el tamaño de los botones con autorización de mis tutores con el objetivo de hacerla más cómoda para mis facultades
+        \item Como alumno quiero cambiar el tamaño de la letra con autorización de mis tutores con el objetivo de hacerla más cómoda para mis facultades
+        \item Como alumno quiero cambiar el tema de la aplicación con autorización de mis tutores con el objetivo de hacerla más cómoda para mis facultades
+    \end{itemize}
+
+    Y se empezaron las siguientes:
+    \begin{itemize}
+        \item Como administrador quiero controlar los permisos de autonomía de los alumnos para que configuren la accesibilidad
+        \item Como profesor quiero cambiar el tamaño de los botones con el objetivo de que sea más cómodo para las facultades de los alumnos
+        \item Como profesor quiero cambiar el tamaño de la letra con el objetivo de que sea más cómodo para las facultades de los alumnos
+        \item Como profesor quiero cambiar el tema de la aplicación con el objetivo de que sea más cómodo para las facultades de los alumnos
+    \end{itemize}
+
+    El viernes 27 tuvimos una reunión con el cliente y nos percatamos de que teníamos que cambiar muchas historias de usuario relacionadas con la gestión de tareas que ya estaban implementadas o casi implementadas. Además tuvimos que añadir nuevas historias. Las historias que tuvimos que modificar fueron las siguientes:
+
+    \begin{itemize}
+        \item Como alumno quiero poder crear una tarea, pudiendo gestionar sus pasos detallados, para determinar mi rutina con antelación
+        \item Como alumno quiero poder ver mi horario para ver las tareas que tengo que hacer
+        \item Como alumno quiero poder eliminar una tarea que yo haya creado para poder corregir tareas que haya creado erróneamente o ajustarme a cambios de planes
+        \item Como alumno quiero poder modificar una tarea que yo haya creado para poder corregir tareas que haya escrito erróneamente o ajustarme a cambios de planes
+        \item Como profesor quiero poder crear una tarea para que el alumno pueda ejecutarla fácilmente a su debido momento
+        \item Como tutor quiero poder crear una tarea
+        \item Como tutor quiero poder ver el horario de un tutelado para ver sus tareas
+        \item Como profesor quiero poder visualizar el horario de un alumno para ver sus tareas
+        \item Como profesor quiero poder eliminar una tarea que yo haya creado
+        \item Como profesor quiero poder modificar una tarea que yo haya creado
+        \item Como tutor quiero poder eliminar una tarea que yo haya creado
+        \item Como tutor quiero poder modificar una tarea que yo haya creado
+    \end{itemize}
+
+    \subsection{Última semana (30 de noviembre - 4 de diciembre)}
+    Esta última semana, el equipo hizo todo lo que pudo para terminar todas las historias de usuario que tenía previstas para esta iteración, priorizando la gestión de tareas ya que consideramos que es lo fundamental de la aplicación. Se consiguieron cubrir al completo las siguientes historias de usuario:
+
+    \begin{itemize}
+        \item Como alumno quiero poder crear una tarea, pudiendo gestionar sus pasos detallados, para determinar mi rutina con antelación
+        \item Como alumno quiero poder ver mi horario para ver las tareas que tengo que hacer
+        \item Como alumno quiero poder eliminar una tarea que yo haya creado para poder corregir tareas que haya creado erróneamente o ajustarme a cambios de planes
+        \item Como alumno quiero poder modificar una tarea que yo haya creado para poder corregir tareas que haya escrito erróneamente o ajustarme a cambios de planes
+        \item Como profesor quiero poder crear una tarea para que el alumno pueda ejecutarla fácilmente a su debido momento
+        \item Como tutor quiero poder crear una tarea
+        \item Como tutor quiero poder ver el horario de un tutelado para ver sus tareas
+        \item Como profesor quiero poder visualizar el horario de un alumno para ver sus tareas
+        \item Como alumno quiero seleccionar una tarea ya creada para el día de hoy
+        \item Como profesional quiero crear una tarea para una clase
+        \item Como profesional quiero ver las tareas que he creado para una clase
+        \item Como profesional quiero ver las tareas que he creado para un alumno
+        \item Como tutor quiero ver las tareas que he creado para un alumno
+    \end{itemize}
+
+    Las historias de usuario que queríamos cubrir en esta iteración y que al final se han quedado a medio implementar son las siguientes:
+    \begin{itemize}
+        \item Como profesor quiero poder eliminar una tarea que yo haya creado
+        \item Como profesor quiero poder modificar una tarea que yo haya creado
+        \item Como tutor quiero poder eliminar una tarea que yo haya creado
+        \item Como tutor quiero poder modificar una tarea que yo haya creado
+        \item Como administrador quiero controlar los permisos de autonomía de los alumnos para que configuren la accesibilidad
+        \item Como profesor quiero cambiar el tamaño de los botones con el objetivo de que sea más cómodo para las facultades de los alumnos
+        \item Como profesor quiero cambiar el tamaño de la letra con el objetivo de que sea más cómodo para las facultades de los alumnos
+        \item Como profesor quiero cambiar el tema de la aplicación con el objetivo de que sea más cómodo para las facultades de los alumnos
+    \end{itemize}
+
+    \section{Actas de reuniones}
+    \subsection{Actas de la iteración 0}
+    \subsubsection{Reunión 01-10-2026}
+    El objetivo de la reunión fue establecer el grupo de trabajo y realizar el manual de coordinación.
+    
+    Se distribuyeron los roles y se decidieron las herramientas que se iban a utilizar, así como la organización del trabajo. Todas las decisiones tomadas se pueden consultar en el manual de coordinación.
+
+    Eduardo Rodríguez se encargó de la redacción del manual y Lucía Expósito del acta de reuniones. Todos los miembros del equipo debatieron y negociaron cada uno de los aspectos a considerar, realizando diferentes propuestas hasta que se llegó a un resultado con el que todos estuvieron conformes.
+
+    \subsubsection{Reunión 08-10-2026}
+    El objetivo de la reunión fue discutir la visita realizada recientemente al Colegio Purísima Concepción y comenzar a rellenar la propuesta técnica.
+
+    En primer lugar la gestora de accesibilidad y el gestor de calidad informaron al resto del grupo sobre la visita al colegio Fundación Purísima Concepción. Explicaron que la mayoría de alumnos del centro padecen de discapacidad intelectual, aunque algunos tenían discapacidad motora. Hablaron de las diferentes herramientas que se emplean para facilitar su comunicación y organización y también de lo que los profesores y alumnos esperaban de la aplicación. Las nuevas peticiones incluyeron: 
+    \begin{itemize}
+        \item La posibilidad de usar grabaciones de voz en lugar de texto.
+        \item La inclusión de un mapa del centro durante la tarea de visitas guiadas.
+    \end{itemize}
+
+    Posteriormente el equipo comenzó a trabajar en la propuesta técnica del proyecto, específicamente la compilación de una lista de requisitos funcionales para el sistema. 
+
+    Eduardo Rodríguez y Gabriel Alejandro Pasco se encargaron de la redacción de la propuesta y Lucía Expósito del acta de reuniones. Todos los miembros del equipo debatieron y negociaron los aspectos de la propuesta hasta que todos estuvieron conformes con el resultado. Los resultados de dichas discusiones se pueden comprobar en el documento correspondiente a la propuesta técnica.
+
+    \subsubsection{Reunión 15-10-2026}
+    El objetivo de la reunión fue terminar de rellenar la propuesta técnica.
+
+    Al principio de la reunión, el equipo se dedicó a la elección de un nombre definido para sí mismo, terminando con \textit{Seluvis}; el nombre fue comunicado al profesorado tras la elección. Posteriormente el grupo se dispuso al completamiento de la propuesta técnica.
+
+    De nuevo, Eduardo Rodríguez y Gabriel Alejandro Pasco se encargaron de la redacción de la propuesta técnica y Lucía Expósito del acta de reuniones, mientras que los miembros del equipo negociaban y proponían lo que se iba a hacer. Los resultados de dichas discusiones se pueden comprobar en el documento correspondiente a la propuesta técnica, la cual fue completada en esta reunión. 
+    
+    Carlos Romero también se ofreció a redactar la propuesta de solución en su propio horario tras la reunión.
+    
+    \subsubsection{Reunión 19-10-2026}
+    En este acta se detalla la visita al colegio realizada el 19 de octubre de 2026 por los alumnos Lucía Pérez-Victoria y Manuel López. El objetivo de la visita fue conocer los diferentes perfiles de personas del centro y poder hablar con los niños.
+
+    Durante la visita, Lucía Pérez-Victoria y Manuel López acudieron al colegio para conocer los distintos perfiles de personas que forman parte de la comunidad escolar a la que va dirigida la aplicación. Asimismo, pudieron hablar con los niños, con el fin de acercarse a sus experiencias y conocer mejor lo que necesitan.
+
+    \subsubsection{Reunión 20-10-2026}
+    El objetivo de la reunión fue hacer unas últimas aclaraciones antes de la primera iteración y finalizar los retoques de los documentos a entregar para las asignaturas de DGP y MDA.
+
+    El primer y más importante punto de la reunión fue la discusión de funcionalidades nuevas que no se habían considerado del todo antes, especialmente con respecto a su inclusión en los requisitos funcionales y las historias de usuario. En específico, estas funcionalidades nuevas fueron:
+    \begin{itemize}
+        \item La inclusión de actividades alternativas para tareas existentes.
+        \item La adición de tareas recurrentes para formar una rutina por defecto.
+    \end{itemize}
+    La redacción de estas funcionalidades como requisitos funcionales en la propuesta técnica fue realizada por Eduardo Rodríguez, mientras que su inclusión en las historias de usuario y el proyecto de Jira fue llevada a cabo por Carlos Romero y Gabriel Alejandro Pasco. 
+
+    Luego, se decidió en breve un nombre para la aplicación a desarrollar, concluyendo en \textit{MiAgenda}. También se examinaron cuestiones pendientes de tiempo y prioridades, teniendo que determinar si alguna funcionalidad se iba a tener que dejar atrás porque no dio tiempo. Las decisiones tomadas se ven reflejadas en la propuesta de solución. 
+
+    Posteriormente se decidió una planificación definitiva de qué funcionalidades se iban a llevar a cabo en cada iteración, refinando lo que inicialmente se había puesto en la propuesta técnica. Finalmente, el gestor de calidad revisó todos los documentos a entregar, comprobando su corrección. Los puntos del acta fueron redactados por Eduardo Rodríguez.
+
+    \subsubsection{Reunión 22-10-2026}
+    El objetivo de la reunión fue finalizar los documentos y organizar la primera iteración.
+
+    El equipo se dedicó a la elaboración del Diagrama de Gantt, dividiéndose el trabajo en subequipos de trabajo (\textit{front-end}, \textit{back-end} y equipo auxiliar) y en la combinación de varios subequipos y utilizando colores para la asignación de grupos.
+
+    Todo el grupo editó el documento del diagrama de Gantt y Lucía Expósito Linares se encargó de la redacción del acta de reuniones. Todos los miembros del equipo debatieron y negociaron las tareas exactas que iba a realizar cada grupo y los integrantes de cada subgrupo decidieron la cantidad de días que necesitaban para cada tarea. Los resultados de dichas discusiones se pueden comprobar en el documento correspondiente al diagrama de Gantt.
+
+    \subsection{Actas de la iteración 1}
+    \subsubsection{Reunión 29-10-2026}
+    \textbf{Duración:} 2 horas\\
+    \textbf{Lugar:} ETSIIT\\
+    \textbf{Asistentes:} Lucía Expósito, Lucía Pérez-Victoria, Manuel López, Gabriel Alejandro Pasco, Eduardo Rodríguez y Carlos Romero.\\
+    \textbf{Objetivo:} Revisar las observaciones sobre la primera entrega y asignar responsables y plazo para las correcciones.
+
+    Tras recibir la valoración de la primera entrega por parte de la profesora, el equipo puso en común las observaciones y asignó responsables para las correcciones. Lucía Expósito coordinó el reparto de tareas, que contó con el acuerdo del resto del grupo. Las observaciones y tareas asignadas fueron las siguientes:
+    \begin{itemize}
+        \item Estudio etnográfico y análisis de la competencia para identificar el valor añadido: Carlos Romero.
+        \item Elaboración opcional de la imagen corporativa: Lucía Pérez-Victoria.
+        \item Identificación de los grupos de interés en el apartado de beneficios y beneficiarios: Lucía Expósito.
+        \item Completar los requisitos de la propuesta técnica, incluido el requisito de asignar tutores a las clases.
+        \item Añadir los requisitos no funcionales y de información: Gabriel Alejandro Pasco y Eduardo Rodríguez.
+        \item Referenciar los requisitos en la propuesta técnica y justificar su implementación: Manuel López.
+        \item Completar el diagrama de arquitectura con las tecnologías, los perfiles de usuario y los dispositivos utilizados: Lucía Pérez-Victoria.
+        \item Revisar el cronograma para que muestre hitos, entregables y entregas intermedias, en lugar de asignaciones individuales: todo el equipo.
+        \item Especificar los documentos concretos que se entregarán y evitar formulaciones ambiguas.
+        \item Ampliar las actas y reducir el número de portadas.
+        \item Concretar la duración de los sprints y distinguirlos de las iteraciones.
+        \item Especificar todas las herramientas utilizadas, incluidas las de documentación: Lucía Expósito Linares.
+        \item Concretar las responsabilidades de cada rol: Lucía Expósito Linares.
+        \item Definir quién se comunicará con el cliente, por qué medio y con cuánta antelación: Manuel López.
+        \item Especificar qué archivos deben consultarse en GitHub: Lucía Expósito Linares.
+        \item Detallar el registro de horas por tarea, incluyendo el tiempo previsto y la fecha límite, en adelante.
+        \item Incluir en las actas la asistencia, las horas de inicio y fin, el orden del día y las decisiones tomadas, en adelante.
+        \item Formular las tareas de manera específica y evitar descripciones genéricas: Carlos Romero.
+    \end{itemize}
+
+    Además, se estableció que el equipo dispondrá hasta la siguiente clase práctica para completar las correcciones.
+
+    \subsubsection{Reunión 02-11-2026}
+    \textbf{Duración:} 40 minutos\\
+    \textbf{Lugar:} A través de Discord\\
+    \textbf{Asistentes:} Eduardo Rodríguez, Carlos Romero, Gabriel Alejandro Pasco, Lucía Expósito Linares y Lucía Pérez-Victoria.\\
+    \textbf{Objetivo:} Revisar el diagrama de Gantt para organizar mejor el trabajo.
+
+    Se organizó la reunión debido a la carga de trabajo inesperada que supuso la corrección de los documentos de la primera entrega. Mediante la pantalla compartida de Carlos, el grupo se centró en revisar, corregir y detallar el diagrama de Gantt para organizar mejor el trabajo.
+
+    Lucía Pérez-Victoria, que había diseñado a mano en Photoshop el logotipo del grupo, lo presentó al resto. Manuel López, gestor de calidad, lo revisó y lo dio por válido.
+
+    \subsubsection{Reunión 03-11-2026}
+    \textbf{Duración:} 10 minutos\\
+    \textbf{Lugar:} Comunicación telemática por WhatsApp\\
+    \textbf{Asistentes:} Inmaculada Garrido Jiménez (directora del Colegio Fundación Purísima Concepción de Granada) y Manuel López López.\\
+    \textbf{Objetivo:} Acordar el formato de selección de usuario durante el inicio de sesión.
+
+    En nombre de todo el equipo Manuel López presentó al cliente las dos opciones posibles que había divisado el equipo para la realización del logina accesible por parte de los usuarios.
+
+    La primera opción consistía en el despliegue de una serie de pictogramas que deben convinarse para formar el nombre del usuario de la misma forma en la que se selecciona la contraseña.
+    La segunda opción consistía en permitir que el usuario seleccionara en primer lugar la clase a la que pertenece, lo cual provoca el despliegue de los avatares de todos los alumnos pertenecientes a esa clase de los cuales el alumno debe seleccionar su imagen.
+
+    El cliente se decantó por la segunda opción, alegando una mayor facilidad de uso debido a que el usuario no tiene que memorizar tantos pictogramas y autorizando el uso de imágenes de los alumnos ya que la aplicación solo se va a usar en el colegio.
+
+    \subsubsection{Reunión 11-11-2026}
+    \textbf{Duración:} 2 horas\\
+    \textbf{Lugar:} A través de Discord\\
+    \textbf{Asistentes:} Eduardo Rodríguez, Carlos Romero, Gabriel Alejandro Pasco, Lucía Expósito Linares y Lucía Pérez-Victoria.\\
+    \textbf{Objetivo:} Revisar la documentación y planificar el trabajo de la próxima iteración.
+
+    El equipo revisó conjuntamente los documentos del proyecto para comprobar que estuvieran actualizados y que el trabajo de todo el grupo se viera reflejado en ellos. Después, se debatió y acordó el trabajo que se abordará durante la próxima iteración. Concluyendo que en la segunda iteración se completará la implementación de las interfaces de creación y modificación de tareas, cuyo desarrollo no pudo finalizarse durante la primera iteración, se desarrollará la página principal (homepage) de profesores y tutores, se diseñará la vista del perfil de usuario y se trabajará en la accesibilidad y personalización de las interfaces, así como en el desarrollo de la pantalla de ajustes y configuración de preferencias.
+
+    \subsection{Actas de la iteración 2}
+    \subsubsection{Reunión 20-11-2026}
+    \textbf{Fecha:} 20 de noviembre de 2026.\par
+    \textbf{Lugar:} ETSIIT\\
+    \textbf{Asistentes:} Todo el equipo de prácticas DGP4.2 (Seluvis).\par
+    \textbf{Motivo:} Decidir cuándo implementar el cuestionario diario inicial.\par
+    \textbf{Introducción}:
+    El equipo se reunió para valorar si el cuestionario inicial debía incorporarse en la iteración actual.
+
+    \textbf{Propuesta evaluada}:
+    incipal, un cuestionario sobre la fecha, la estación del año y su estado de ánimo.
+
+    \textbf{Decisión}:
+    Tras debatir la propuesta, el equipo acordó posponer su implementación hasta la última iteración.
+
+    \textbf{Conclusión}:
+    La decisión se tomó porque el cuestionario no figuraba entre los requisitos iniciales del proyecto. Por tanto, no se abordará en la iteración actual y se considerará para la última.
+
+    \subsubsection{Reunión 27-11-2026}
+    \textbf{Duración:} 1 hora. \par
+    \textbf{Asistentes:} Todo el equipo de desarrollo (Seluvis), una profesora del  Colegio Fundación Purísima Concepción de Granada y tres alumnos del mismo.\par
+    \textbf{Fecha:} 27 de noviembre de 2026.\par
+    \textbf{Motivo:} Revisar las interfaces y el funcionamiento de la aplicación y recoger observaciones del alumnado y del profesorado.\par
+
+    \textbf{Introducción}:
+    El equipo presentó las pantallas de la aplicación a tres alumnos del colegio y posteriormente a una profesora para conocer su opinión sobre la interfaz, la accesibilidad y las funcionalidades previstas.
+
+    \textbf{Opiniones y observaciones}:
+    La valoración general de las pantallas de inicio de sesión accesible fue positiva. No obstante, se señaló que algunos botones deberían ser más grandes, ya que a los usuarios les cuesta pulsarlos. La profesora también propuso un sistema de reconocimiento facial como opción para iniciar sesión.
+
+    En las tareas en curso, se idenitficó dificultad por parte de los alumnos para reconocer la tarea en curso, se propuso solucionarlo mediante la adición de pictogramas y un color de resaltado que identifique más claramente el estado de la tarea. El símbolo situado a la derecha de cada tarea se había interpretado como indicación de que la tarea ya estaba hecha. Como alternativa, se sugirió utilizar una mano hacia abajo para las tareas en curso y una «X» para indicar que se han terminado.
+
+    Sobre la creación de tareas se comprobó que la interfaz estándar era muy confusa para los alumnos, por lo que la versión accesible debía tener menos campos de texto en pantalla al mismo tiempo. También se señaló que la forma de seleccionar día y hora para la tarea no era lo suficientemente intuitiva. En cuanto a la selección del icono de la tarea, se vio negativamente la ausencia de pictogramas sugeridos antes de hacer la búsqueda, aunque esto era ya previamente considerado por el equipo como un requisito pendiente.
+
+    El menú de tareas de la semana actual recibió una valoración muy positiva. Se comentó que los tiempos de los pasos podrían mostrarse como información opcional. También se destacó la importancia de preguntar al alumno cómo se siente al realizar tareas alternativas.
+
+    Los colores se consideraron adecuados, aunque algunos botones en la pantalla de configuración no se identifican con claridad, en particular los de tema y tamaño de letra. Se comentó que los controles «-» y «+» no son la mejor opción y se propuso ofrecer un botón para cada tamaño de letra.
+
+    La idea del menú de preguntas del día recibió una valoración positiva. Se sugirió representar también los días de la semana con pictogramas representativos de cada día de la semana, junto con su letra correspondiente (L, M, X, J, V, S y D). Además, la profesora mencionó la utilidad de personalizar dicho cuestionario para cada alumno, estableciendo que las respuestas a las preguntas sean seleccionadas o escritas, de la misma manera que hacen actualmente con la agenda en papel.
+
+    Preguntando sobre las restricciones horarias al crear tareas, se propuso prescindir de unas restricciones estrictas y en su lugar fomentar una participación más activa del alumnado en la elaboración de su agenda: por ejemplo, permitir que se organice mediante la selección de tareas propuestas por tutores y profesionales, en vez de limitarse a consultarlas.
+
+    El concepto de organizar a los alumnos en clases se consideró adecuado. Se indicó la utilidad de poder proponer tareas en conjunto a todos los alumnos de una clase.
+
+    También se hizo hincapié en la posibilidad de registrar las faltas por día y mostrar un recuento total de asistencias para cada alumno, funcionalidad que aún no estaba implementada. Además, tuvo buena recepción la propuesta de funcionalidad añadida de incluir el recuento de tareas completadas. La profesora además propuso la posibilidad de añadir gráficas y estadísticas a las cifras de asistencia y tareas completadas.
+
+    \textbf{Conclusión}:
+    La reunión permitió recoger observaciones sobre el tamaño y la claridad de los controles, la representación visual de los estados y la participación del alumnado en la agenda. Las notas recogen propuestas para valorar; no especifican acuerdos definitivos, responsables ni plazos de implementación.
+
+
+
+    \section{Registro de horas}
+    \subsection{Registro de horas de la iteración 0}
+    Se han sustentado un total de \textbf{cuatro reuniones ordinarias} en las clases prácticas de la asignatura DGP, cada una con dos horas de duración. Adicionalmente se han organizado varias \textbf{reuniones extraordinarias telemáticas}, cuya duración combinada estimamos de tres horas. Teniendo estas once horas de reuniones en cuenta, estimamos las horas dedicadas por cada miembro.
+    \begin{itemize}
+        \item \textbf{Lucía Expósito:} 12 horas (\textit{Redacción de actas})
+        \item \textbf{Manuel López:} 13 horas (\textit{Visitas al colegio, revisión de documentos})
+        \item \textbf{Gabriel Alejandro Pasco:} 12 horas (\textit{Gestión de Jira})
+        \item \textbf{Lucía Pérez-Victoria:} 13 horas (\textit{Visitas al colegio})
+        \item \textbf{Eduardo Rodríguez:} 16 horas (\textit{Creación de plantilla de documento, redacción de mayoría de la propuesta técnica})
+        \item \textbf{Carlos Romero:} 15 horas (\textit{Redacción de propuesta de solución, organización del documento con la planificación interna})
+    \end{itemize}
+
+    Sumando todo, vemos que el total de horas dedicadas por el grupo asciende a \textbf{81 (ochenta y una) horas}.
+
+    \subsection{Registro de horas de la iteración 1}
+    \subsubsection{Lucía Expósito}
+        \begin{table}[H]
+        \begin{tabular}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+            Redacción del acta de reuniones del 29 de octubre & 15 minutos & 15 minutos & 29/10/26 \\
+            \hline
+            Añadir \textbf{Beneficios y beneficiarios} & 30 minutos & 30 minutos & 30/10/26 \\
+            \hline
+            Especificar todas las herramientas empleadas & 10 minutos & 10 minutos & 30/10/26 \\
+            \hline
+            Concretar las \textbf{responsabilidades de cada rol} & 30 minutos & 40 minutos & 30/10/26 \\
+            \hline
+            Especificar archivos que mirar en GitHub & 10 minutos & 10 minutos & 30/10/26 \\
+            \hline
+            Implementación de las funciones para unir la API para la creación de clases  & 45 minutos & 3 horas & 11/11/26 \\
+            \hline
+            Implementación de las funciones para unir la API para la modificación de clases  & 45 minutos &  1 hora y 30 minutos & 11/11/26 \\
+            \hline
+            Implementación de las funciones para unir la API para la eliminación de clases & 45 minutos & 1 hora y 30 minutos & 11/11/26 \\
+        \hline
+        \end{tabular}
+    \end{table}
+    \subsubsection{Manuel López}
+        \begin{table}[H]
+        \begin{tabular}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+            Elaboración y arreglos del diagrama de Pert & 30 minutos & 2 horas & 04/11/26 \\
+            \hline
+            Testeo de la API & 1 hora & 1 hora & 05/11/26 \\
+            \hline
+            Revisión, arreglo y redacción de documentos de la iteración 0 &  1 hora & $\approx$2 horas & 29/10/26 - 11/11/2026 \\
+            \hline
+            Revisión, arreglo y redacción de documentos de la primera iteración &  $\approx$2 horas & $\approx$5 horas & 29/10/26 - 11/11/2026 \\
+        \hline
+        \end{tabular}
+    \end{table}
+    \subsubsection{Gabriel Alejandro Pasco}
+        \begin{table}[H]
+        \begin{tabular}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+            Diseño de Wireframes de inicio de sesión por defecto e inicio de sesión accesible & 1 hora  & 1 hora y 30 minutos & 30/10/26 \\
+            \hline
+            Diseño de Wireframes del menu de administrador, usuario y clase, además de la alta de usuarios y clases
+             & 4 hora & 2 horas & 31/10/26 \\
+            \hline
+            Implementación del inicio de sesión por defecto, el menú de administrador, usuarios y clases
+             & 5 horas & 2 hora y media & 01/11/26 \\
+            \hline
+            Diseño de los Wireframes de menu de clases, modificación de usuario y clases & 2 horas & 1 hora y media & 01/11/26 \\
+            \hline
+            Añadir los requisitos funcionales de las funcionalidades de la  \textbf{propuesta de valor} & 40 minutos & 55 minutos & 02/11/26 \\
+            \hline
+            Creación de los wireframes de dar alta y modificación de usuario y clase & 1 hora y media & 30 minutos & 02/11/26\\
+            \hline
+            Creacioón de los wireframes de dar alta y modificar tarea & 1 hora & 40 minutos & 03/11/26\\
+            \hline
+            Implementación del menu de de clases y usuarios & 1 horas y media & 1 hora y media & 06/11/26\\
+            \hline
+            Implementación del menu de alta y modificación de tareas & 1 hora & 1 hora y media & 07/11/26\\
+            \hline
+            Implementación del menu de estudiante, profesional y vista del estudiante para el profesional & 2 horas & 2 horas & 08/11/26\\
+            \hline
+            Modificación de la interfaz de la alta de clases & 20 minutos & 15 minutos & 11/11/26\\
+            \hline
+            Implementación de la conexión con la api de ARASAAC & 1 hora & 20 minutos & 11/11/26\\
+            
+            
+
+        \hline
+        \end{tabular}
+    \end{table}
+    \subsubsection{Lucía Pérez-Victoria}
+    Las fechas límite están pendientes de concretar.
+    \begin{longtable}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endfirsthead
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endhead
+        Creación a mano del logotipo del equipo & 30 minutos & 2 horas & 2/11/26 \\
+        \hline
+        Rediseño de los wireframes de inicio de sesión; diseño del formato de contraseña y de la selección accesible de usuario; retoques a las interfaces del menú de administrador creadas por Gabriel & 1 hora & 2 horas & 3/11/26 \\
+        \hline
+        Cambios en las interfaces de creación y modificación de tareas, y diseño del wireframe para seleccionar pictogramas, definir los pasos y establecer planes alternativos & 1 hora & 1 hora y 20 minutos & 5/11/26 \\
+        \hline
+        Diseño de la página principal del alumno y de las vistas diaria y semanal, con un nivel mínimo de accesibilidad & 2 horas & 2 horas y 45 minutos & 6/11/26 \\
+        \hline
+        Diseño de la vista desplegada de una tarea y de la ventana que aparece al terminarla & 1 hora & 1 hora y 5 minutos & 7/11/26 \\
+        \hline
+        Diseño de la página principal del profesor & 30 minutos & 50 minutos & 9/11/26 \\
+        \hline
+        Diseño de la página principal del tutor & 30 minutos & 1 hora & 10/11/26 \\
+        \hline
+        Incorporación de la planificación en texto de la siguiente iteración al documento de planificación interna elaborado por Manuel López & 10 minutos & 20 minutos & 11/11/26 \\
+        \hline
+    \end{longtable}
+    \subsubsection{Eduardo Rodríguez}
+    \begin{longtable}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endfirsthead
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endhead
+            Diseño de la estructura de la base de datos (junto con Manuel López) & 1 hora & 1 hora 30 minutos & Antes del 24/10/26 \\
+            \hline
+            Creación de la base de datos en el servidor & 2 hora & 1 hora y 30 minutos & Antes del 29/10/26 \\
+            \hline
+            Investigación sobre Node.js y herramientas para desarrollo del servidor API & 30 minutos & 30 minutos & Antes del 30/10/26 \\
+            \hline
+            Creación del proyecto de servidor API e implementación de la estructura base & 2 horas & 1 hora y 30 minutos & Antes del 1/11/26 \\
+            \hline
+            Corrección de documentos de la entrega pre-primera iteración (especificación de requisitos de información y planificación, cambios en el diagrama de arquitectura) & 30 minutos & 1 hora & Antes del 1/11/26 \\
+            \hline
+            Trabajo reunido de corrección de documentos & - & 3 horas & 2/11/26 \\
+            \hline
+            Implementación del inicio de sesión en la API & 2 horas & 2 horas & 3/11/26 \\
+            \hline
+            Implementación de adición de usuarios en la API & 1 hora & 1 hora y 40 minutos & 4/11/26 \\
+            \hline
+            Arreglo de errores & - & 40 minutos & 5/11/26 \\
+            \hline
+            Implementación de funcionalidad para añadir, consultar y modificar clases en la API & 3 horas & 2 horas 5 minutos & 5/11/26 \\
+            \hline
+            Documentación interna de la API & 30 minutos & 45 minutos & 6/11/26 \\
+            \hline
+            Implementación de funcionalidad para eliminar clases en la API & 30 minutos & 15 minutos & 6/11/26 \\
+            \hline
+            Implementación de funcionalidad para modificar usuarios en la API & 1 hora & 1 hora 20 minutos & 7/11/26 \\
+            \hline
+            Implementación de funcionalidad para consultar tareas en la API & 1 hora 30 minutos & 2 horas & 8/11/26 \\
+            \hline   
+            Implementación de funcionalidad para perfiles en API: ver información de perfil, cambiar contraseña & 1 hora & 1 hora & 9/11/26 \\
+            \hline
+            Implementación de funcionalidad adicional para consulta de tareas en API: Filtros y formas de ordenación & 1 hora & 40 minutos & 9/11/26 \\
+            \hline
+            Implementación de funcionalidad de creación de tareas para estudiantes en API & 1 hora 30 minutos & 1 hora 15 minutos & 10/11/26 \\
+            \hline
+            Implementación de funcionalidad de creación de tareas para tutores en API & 30 minutos & 30 minutos & 10/11/26 \\
+            \hline
+            Implementación de comprobación de horario escolar en tareas para la API & 30 minutos & 45 minutos & 10/11/26 \\
+            \hline
+            Redacción de documentación externa para la API del servidor y registro de horas & 1 hora 30 minutos & 1 hora 30 minutos & 11/11/26 \\
+            \hline
+    \end{longtable}
+    \subsubsection{Carlos Romero}
+    \begin{table}[H]
+        \begin{tabular}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+            Redacción de la sección de \textbf{Estudio etnográfico} & 30 minutos & 40 minutos & 30/10/26 \\
+            \hline
+            Especificar mejor las \textbf{tareas} y añadirlas al \textbf{diagrama de Gantt} & 1 hora & 1 hora y 40 minutos & 02/11/26 \\
+            \hline
+            Ayudar al diseño de la \textbf{API intermedia preliminar} & 1 hora y media & 1 hora & 31/10/26 \\
+            \hline
+            Arreglar la \textbf{Propuesta de Solución} & 1 hora & 1 hora y 10 minutos & 04/11/26 \\
+            \hline
+            Crear el \textbf{documento de cambios} & 10 minutos & 12 minutos & 05/11/26 \\
+            \hline
+            Arreglar la redacción del documento de \textbf{Planificación interna} & 30 minutos & 45 minutos & 05/11/26 \\
+            \hline
+            Implementar la cookie & 15 minutos & 5 minutos & 07/11/26 \\
+            \hline
+            Añadir la funcionalidad de login & 10 minutos & 5 minutos & 07/11/26 \\
+            \hline
+            Añadir la funcionalidad de listar usuarios & 5 minutos & 10 minutos & 07/11/26 \\
+            \hline
+            Añadir la funcionalidad de dar de alta & 30 minutos & 2 horas & 08/11/26 \\
+            \hline
+            Implementar el obtener la información de un usuario concreto dentro de la API & 5 minutos & 5 minutos & 09/11/26\\
+            \hline
+            Implementar la modificación de usuarios & 1 hora & 30 minutos & 10/11/26 \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    \section{Iteración 2}
+    \subsection{Carlos Romero}
+        \begin{longtable}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endfirsthead
+                \hline
+                Arreglar la funcionalidad de listar clases & 30 minutos & 1 hora & 15/11/2026 \\
+                \hline
+                Arreglar la funcionalidad de crear clases & 30 minutos & 20 minutos & 15/11/2026 \\
+                \hline
+                Arreglar la funcionalidad de borrar clases & 10 minutos & 5 minutos & 15/11/2026 \\ 
+                \hline
+                Arreglar la funcionalidad de moficar clases & 20 minutos & 10 minutos & 15/11/2026 \\
+                \hline
+                Implementar el sistema de páginas en la lista de usuarios & 30 minutos & 10 minutos & 19/11/2026 \\ 
+                \hline
+                Implementar el buscador y el sistema de filtros en la lista de usuarios & 1 hora & 40 minutos & 19/11/2026 \\ 
+                \hline
+                Cambiar buscadores dinámicos a la hora de asignar profesionales y alumnos & 30 minutos & 1 hora & 19/11/2026 \\ 
+                \hline
+                Implementar el buscador y el sistema de filtros en el listado de clases & 30 minutos & 20 minutos & 19/11/2026\\ 
+                \hline
+                Implementar la creación de tareas por parte del alumno & 1 hora & 1 hora y 30 minutos & 29/11/2026 \\
+                \hline
+                Implementar la lista de tareas para el día actual por parte del alumno & 20 minutos & 50 minutos & 29/11/2026 \\
+                \hline
+                Implementar la modificación de tareas por parte del alumno & 30 minutos & 40 minutos & 29/11/2026 \\
+                \hline
+                Implementar la eliminación de tareas por parte del alumno & 5 minutos & 20 minutos & 29/11/2026 \\
+                \hline
+                Implementar el seguimiento de tareas marcando los pasos completados & 15 minutos & 15 minutos & 29/11/2026 \\
+                \hline
+                Implementar la visualización semanal de tareas por parte del alumno & 5 minutos & 15 minutos & 29/11/2026 \\
+                \hline
+                Implementar el menú del profesor & 5 minutos & 15 minutos & 01/12/2026 \\
+                \hline
+                Implementar la gestión de perfiles & 20 minutos & 30 minutos & 01/12/2026 \\
+                \hline
+                Implementar la funcionalidad de profesor crear tarea para alumno & 30 minutos & 1 hora & 01/12/2026 \\
+                \hline
+                Implementar la funcionalidad de profesor ver horario de un alumno & 15 minutos & 30 minutos & 02/12/2026 \\
+                \hline
+                Implementar la funcionalidad de profesor ver tareas creadas para un alumno & 20 minutos & 10 minutos & 02/12/2026 \\
+                \hline
+                Implementar la funcionalidad de profesor ver clase & 10 minutos & 30 minutos & 01/12/2026\\
+                \hline
+                Implementar la funcionalidad de profesor crear tarea para clase & 20 minutos & 30 minutos & 01/12/2026\\
+                \hline
+                Implementar la funcionalidad de profesor ver tareas de una clase & 10 minutos & 20 minutos & 01/12/2026\\
+                \hline
+                Implementar la funcionalidad de tutor crear tarea para alumno & 20 minutos & 5 minutos & 01/12/2026 \\
+                \hline
+                Implementar la funcionalidad de tutor ver horario de un alumno & 15 minutos & 5 minutos & 02/12/2026 \\
+                \hline
+                Implementar la funcionalidad de tutor ver tareas creadas para un alumno & 20 minutos & 5 minutos & 02/12/2026 \\
+                \hline
+                Implementar la funcionalidad de alumno ver tareas creadas por profesionales/tutores & 20 minutos & 10 minutos & 01/12/2026\\
+                \hline
+                Implementar funcionalidad de alumno seleccionar tarea sugerida & 10 minutos & 20 minutos & 02/12/2026 \\
+                \hline
+                Implementar funcionalidad de alumno consultar una tarea & 15 minutos & 40 minutos & 02/12/2026 \\
+                \hline
+        \end{longtable}
+
+    \subsection{Eduardo Rodríguez}
+    \begin{longtable}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endfirsthead
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endhead
+            Modificación del esquema de clases en la base de datos y cambio correspondiente en la API & 1 hora & 1 hora & 13/11/26 \\
+            \hline
+            Adición de filtros en consulta de usuarios y clases para API & 30 minutos & 45 minutos & 14/11/26 \\
+            \hline
+            Modificación ligera del diseño de la base de datos y la API & 1 hora & 30 minutos & 14/11/26 \\
+            \hline
+            Adición de funcionalidad para la configuración de los alumnos en el \textit{back-end}& 1 hora & 1 hora 15 minutos & 14/11/26 \\
+            \hline
+            Adición de funcionalidad para crear tareas en masa para una clase en el \textit{back-end} & 1 hora 30 minutos & 1 hora 15 minutos & 15/11/26 \\
+            \hline
+            Adición de funcionalidad para crear pasos de tareas en la API & 1 hora & 1 hora 30 minutos & 16/11/26 \\
+            \hline
+            Adición de comprobación en el lado del servidor para que las tareas no se intersequen & 1 hora & 40 minutos & 16/11/26 \\
+            \hline
+            Adición de consulta para tareas individuales y eliminación de pasos de tareas en la API & 1 hora & 45 minutos & 17/11/26 \\
+            \hline
+            Adición de modificación de tareas en la API & 30 minutos & 45 minutos & 17/11/26 \\
+            \hline
+            Diseño preliminar de API para tareas recurrentes & 30 minutos & 20 minutos & 20/11/26 \\
+            \hline
+            Documentación del código fuente de la API & 30 minutos & 30 minutos & 20/11/26 \\
+            \hline
+            Investigación para tareas automáticas del servidor & 1 hora & 1 hora & 21/11/26 \\
+            \hline
+            Implementación preliminar de generación de tareas a partir de tareas recurrentes en el servidor & 1 hora & 1 hora 30 minutos & 22/11/26 \\
+            \hline
+            Eliminación del campo de descripción para las tareas & 30 minutos & 15 minutos & 24/11/26 \\
+            \hline
+            Adición de tareas alternativas en el lado del servidor & 1 hora & 45 minutos & 24/11/26 \\
+            \hline
+            Pulimento de la implementación de la generación a partir de tareas recurrentes& 30 minutos & 45 minutos & 25/11/26 \\
+            \hline
+            \textit{Setup} para el trabajo automático de generación de tareas & 15 minutos & 15 minutos & 25/11/26 \\
+            \hline
+            Adición de estado de completitud para pasos individuales de tareas en la base de datos y la API & 30 minutos & 25 minutos & 26/11/26 \\
+            \hline
+            Cambio íntegro del diseño de la base de datos para acomodar los cambios de requisitos de la reunión del 27/11 & 1 hora & 1 hora 30 minutos & 27/11/26 \\
+            \hline
+            Implementación del cambio de diseño en la base de datos real & 1 hora & 30 minutos & 27/11/26 \\
+            \hline
+            Cambio íntegro del diseño de la API para acomodar los cambiio de requisitos de la reunión del 27/11 & 45 minutos & 30 minutos & 28/11/26 \\
+            \hline
+            Eliminación de código inutilizado por los cambios de requisitos e implementación de consulta y adición de tareas nuevas en la API & 1 hora & 1 hora 30 minutos & 28/11/26 \\
+            \hline
+            Implementación del resto de operaciones básicas sobre las nuevas tareas en la API & 1 hora & 1 hora & 29/11/26 \\
+            \hline
+            Diseño de API para tareas sugeridas & 30 minutos & 25 minutos & 30/11/26 \\
+            \hline
+            Implementación de operaciones de consulta y adición de tareas sugeridas & 1 hora & 1 hora & 30/11/26 \\
+            \hline
+            Implementación de consulta de tareas sugeridas por parte del alumno & 20 minutos & 30 minutos & 30/11/26 \\
+            \hline
+            Adición de pasos para tareas sugeridas en el lado del servidor & 1 hora & 35 minutos & 1/12/26 \\
+            \hline
+            Adición de incorporación de tareas sugeridas en horario de alumnos en la API & 30 minutos & 25 minutos & 1/12/26 \\
+            \hline
+            Implementación de consulta para tarea sugerida específica en la API & 1 hora & 50 minutos & 1/12/26 \\
+            \hline
+            Cambios a propuesta técnica & 1 hora & 1 hora 10 minutos & 2/12/26 \\
+            \hline
+            Redacción de actas de revisión y retrospectiva del sprint & 1 hora & 1 hora 30 minutos & 2/12/26 \\
+            \hline
+    \end{longtable}
+
+    \subsection{Gabriel Alejandro Pasco}
+
+    \begin{longtable}{|>{\raggedright\arraybackslash}p{5cm}|c|p{3cm}|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endfirsthead
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+        \endhead
+        Creación de tareas en JIRA & 1 hora y media & 1 hora (8:30-9:30) & 12/11/2026 \\
+        \hline
+        Modificación de wireframes para la alta y modificacion de tareas, añadir navegación a los wireframes, añadir busqueda y filtro a los wireframes de vista de administrador para los usuarios y clases. & 2 horas & 1 hora y media (11:00-12:30) & 13/11/2026 \\
+        \hline
+        Modificación del menu de usuario y clase para añadir un buscador y sistema de filtrado & 2 horas & 1 hora 30 minutos (17:00-18:10) & 14/11/2026 \\
+        \hline
+        Modificación del menu de usuario y clase para añadir el sistema de paginación & 50 minutos & 1 hora 10 minutos (17:00-18:10) & 15/11/2026 \\
+        \hline
+        Modificación del alta tarea para separar seleccion de pictogramas, favoritos y recientes tal y como está en el wireframe actualizado. Adaptación de la interfaz de alta tarea para concordar con los datos de la base de datos, además de la consiguiente modificación del wireframe & 3 horas & 2 horas 23 minutos (17:12 - 19:35) & 16/11/2026 \\
+        \hline
+        Creación de login accesible y conexion con el login & 1 hora 10 minutos & 1 hora y 18 minutos (21:32-22:50) & 16/11/2026 \\
+        \hline
+        Modificación de wireframes e interfaz de inicio de sesión accesible para eliminar ambigüedad de borrado. & 50 minutos & 1 hora (10:30-11:30) & 20/11/2026 \\
+        \hline
+        Creación de menu de tutores y profesionales tal y como estan en los wireframes, modificación de la interfaz de horario de estudiantes & 3 horas & 2 horas (9:30-11:30) & 21/11/2026 \\
+        \hline
+        Refactorización del código creando componentes para evitar repetición del código. & 30 minutos & 1 hora (15:00-16:00) & 22/11/2026 \\
+        \hline
+        Creación de wireframe de perfil y adaptación e implementación a flutter ( profile.dart ) & 1 hora & 30 minutos (10:45-11:15) & 23/11/2026 \\
+        \hline
+        Modificación en el perfil de usuario segun los wireframes, participacion en reunion. & 2 horas & 2 horas (8:30-10:30) & 25/11/2026 \\
+        \hline
+        Implementación de la funcionalidad de aumentar y disminuir tamaño de botones y texto desde el menu de accesibilidad de usuario, ademas de un acercamiento a los temas de colores de la app (solo en el menu de accesibilidad) & 3 horas y media & 1 hora 23 minutos (17:30-18:53) & 25/11/2026 \\
+        \hline
+        Cambios en el menu de login accesible, creación de cuatro páginas para que el estudiante introduzca como se ha sentido ese dia, cambios relativos al menu de accesibilidad del usuario. & 2 horas y media & 4 horas (19:00-23:00) & 27/11/2026 \\
+        \hline
+        Mejoras en el menu de accesibilidad para añadir distinta forma de cambiar el tamaño, añadido gestión interna del input de duración y fecha/hora de inicio de tareas & 1 horas y media & 2 horas (9:30-11:30) & 28/11/2026 \\
+        \hline
+        Cambios de calidad a las paginas relativas a la elección de pictograma (quitado los campos grises al no seleccionar pictogramas). Ahora se puede acceder a la alta de tareas a partir de la creación de tareas para una clase por el profesor & 2 horas & 2 horas (15:00 - 17:00) & 28/11/2026 \\
+        \hline
+        Añadida barra de busqueda a la vista de alumnos de un profesional, añadida coneccion de ver el perfil del alumno al profile.dart & 1 hora y media & 2 horas (10:30-12:30) & 29/11/2026 \\
+        \hline
+        Añadidos vista de horario diario y semanal en modo lectura del alumno para los profesores y tutores. Añadido el botón de visualizar horario al profile. & 1 hora & 50 minutos (9:45-10:35) & 30/11/2026 \\
+        \hline
+        Añadido colores de accesibilidad por toda la interfaz, realizado cambios menores de disposición de botones & 2 horas & 3 horas y media (10:00-13:30) & 01/11/2026 \\
+        \hline
+        Añadido la vista del conjunto de tareas de una clase, corregido bug que mostraba un menu de creación de tareas distinto para la creacion de tareas de clase y alumno especificos. & 30 minutos & 30 minutos (20:30-21:00) & 01/11/2026 \\
+        \hline
+        Mejoras de accesibilidad añadiendo pictogramas a algunos botones (crear tarea accesible) & 1 hora & 1 hora (10:30-11:30) & 02/11/2026 \\
+        \hline
+        Cambios menores en la interfaz (cambios en iconos y pictogramas, además de arreglar bugs), Adición y modificación de historias de usuario en jira y en el documento del product backlog. & 2 horas & 4 horas (16:00 - 20:00) & 02/11/2026 \\
+        \hline
+
+    \end{longtable}
+
+
+\subsection{Lucía Expósito}
+        \begin{table}[H]
+        \begin{tabular}{|>{\raggedright\arraybackslash}p{5cm}|c|c|c|}
+        \hline
+        \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+        \hline
+            Creación del diagrama de casos general & Media hora & 45 minutos & 02/12/2026 \\
+        \hline
+            Creación del diagrama de casos de usos de la administración de usuarios & Media hora & 40 minutos & 02/12/2026 \\   
+        \hline
+            Creación del diagrama de casos de usos de la administración de clases & Media hora & 45 minutos & 02/12/2026 \\   
+        \hline
+            Creación del diagrama de usos de autenticación y cuentas & Media hora & 40 minutos & 02/12/2026 \\  
+        \hline
+            Creación del diagrama de usos de gestión de alumnos & Media hora & 45 minutos & 02/12/2026 \\  
+        \hline
+            Creación del diagrama de usos de gestión de profesionales & Media hora & 45 minutos & 02/12/2026 \\
+        \hline
+            Creación del diagrama de usos de la agenda & Media hora & 40 minutos & 02/12/2026 \\
+        \hline
+            Creación del diagrama de usos de la gestión de tareas & Media hora & 40 minutos & 02/12/2026 \\
+        \hline
+            Creación del diagrama de usos de configuración y accesibilidad & Media hora & 35 minutos & 02/12/2026 \\
+        \hline
+            Creación del diagrama de usos de la gestión de tareas recurrentes & Media hora & 45 minutos & 02/12/2026 \\
+        \hline
+            Creación del diagrama de usos de la personalización del alumno & Media hora & 30 minutos & 02/12/2026 \\
+        \end{tabular}
+    \end{table}
+
+\end{document}

@@ -1,0 +1,61 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{../packages/sleek}
+\usepackage{../packages/sleek-title}
+\usepackage{../packages/sleek-theorems}
+\usepackage{../packages/sleek-listings}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Acta}
+\subtitle{Reunión del 20 de octubre de 2026}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Introducción}
+    En este acta se detalla la \textbf{reunión ordinaria} del 22 de octubre de 2026 en el aula 2.7 de la ETSIIT. El objetivo de la reunión fue finalizar los documentos y organizar la primera iteración.
+    
+    \section{Acta}
+    El equipo se dedicó a la elaboración del Diagrama de Gantt, dividiéndose el trabajo en subequipos de trabajo (\textit{front-end}, \textit{back-end} y equipo auxiliar) y en la combinación de varios subequipos y utilizando colores para la asignación de grupos.
+
+    Todo el grupo editó el documento del diagrama de Gantt y Lucía Expósito Linares se encargó de la redacción del acta de reuniones. Todos los miembros del equipo debatieron y negociaron las tareas exactas que iba a realizar cada grupo y los integrantes de cada subgrupo decidieron la cantidad de días que necesitaban para cada tarea. Los resultados de dichas discusiones se pueden comprobar en el documento correspondiente al diagrama de Gantt.
+\end{document}

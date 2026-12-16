@@ -1,0 +1,146 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\newcommand{\nombreApp}{MiAgenda}
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Metodologías de Desarrollo Ágil}
+\department{Grado de Ingeniería Informática}
+\title{Plan de entregas y \textit{backlog}}
+\subtitle{\nombreApp}
+\author{Grupo de prácticas MDA1.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+\newcommand{\historiausuario}[2]{\item #1 \textit{(Tiempo estimado total: #2 hora{\small(s)})}}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\newcommand{\dateDe}{\textnormal{\normalsize de }}
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \tableofcontents
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section*{Aviso de cambio}
+    Tras las dos reuniones realizadas el día 27 de noviembre, q.v., se han provocado cambios muy significativos a las historias de usuario debido a ambigüedad en las palabras previas del cliente. A pesar de nuestros mayores esfuerzos, un cambio de esta magnitud provocará que el alcance de este proyecto se reduzca ligeramente, imposibilitando la implementación de características tales como las tareas especiales de comedor, reprografía, etc. (véase la \textbf{HU-25} en el \textit{product backlog} anterior). También se han cambiado muchas de las historias de usuario que tienen que ver con las tareas, tanto comunes como ``recurrentes'' (véase más abajo).\\ 
+
+    \hline
+
+    Este documento resume el plan de entregas y la organización de los tres \textit{sprints} que se aplicará en el desarrollo de la aplicación \textbf{\nombreApp}. Se han determinado \textbf{cuatro roles} para los usuarios de la aplicación (específicamente son alumno, tutor familiar, profesional y administrador), y un total de \textbf{treinta y seis} historias de usuario. La agrupación de historias en cada \textit{sprint} se dará a continuación.
+
+    \section{Primer \textit{sprint} (22 \dateDe oct. - 11 \dateDe nov.)}
+    Este \textit{sprint} se dedica solamente a las historias más prioritarias y que requieren por sí solas que la mayoría de subsistemas estén funcionando.
+    \begin{enumerate}[label=\textbf{HU-\arabic*.}]
+        \historiausuario{Como usuario quiero iniciar sesión con mi cuenta para poder usar la aplicación.}{5}
+
+        \historiausuario{Como administrador quiero poder dar de alta usuarios para permitir el acceso de los alumnos y tutores al sistema.}{3}
+
+        \historiausuario{Como administrador quiero poder dar de baja usuarios para eliminarlos del sistema cuando dejen de pertenecer al colegio.}{1}
+        
+        \historiausuario{Como administrador quiero poder modificar usuarios para cambiar los datos de un alumno, profesional o tutor en caso de error.}{1}
+
+        \historiausuario{Como administrador quiero poder listar usuarios para observar la información de cada alumno.}{2}
+
+        \historiausuario{Como administrador quiero poder crear y eliminar clases para agrupar a los alumnos que gestiona un profesional.}{1}
+
+        \historiausuario{Como administrador quiero poder modificar los perfiles de los usuarios, incluyendo las clases a las que pertenecen.}{2}
+
+        \historiausuario{Como alumno quiero poder mostrar el horario para visualizar cómo organizar mi tiempo.}{4}
+
+        \historiausuario{Como alumno quiero poder crear una tarea, para determinar mi rutina con antelación.}{3}
+
+        \historiausuario{Como profesional quiero poder visualizar el horario de los alumnos para ver sus tareas asociadas a un determinado día.}{< 1}
+
+        \historiausuario{Como tutor quiero poder visualizar el horario de los alumnos para ver sus tareas asociadas a un determinado día.}{< 1}
+
+        \historiausuario{Como alumno quiero poder ver mi historial de tareas completadas para ver mi progreso a largo plazo}{2}
+    \end{enumerate}
+
+    \section{Segundo \textit{sprint} (12 \dateDe nov. - 2 \dateDe dic.)}
+    En este \textit{sprint} se abordan las historias de modificación y eliminación que complementan a las de creación y se implementan la mayoría de funcionalidades de personalización y accesibilidad.
+    \begin{enumerate}[label=\textbf{HU-\arabic*.}, resume]
+        \historiausuario{Como profesional o tutor quiero poder crear tareas sugeridas rutinarias para un alumno con el fin de darle pautas a seguir.}{5}
+
+        \historiausuario{Como profesional quiero poder crear tareas sugeridas rutinarias para una clase entera con el fin de darle pautas a seguir a mis alumnos}{2}
+
+        \historiausuario{Como profesional o tutor quiero poder ver las tareas sugeridas creadas para un alumno o una clase.}{3}
+
+        \historiausuario{Como profesional o tutor quiero poder crear pasos intermedios para una tarea sugerida con el fin de hacerlas más llevaderas para los alumnos.}{5}
+
+        \historiausuario{Como profesional o tutor quiero poder eliminar una tarea sugerida que yo haya creado.}{3}
+
+        \historiausuario{Como profesional o tutor quiero poder modificar una tarea sugerida que yo haya creado.}{3}
+
+        \historiausuario{Como alumno quiero poder ver la lista de tareas que se me han sido sugeridas por mis tutores o profesores.}{2}
+        
+        \historiausuario{Como alumno quiero poder incorporar una tarea que se me ha sido sugerida en mi horario para organizar mi propio tiempo.}{4}
+
+        \historiausuario{Como alumno quiero poder eliminar una tarea que yo haya creado o incorporado en mi horario para poder corregir tareas que haya creado erróneamente o ajustarme a cambios de planes.}{2}
+
+        \historiausuario{Como alumno quiero poder modificar una tarea que yo haya creado o incorporado en mi horario para poder corregir tareas que haya escrito erróneamente o ajustarme a cambios de planes.}{2}
+
+        \historiausuario{Como alumno quiero cambiar el tamaño de los botones con autorización de mis tutores con el objetivo de hacerla más cómoda para mis facultades.}{4}
+
+        \historiausuario{Como alumno quiero cambiar los colores de la interfaz con autorización de mis tutores con el objetivo de hacerla más cómoda para mis facultades.}{1}
+
+        \historiausuario{Como profesional quiero cambiar los colores de la interfaz con el objetivo de hacerla más cómoda para las facultades de los alumnos.}{< 1}
+
+        \historiausuario{Como profesional quiero cambiar el tamaño de los botones en los perfiles de los alumnos con el objetivo de hacerla más cómoda para las facultades de los alumnos.}{< 1}
+    \end{enumerate}
+
+    \section{Tercer \textit{sprint} (3 \dateDe dic. - 21 \dateDe dic.)}
+    En este \textit{sprint} se completan las funcionalidades de la aplicación, añadiendo las que inicialmente tenían menos prioridad. Se asignan menos HU para imprevistos que puedan ocurrir a lo largo de los otros dos \textit{sprints}.
+    \begin{enumerate}[label=\textbf{HU-\arabic*.}, resume]
+        \historiausuario{Como profesional o tutor quiero poder crear tareas alternativas para una tarea sugerida con el fin de que los alumnos tengan planes alternativos si no logran completarlas a la primera.}{4}
+
+
+        \historiausuario{Como profesional y tutor quiero poder ver un informe de las tareas que un alumno tutelado haya completado para realizar un seguimiento de su progreso.}{3}
+
+        \historiausuario{Como profesional quiero poder pasar lista en una clase para ver qué alumnos han asistido o faltado.}{3}
+
+        \historiausuario{Como profesional o tutor quiero eliminar una tarea sugerida que yo haya creado.}{1}
+
+        \historiausuario{Como profesional o tutor quiero modificar una tarea sugerida que yo haya creado.}{2}
+
+        \historiausuario{Como usuario quiero que se me pregunte por el tipo de usuario que soy antes del login para que la aplicación sepa si necesito un login adaptado a mis necesidades.}{1}
+    \end{enumerate}
+    \newpage
+\end{document}

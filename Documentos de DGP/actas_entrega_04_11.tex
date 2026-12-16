@@ -1,0 +1,109 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Actas de reunión}
+\subtitle{Reuniones desde el 20 de octubre hasta el 4 de noviembre}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Acta del 10 de octubre de 2026}
+        \subsection{Introducción}
+        En este acta se detalla la \textbf{reunión extraordinaria} del 10 de octubre de 2026 realizada de forma telemática en Discord. El objetivo de la reunión fue hacer unas últimas aclaraciones antes de la primera iteración y finalizar los retoques de los documentos a entregar para las asignaturas de DGP y MDA. 
+        
+        \subsection{Acta}
+        El primer y más importante punto de la reunión fue la discusión de funcionalidades nuevas que no se habían considerado del todo antes, especialmente con respecto a su inclusión en los requisitos funcionales y las historias de usuario. En específico, estas funcionalidades nuevas fueron:
+        \begin{itemize}
+            \item La inclusión de actividades alternativas para tareas existentes.
+            \item La adición de tareas recurrentes para formar una rutina por defecto.
+        \end{itemize}
+        La redacción de estas funcionalidades como requisitos funcionales en la propuesta técnica fue realizada por Eduardo Rodríguez, mientras que su inclusión en las historias de usuario y el proyecto de Jira fue llevada a cabo por Carlos Romero y Gabriel Alejandro Pasco. 
+
+        Luego, se decidió en breve un nombre para la aplicación a desarrollar, concluyendo en \textit{MiAgenda}. También se examinaron cuestiones pendientes de tiempo y prioridades, teniendo que determinar si alguna funcionalidad se iba a tener que dejar atrás porque no dio tiempo. Las decisiones tomadas se ven reflejadas en la propuesta de solución. 
+
+        Posteriormente se decidió una planificación definitiva de qué funcionalidades se iban a llevar a cabo en cada iteración, refinando lo que inicialmente se había puesto en la propuesta técnica. Finalmente, el gestor de calidad revisó todos los documentos a entregar, comprobando su corrección. Los puntos del acta fueron redactados por Eduardo Rodríguez.
+
+        \clearpage
+    
+
+    \section{Acta del 22 de octubre de 2026}
+        \subsection{Introducción}
+        En este acta se detalla la \textbf{reunión ordinaria} del 22 de octubre de 2026 en el aula 2.7 de la ETSIIT. El objetivo de la reunión fue finalizar los documentos y organizar la primera iteración.
+        
+        \subsection{Acta}
+        El equipo se dedicó a la elaboración del Diagrama de Gantt, dividiéndose el trabajo en subequipos de trabajo (\textit{front-end}, \textit{back-end} y equipo auxiliar) y en la combinación de varios subequipos y utilizando colores para la asignación de grupos.
+
+        Todo el grupo editó el documento del diagrama de Gantt y Lucía Expósito Linares se encargó de la redacción del acta de reuniones. Todos los miembros del equipo debatieron y negociaron las tareas exactas que iba a realizar cada grupo y los integrantes de cada subgrupo decidieron la cantidad de días que necesitaban para cada tarea. Los resultados de dichas discusiones se pueden comprobar en el documento correspondiente al diagrama de Gantt.
+    \clearpage
+
+    \section{Acta del 29 de Octubre de 2026}
+        \subsection{Acta}
+            \begin{itemize}
+                \item[-] Estudio etnográfico faltante (análisis de la competencia para el valor añadido): Carlos
+                \item[-] Imagen corporativa opcional: Lucía Pérez-Victoria
+                \item[-] Beneficios y beneficiarios → identificar stakeholders (personas interesadas en utilizar la app): Lucía Expósito
+                \item[-] Propuesta técnica → faltan requisitos: ejemplo, en el RF8 nos falta poner que el administrador tiene que poner tutores en las clases.
+                \item[-] Faltan requisitos no funcionales y de información: Gabriel y Eduardo
+                \item[-] Referenciar requisitos en la propuesta técnica: voy a implemetar x por y motivo: Manuel
+                \item[-] En el diagrama de la arquitectura habría que poner la tecnología y especificar los usuarios (alumno, administrador, etc), poniendo qué dispositivo usa cada uno: Lucía Pérez-Victoria
+                \item[-] En el cronograma no se pone quién hace cada cosa, se ponen los hitos y los entregables. En el cronograma tienen que estar las entregas intermedias: Todos
+                \item[-] La redacción no puede ser tan ambigua. Ejemplo: se entregarán los documentos pertinentes: poner qué documentos son.
+                \item[-] Actas de reuniones más extensas.
+                \item[-] No poner tantas portadas.
+                \item[-] Concretar duración de los sprints. Sprint != iteración. Sprint son más cortos y hay que especificar la duración.
+                \item[-] Especificar todas las herramientas, Latex incluido. No solo las de código: Lucía Expósito Linares
+                \item[-] Falta concretar las responsabilidades de cada rol: Lucía Expósito Linares
+                \item[-] Hay que decir quién se va a comunicar con el cliente, mediante qué medio y con cuánta antelación: Manuel
+                \item[-] Falta decir qué archivos concretos mirar dentro de GitHub: Lucía Expósito Linares
+                \item[-] El registro de horas tiene que estar más detallado. Hay que poner cuánto se ha dedicado a cada tarea, cuánto teníamos pensado tardar y fecha límite. No hay que corregirlo, pero hay que tener en cuenta esto a partir de ahora.
+                \item[-] Actas con una sola portada; cabecera con los asistentes. Hora de inicio, hora de fin, orden del día, decisiones tomadas. No hay que corregirlas, pero hay que tener en cuenta esto a partir de ahora.
+                \item[-] Tareas menos genéricas y ambiguas: Carlos
+                \item[-] Tenemos hasta la clase de la semana que viene para las correcciones.
+        \end{itemize}
+
+    
+\end{document}

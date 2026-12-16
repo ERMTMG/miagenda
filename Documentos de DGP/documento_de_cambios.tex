@@ -1,0 +1,103 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+\lstset{numberbychapter=false}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/seluvis.png}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Documento de cambios}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+\addbibresource{./resources/bib/references.bib}
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \tableofcontents
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Sprint 1}
+    \subsection{Cambios propuesta técnica}
+    \begin{itemize}
+        \item Crear el logo de la empresa y sustituir el de la UGR: Lucía Pérez-Victoria
+        \item Estudio etnográfico añadido: Carlos Romero
+        \item Añadidas cuatro propuestas dentro de la sección Valor Añadido: Carlos Romero
+        \item Modificada la sección de Beneficios y beneficiarios: Lucía Expósito
+        \item Añadidos nuevos requisitos funcionales: Gabriel Pasco y Eduardo Rodríguez
+        \item Requisitos no funcionales añadidos: Gabriel Pasco
+        \item Requisitos de información añadidos: Eduardo Rodríguez
+        \item Añadir a los requisitos etiquetas para poder referenciarlos: Manuel López
+        \item Cambiada propuesta de solución añadiendo referencias a los requisitos funcionales que vamos a implementar: Carlos Romero
+        \item Mejorado el diagrama de la arquitectura: Eduardo Rodríguez
+        \item Cambiada la planificación añadiendo hitos intermedios: Eduardo Rodríguez
+    \end{itemize}
+
+    \subsection{Cambios planificación interna}
+    \begin{itemize}
+        \item Especificadas las herramientas de documentación: Lucía Expósito
+        \item Roles concretados: Lucía Expósito
+        \item Añadida la forma de comunicarse con el cliente y quién lo hace: Manuel López
+        \item Especificados los archivos a comprobar: Lucía Expósito
+        \item Cambiar las tareas genéricas y ambiguas por tareas más específicas dentro del diagrama de Gantt: Carlos Romero
+    \end{itemize}
+    
+    \subsection{Código de colores}
+    \begin{itemize}
+        \item Verde $\to$ Contenido añadido
+        \item Amarillo $\to$ Contenido modificado
+    \end{itemize}
+    \section{Sprint 2}
+    \subsection{Cambios en la propuesta técnica}
+    \begin{itemize}
+        \item Modificación de requisitos funcionales tras la reunión del 27/11: Eduardo Rodríguez
+        \item Adición de requisitos funcionales nuevos tras la reunión del 27/11: Eduardo Rodríguez
+        \item Modificación de los requisitos de información: Eduardo Rodríguez
+        \item Adaptación de la planificación de hitos y entregables: Eduardo Rodríguez
+        \item Modificación de la propuesta de solución: Carlos Romero
+    \end{itemize}
+    \subsection{Código de colores}
+    \begin{itemize}
+        \item Verde $\to$ Contenido añadido
+        \item Amarillo $\to$ Contenido modificado
+        \item Símbolo $*$ en rojo $\to$ Contenido eliminado
+    \end{itemize}
+\end{document}

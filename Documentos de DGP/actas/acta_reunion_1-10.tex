@@ -1,0 +1,61 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{../packages/sleek}
+\usepackage{../packages/sleek-title}
+\usepackage{../packages/sleek-theorems}
+\usepackage{../packages/sleek-listings}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Acta}
+\subtitle{Reunión del 1 de octubre de 2026}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Introducción}
+    En este acta se detalla la \textbf{reunión ordinaria} del 1 de octubre de 2026 en el aula 2.7 de la ETSIIT. El objetivo de la reunión fue establecer el grupo de trabajo y realizar el manual de coordinación. 
+    
+    \section{Acta}
+    Se distribuyeron los roles y se decidieron las herramientas que se iban a utilizar, así como la organización del trabajo. Todas las decisiones tomadas se pueden consultar en el manual de coordinación.
+
+    Eduardo Rodríguez se encargó de la redacción del manual y Lucía Expósito del acta de reuniones. Todos los miembros del equipo debatieron y negociaron cada uno de los aspectos a considerar, realizando diferentes propuestas hasta que se llegó a un resultado con el que todos estuvieron conformes.
+\end{document}

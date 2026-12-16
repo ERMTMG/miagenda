@@ -1,0 +1,223 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+\usepackage{hyperref}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Sprint 1}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \tableofcontents
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Plan de la iteración}
+    En la reunión de planificación, nos dividimos en tres grupos para realizar las tareas necesarias para llevar a cabo esta iteración. Los grupos son los siguientes:
+    \begin{itemize}
+        \item Equipo de backend: Manuel López y Eduardo Rodíguez
+        \item Equipo de frontend: Gabriel Pasco y Lucía Pérez-Victoria
+        \item Equipo de apoyo: Lucía Expósito y Carlos Romero
+    \end{itemize}
+
+    Tras las correciones dadas por la profesora de DGP, cambiamos un poco las historias de usuario a implementar durante esta primera iteración, por lo que no son las mismas que especificamos en el primer documento entregado. Nos asignamos las distintas tareas de las historias de usuario de la siguiente manera:
+
+    \begin{enumerate}[label=\textbf{HU-\arabic*}]
+        \item Como usuario quiero iniciar sesión en el sistema para poder usar la aplicación (estimado 5 horas):
+        \begin{itemize}
+            \item Diseñar la base de datos: Equipo de backend
+            \item Crear la base de datos: Equipo de backend
+            \item Diseñar la API preliminar: Equipo de backend + Equipo de apoyo
+            \item Implementar la API preliminar: Equipo de backend + Equipo de apoyo
+            \item Crear el boceto de la interfaz de inicio de sesión: Equipo de frontend
+            \item Implementar la interfaz de inicio de sesión: Equipo de frontend
+            \item Implementar la funcionalidad de inicio sesión: Equipo de apoyo
+            \item Probar la funcionalidad: Todos
+        \end{itemize}
+        \item Como usuario quiero cerrar sesión para dejar de usar la aplicación (estimado 1 hora):
+        \begin{itemize}
+            \item Crear boceto de la interfaz del menú del administrador: Equipo de frontend
+            \item Implementar la interfaz del menú de administrador: Equipo de frontend
+            \item Implementar la funcionalidad de cerrar sesión: Equipo de apoyo
+            \item Probar la funcionalidad: Todos
+        \end{itemize}
+        \item Como administrador quiero poder dar de alta a usuarios para que usen el sistema (estimado 3 horas):
+        \begin{itemize}
+            \item Crear boceto de la interfaz del menú de alta de usuario: Equipo de frontend
+            \item Implementar la interfaz del menú de alta de usuario: Equipo de frontend
+            \item Implementar la funcionalidad de alta de usuario: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+        \item Como administrador quiero listar los usuarios del sistema para tener un control (estimado 2 horas):
+        \begin{itemize}
+            \item Crear boceto de la interfaz del listado de usuarios: Equipo de frontend
+            \item Implementar la interfaz del listado de usuarios: Equipo de frontend
+            \item Implementar la funcionalidad de listar usuarios: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+        \item Como administrador quiero dar de baja a usuarios para que no puedan acceder al sistema (estimado 1 hora):
+        \begin{itemize}
+            \item Implementar la funcionalidad de dar de baja: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+        \item Como administrador quiero modificar usuarios para realizar cambios en sus perfiles (estimado 2 horas):
+        \begin{itemize}
+            \item Implementar la funcionalidad de modificar usuarios: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+        \item Como administrador quiero poder crear clases para gestionarlas en el sistema (estimado 1 hora):
+        \begin{itemize}
+            \item Crear boceto de la interfaz del menú de creación de clases: Equipo de frontend
+            \item Implementar la interfaz del menú de creación de clases: Equipo de frontend
+            \item Implementar la funcionalidad de creación de clases: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+        \item Como administrador quiero listar las clases del sistema para tener un control (estimado 1 hora):
+        \begin{itemize}
+            \item Crear boceto de la interfaz del listado de clases: Equipo de frontend
+            \item Implementar la interfaz del listado de clases: Equipo de frontend
+            \item Implementar la funcionalidad de listar clases: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+        \item Como administrador quiero eliminar clases para que no aparezcan en el sistema (estimado 1 hora):
+        \begin{itemize}
+            \item Implementar la funcionalidad de eliminar clases: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+        \item Como administrador quiero modificar clases para realizar cambios (estimado 1 hora):
+        \begin{itemize}
+            \item Implementar la funcionalidad de modificar clases: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+        \item Como administrador quiero asignar alumnos a clases para que sepan cuáles tienen (estimado 1 hora):
+        \begin{itemize}
+            \item Implementar la funcionalidad de asignar alumnos a clases: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+        \item Como administrador quiero asignar profesionales a clases para que sepan cuáles tienen (estimado 1 hora):
+        \begin{itemize}
+            \item Implementar la funcionalidad de asignar profesionales a clases: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+        \item Como alumno quiero crear tareas para saber qué tengo que hacer (estimado 3 horas):
+        \begin{itemize}
+            \item Crear boceto de la interfaz de creación de tareas: Equipo de frontend
+            \item Implementar la interfaz de creación de tareas: Equipo de frontend
+            \item Implementar la funcionalidad de crear tareas: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+        \item Como profesional quiero crear tareas para que mis alumnos sepan qué tienen que hacer (estimado 1 hora):
+        \begin{itemize}
+            \item Implementar la funcionalidad de crear tareas: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+        \item Como tutor quiero crear tareas para que mis tutelados sepan qué tienen que hacer (estimado 1 hora):
+        \begin{itemize}
+            \item Implementar la funcionalidad de crear tareas: Equipo de apoyo
+            \item Probar que funciona: Todos
+        \end{itemize}
+    \end{enumerate}
+
+    \section{Evolución del tablero de JIRA}
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion1/1.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion1/2.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion1/3.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion1/4.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion1/5.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion1/6.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion1/7.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion1/8.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion1/9.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion1/10.png}\par
+
+    Como se puede observar, no hemos completado todo lo propuesto para el primer sprint debido a que tuvimos que corregir varios errores relacionados con los documentos iniciales de DGP, por lo que comenzamos una semana más tarde a implementar las historias.
+
+    \section{Informe de las reuniones}
+    \subsection{Reunión de revisión}
+
+    Esta sección recoge los puntos hablados en la reunión de \textbf{revisión} correspondiente al primer \textit{sprint}, determinando qué exactamente es lo que se ha completado a lo largo del \textit{sprint} y qué es lo que el equipo se propone realizar en el siguiente. 
+
+    \textbf{Trabajo completado}
+
+    En este \textit{sprint} se han realizado las historias de usuario relacionadas con la gestión administrativa de usuarios e inicio de sesión; en el documento del \textit{backlog}: \textbf{HU-1, HU-2, HU-3, HU-5, HU-27, HU-28}. 
+    
+    También se han completado la mayoría de las tareas de las historias de usuario relacionadas con la gestión de clases (\textbf{HU-4}) y la creación y visualización básica de tareas (\textbf{HU-6} hasta \textbf{HU-11}, ambas inclusive), aunque no se han podido completar todas (específicamente, la implementación separada en el \textit{front-end} y el \textit{back-end}, pero no se han podido conectar las funcionalidades antes del fin del primer \textit{sprint}). 
+
+    \textbf{Trabajo propuesto para el siguiente \textit{sprint}}
+
+    Para el segundo \textit{sprint}, desde el 13 de noviembre hasta el 3 de diciembre de 2026, tenemos propuesto terminar las pocas tareas que nos faltan para las historias de usuario que no hemos completado. Además, implementaremos la funcionalidad esencial restante para las tareas (\textbf{HU-12, HU-13, HU-22, HU-23, HU-24}) y trabajaremos los aspectos de accesibilidad, haciendo la aplicación accesible y personalizable para los alumnos (\textbf{HU-14} hasta \textbf{HU-21}, ambas inclusive).
+
+    \subsection{Reunión de retrospectiva}
+
+    En esta sección reunimos los puntos hablados en la \textbf{retrospectiva} correspondiente al primer \textit{sprint}, determinando cuáles han sido los puntos fuertes del equipo, las debilidades y las cosas que podemos hacer próximamente para mitigarlas. 
+
+    \textbf{Puntos fuertes}
+
+    A lo largo de este \textit{sprint}, hemos podido notar varios aspectos en los que el equipo sobresale:
+    \begin{itemize}
+        \item La división del equipo entre \textit{front-end}, \textit{back-end}, y un subequipo auxiliar intermedio ha resultado llevadera, pudiendo hacer a la par el diseño e implementación de interfaces y la programación de la API del servidor. 
+        \item La compartición interna de los diseños previo a hacer cualquier implementación ha permitido al equipo completo conocer la estructura de la aplicación; por ejemplo, haciendo que el equipo de \textit{front-end} conozca cómo se organiza la base de datos para determinar qué exactamente se debe incluir en la interfaz.
+    \end{itemize}
+    \textbf{Puntos débiles}
+
+    Sin embargo, el equipo también sufrió dificultades, tanto externas como causadas por fallos internos, las cuales han obstado nuestro progreso:
+    \begin{itemize}
+        \item Las herramientas que optamos por usar para el desarrollo acabaron siendo más demandantes de lo previsto; por ejemplo, uno de nuestros miembros no tenía un ordenador lo suficientemente potente como para ejecutar el emulador de Android, obligándolo a ejecutar la aplicación en \textit{web} y dificultando la conexión con el servidor de prueba.
+        \item Al inicio del primer \textit{sprint}, el profesorado de la asignatura DGP revisó los documentos organizativos que entregamos antes de éste, proponiendo un número de correcciones imprevistas cuya realización quitó tiempo de desarrollo.
+        \item Al implementar las historias de usuario, nos percatamos de que algunos de los requisitos no quedaron lo suficientemente bien especificados, obligándonos a tomar las decisiones que quedaron abiertas en el tiempo de desarrollo.
+    \end{itemize}
+    \textbf{Acciones a tomar en el siguiente \textit{sprint}}
+
+    Algunos aspectos de las dificultades mencionadas anteriormente son inevitables y externos, pero sí podemos tomar varias acciones tanto para mitigar sus efectos como para prevenir las dificultades que \textit{sí} podemos evitar. La más importante es una planificación mejor antes de pasar a la fase de desarrollo, debiendo aclarar cualquier ambigüedad latente. Otra medida a tomar (que llevamos tomando desde mediados del \textit{sprint}) es incorporar la retroalimentación recibida en los próximos documentos, haciendo que no sean necesarias las correcciones como las que nos han quitado tiempo este \textit{sprint}.
+
+    \section{Acceso al repositorio}
+    Se puede acceder al repositorio de Github a través del siguiente enlace: \href{https://github.com/ERMTMG/miagenda}{repositorio}.
+    
+    Los bocetos creados para la aplicación se encuentran dentro de la carpeta doc. En ella hay dos subcarpetas, una donde se encuentran los wireframes y otra donde se encuentran los mockups.
+
+    Para poder ejecutar la aplicación primero hay que instalar la base de datos. Para ello hay una guía dentro de la carpeta backend. Una vez hecho esto, en la ruta /backend/api\_server hay que ejecutar el comando \textit{npm run dev} para iniciar la API. Para ejecutar la parte del frontend, se deberá tener instalado Android Studio con Flutter y ejecutarlo en un emulador de móvil.
+    
+
+\end{document}

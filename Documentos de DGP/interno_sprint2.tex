@@ -1,0 +1,1595 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+\usepackage{hyperref}
+\usepackage{longtable}
+\usepackage{array}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\newcounter{historiausuario}
+\newcounter{tarea}
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+\newcommand{\historiausuario}[2]{%
+    \refstepcounter{historiausuario}%
+    \item \textbf{HU\thehistoriausuario - #1}
+    \textit{(Tiempo estimado total: #2 horas)}
+}
+\newcommand{\tarea}[1]{%
+    \refstepcounter{tarea}%
+    \item T\thetarea - #1
+}
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/seluvis.png}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Documento interno segunda iteración}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \tableofcontents
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Cambios realizados}
+
+    Tras las dos reuniones realizadas el día 27 de noviembre, se han provocado cambios muy significativos a las historias de usuario debido a la ambigüedad en las palabras previas del cliente. A pesar de nuestros mayores esfuerzos, un cambio de esta magnitud provocará que el alcance de este proyecto se reduzca ligeramente, imposibilitando la implementación de las siguientes características:
+
+    \subsection{Funcionalidades descartadas}
+    Por un lado, se eliminan las tareas especiales de reprografía y comedor, debido a que tienen una alta complejidad de implementación y no disponemos del tiempo suficiente. Se ve eliminado el siguiente requisito:
+
+    \begin{itemize}
+        \item \textbf{RF-28. Crear tareas especiales.} Determinados profesionales tendrán la capacidad de crear tareas especiales, como la tarea de reprografía o repartir menús del comedor especificadas en el pliego técnico. Estas tareas tendrán las características y pasos especiales que vienen especificados en el pliego técnico.
+    \end{itemize}
+
+    Por otro lado, vamos a quitar nuestra propuesta de valor añadido de marcar tareas como favoritas. Los requisitos que eliminamos son los siguientes:
+    
+    \begin{itemize}
+        \item \textbf{RF-20. Marcar y desmarcar tareas favoritas.} El alumno podrá elegir tareas favoritas. Una estrella amarilla las identificará y aparecerán en una sección propia.
+        \item \textbf{RF-32. Marcar y desmarcar tareas favoritas.} El profesional podrá marcar y desmarcar determinadas tareas como favoritas, esto se simbolizará mediante una estrella amarilla al lado de la tarea, la cual se mostrará en un apartado aparte de "tareas favoritas".
+        \item \textbf{RF-40. Marcar y desmarcar tareas favoritas.} El tutor podrá marcar y desmarcar determinadas tareas como favoritas, esto se simbolizará mediante una estrella amarilla al lado de la tarea, la cual se mostrará en un apartado aparte de "tareas favoritas".
+    \end{itemize}
+
+    Además eliminaremos la funcionalidad de mostrar mapa ya que no disponemos de información suficiente para implementarlo. Se elimina el siguiente requisito:
+    \begin{itemize}
+        \item \textbf{RF-19. Mostrar mapa.} Los alumnos podrán acceder a un mapa de las instalaciones con un conjunto de destinos y una serie de sensillos pasos para llegar a ellos.
+    \end{itemize}
+
+    Ahora vamos a listar los requisitos que se han eliminado debido a las indicaciones del cliente:
+    \begin{itemize}
+        \item \textbf{RF-16. Asignar planes alternativos a tareas.} Dada una tarea creada por el propio alumno, éste puede configurar una actividad alternativa para poder hacer en caso de que la tarea original no haya podido ser realizada.
+
+        \item \textbf{RF-17. Configurar tareas recurrentes.} Los alumnos podrán tener una serie de tareas que se apliquen de forma recurrente, como puede ser todos los días o una vez a la semana, que actúen a modo de rutina para el alumno.
+    \end{itemize}
+    
+    \subsection{Funcionalidades modificadas}
+    También hemos cambiado ciertas funcionalidades para adaptarlas a las necesidades del cliente. Los requisitos funcionales originales se pueden ver en la propuesta técnica inicial:
+    \begin{itemize}
+        \item \textbf{RF-12. Crear tareas.} El alumno podrá crear tareas para sí mismo. Por \textbf{tarea} entendemos una actividad a realizar, con un nombre, una imagen ó pictograma de miniatura y un intervalo de tiempo (inicio y fin) definido. Los intervalos de tiempo de las tareas no podrán solaparse.
+        \item \textbf{RF-13. Modificar tareas.} Los alumnos podrán modificar el título y miniatura de sus tareas (propias o incorporadas) una vez creadas.
+        \item \textbf{RF-14. Eliminar tareas.} Los alumnos podrán eliminar sus tareas creadas o incorporadas.
+        \item \textbf {RF-15. Personalizar y accesibilizar la aplicación.} Los alumnos podrán configurar la aplicación si tienen la autorización. Se podrán personalizar, entre otras cosas, las posiciones y el tamaño de los botones, el tema de la aplicación, y la forma de mostrar el tiempo restante de la tarea actual.
+        \item \textbf {RF-23. Visualizar horario de alumno.} Los profesionales podrán visualizar (aunque no modificar) el horario de sus alumnos asignados, listando sus tareas hasta dentro de una semana.
+        \item \textbf{RF-24. Crear tareas sugeridas para alumnos.} Los profesionales podrán crear una tarea sugerida para sus alumnos gestionados. Esta tarea sugerida estará en una rutina (pudiendo marcarse para días determinados de la semana), y no se incorporará directamente al horario del alumno hasta que éste lo haga por sí mismo.
+        \item \textbf{RF-25. Modificar tareas sugeridas.} Los profesionales podrán modificar las tareas sugeridas creadas por ellos mismos.
+        \item \textbf{RF-26. Eliminar tareas sugeridas.} Los profesionales podrán eliminar las tareas creadas por ellos mismos.
+        \item \textbf{RF-27. Asignar planes alternativos a tareas sugeridas.}Dada una tarea sugerida creada por un profesional, éste puede asignar otra tarea como alternativa en caso de que algún alumno no la pueda completar.
+        \item \textbf {RF-24. Visualizar horario de tutelado.} Los tutores podrán visualizar (aunque no modificar) el horario de sus tutelados, listando sus tareas hasta dentro de una semana.
+        \item \textbf{RF-35. Crear tareas sugeridas para alumnos.} Los tutores familiares podrán crear una tarea sugerida para sus alumnos gestionados. Esta tarea sugerida estará en una rutina (pudiendo marcarse para días determinados de la semana), y no se incorporará directamente al horario del alumno hasta que éste lo haga por sí mismo.
+        \item \textbf{RF-36. Modificar tareas sugeridas.} Los tutores familiares podrán modificar las tareas sugeridas creadas por ellos mismos.
+        \item \textbf{RF-37. Eliminar tareas sugeridas.} Los tutores familiares podrán eliminar las tareas creadas por ellos mismos.
+        \item \textbf{RF-38. Asignar planes alternativos a tareas sugeridas.} Dada una tarea sugerida creada por un tutor familiar, éste puede asignar otra tarea como alternativa en caso de que algún alumno no la pueda completar.
+    \end{itemize}
+
+    \subsection{Funcionalidades añadidas}
+    Por último, hemos añadido nuevos requisitos para poder gestionar los nuevos cambios de forma correcta:
+    \begin{itemize}
+        \item \textbf{RF-44. Visualizar tareas sugeridas} El alumno podrá visualizar un listado de tareas sugeridas, asignadas por sus profesores o tutores familiares para el día actual. Estas tareas no formarán parte del horario como tal, ya que son sugerencias.
+        \item \textbf{RF-45. Incorporar tareas sugeridas.} El alumno podrá tomar tareas sugeridas e incorporarlas realmente en su horario, creando una tarea nueva.
+        \item \textbf{RF-46. Visualizar tareas sugeridas para un alumno.} Los profesionales podrán visualizar un listado de las tareas sugeridas para un alumno gestionado por éstos.
+        \item \textbf{RF-47. Visualizar tareas sugeridas para una clase.} Los profesionales podrán visualizar un listado de las tareas sugeridas colectivamente para una clase en la que esté.
+        \item \textbf{RF-48. Crear tareas sugeridas para clases.} Los profesionales podrán crear una tarea sugerida para todos los alumnos de una clase en la que esté, de manera simultánea. Esta tarea sugerida estará en una rutina (pudiendo marcarse para días determinados de la semana), y no se incorporará directamente al horario de ninguno de sus alumnos hasta que éstos lo hagan por sí mismo.
+        \item \textbf{RF-49. Visualizar tareas sugeridas para un tutelado.} Los tutores familiares podrán visualizar un listado de las tareas sugeridas para un tutelado gestionado por éstos.
+    \end{itemize}
+    
+
+    Además hemos realizado cambios en las siguiente característica:
+    \begin{itemize}
+        \item El poder cambiar las opciones de visualización del estudiante también se ve afectado, en vez de ser un ajuste general será el profesor el que se encargue de añadir vídeos, imágenes o pictogramas en base de las capacidades del alumno.
+    \end{itemize}
+
+    \section{Planificación inicial de la segunda iteración}
+    \subsection{Sprint 1 (13-15 de noviembre)}
+        Para este sprint queremos terminar las historias de usuario que se quedaron por terminar en la iteración anterior y realizar las historias de usuario relativas a la lista de usuarios y de clases:
+        
+        \historiausuario{Como administrador quiero crear clases para gestionarlas en el sistema}{0.75}\label{hu:admin-crear-clases}
+        \begin{itemize}
+            \tarea{Diseñar la función de crear clases en la API (ya hecho)}
+            \tarea{Diseñar el boceto para la creación de clases (ya hecho)}
+            \tarea{Implementar la interfaz de creación de clases en el frontend (ya hecho)}
+            \tarea{Implementar la funcionalidad de crear clases (30 min)}
+            \tareas{Probar la funcionalidad de crear clases (15 min)}
+        \end{itemize}
+        \historiausuario{Como administrador quiero listar las clases del sistema para tener un control}{1.25}\label{hu:admin-listar-clases}
+        \begin{itemize}
+            \tarea{Diseñar la función de listar clases en la API (ya hecho)}
+            \tarea{Diseñar el boceto para el listado de clases (ya hecho)}
+            \tarea{Implementar la interfaz de listado de clases en el frontend (ya hecho)}
+            \tarea{Implementar la funcionalidad de listar clases (1 h)}
+            \tareas{Probar la funcionalidad de listar clases (15 min)}
+        \end{itemize}
+        \historiausuario{Como administrador quiero eliminar una clase para que no se muestre en el sistema}{1}\label{hu:admin-eliminar-clase}
+        \begin{itemize}
+            \tarea{Diseñar la función de eliminar clases en la API (ya hecho)}\label{t:eliminar-clase-disenar-api}
+            \tarea{Diseñar el boceto para la eliminación de clases (ya hecho)}\label{t:eliminar-clase-disenar-boceto}
+            \tarea{Implementar la interfaz de eliminar clase dentro del frontend (15 min)}\label{t:eliminar-clase-implementar-interfaz}
+            \tarea{Implementar la funcionalidad de eliminar clase dentro del frontend (30 min)}\label{t:eliminar-clase-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de eliminar clases (15 min)}\label{t:eliminar-clase-probar}
+        \end{itemize}
+        \historiausuario{Como administrador quiero modificar clases para realizar cambios y corregir errores}{1}\label{hu:admin-modificar-clases}
+        \begin{itemize}
+            \tarea{Diseñar la función de modificar clases en la API (ya hecho)}\label{t:modificar-clases-disenar-api}
+            \tarea{Diseñar el boceto para la modificación de clases (ya hecho)}\label{t:modificar-clases-disenar-boceto}
+            \tarea{Implementar la interfaz de modificar clase dentro del frontend (15 min)}\label{t:modificar-clases-implementar-interfaz}
+            \tarea{Implementar la funcionalidad de modificar clase dentro del frontend (30 min)}\label{t:modificar-clases-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de modificar clase (15 min)}\label{t:modificar-clases-probar}
+        \end{itemize}
+        \historiausuario{Como administrador quiero asignar alumnos a clases para que los profesores sepan qué alumnos tienen}{2}\label{hu:admin-asignar-alumnos-clases}
+        \begin{itemize}
+            \tarea {Crear el diseño de la API para poder asignar alumnos a clases (40 min)}
+            \tarea{Crear el menu de asignación de alumnos a clases en el boceto (20 min)}
+            \tarea{Implementar el menu de asignación de alumnos a clases (30 min)}
+            \tarea {Implementar la funcionalidad de asignar alumno a clase (15 min)}
+            \tarea{Probar la funcionalidad de asignar alumno a clase (15 min)}
+        \end{itemize}
+        \historiausuario{Como administrador quiero asignar profesores a clases para que sepan la información de las respectivas clases}{2}\label{hu:admin-asignar-profesores-clases}
+        \begin{itemize}
+            \tarea {Crear el diseño de la API para poder asignar profesores a clases (40 min)}
+            \tarea{Crear el menu de asignación de profesores a clases en el boceto (20 min)}
+            \tarea{Implementar el menu de asignación de profesores a clases (30 min)}
+            \tarea {Implementar la funcionalidad de asignar profesor a clase (15 min)}
+            \tarea{Probar la funcionalidad de asignar profesor a clase (15 min)}
+        \end{itemize}
+            
+        \historiausuario{Como administrador quiero buscar usuarios creados en el sistema o dados de baja para encontrarlos fácilmente y permitir su edición o baja}{2}\label{hu:admin-buscar-usuarios}
+            \begin{itemize}
+                \tarea{Diseñar la función de buscar usuario en la API (1 h)}\label{t:buscar-usuarios-disenar-api}
+                \tarea{Diseñar la barra de búsqueda en el boceto (15 min)}\label{t:buscar-usuarios-disenar-barra}
+                \tarea{Implementar la barra de búsqueda dentro del frontend (15 min)}\label{t:buscar-usuarios-implementar-barra}
+                \tarea{Implementar la funcionalidad de buscar usuarios dentro del frontend (15 min)}\label{t:buscar-usuarios-implementar-funcionalidad}
+                \tarea{Probar la funcionalidad de buscar usuarios (15 min)}\label{t:buscar-usuarios-probar}
+            \end{itemize}
+        \historiausuario{Como administrador quiero filtrar usuarios para encontrar rápidamente lo que busco}{1}\label{hu:admin-filtrar-usuarios}
+        \begin{itemize}
+            \tarea{Diseñar los criterios de filtrado y funcionalidad en la API (30 min)}\label{t:filtrar-usuarios-disenar-api}
+            \tarea{Diseñar el icono de filtrado en el boceto (15 min)}\label{t:filtrar-usuarios-disenar-icono}
+            \tarea{Implementar el icono de filtrado dentro del frontend (15 min)}\label{t:filtrar-usuarios-implementar-icono}
+            \tarea{Implementar la funcionalidad de filtrar dentro del frontend (15 min)}\label{t:filtrar-usuarios-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de filtrar usuarios (15 min)}\label{t:filtrar-usuarios-probar}
+        \end{itemize}
+        \historiausuario{Como administrador quiero filtrar clases para encontrar rápidamente la que quiero}{2}\label{hu:admin-filtrar-clases}
+        \begin{itemize}
+            \tarea{ Implementar los filtros en la API (50 min)}
+            \tarea{ Añadir los filtros en el boceto (10 min)}
+            \tarea{ Implementar los filtros en la interfaz (20 min)}
+            \tarea{ Implementar la funcionalidad del filtrado (30 min)}
+            \tarea{ Probar la funcionalidad de filtrado (10 min)}
+        \end{itemize}
+
+
+    
+    \subsection{Sprint 2 (16-22 de noviembre)}
+
+        \historiausuario{Como alumno quiero poder crear una tarea, pudiendo gestionar sus pasos detallados, para determinar mi rutina con antelación}{4}\label{hu:alumno-crear-tarea-con-pasos}
+        \begin{itemize}
+            \tarea{Diseñar la funcionalidad de la creación de tareas para un alumno en la API (ya hecho)}\label{t:alumno-crear-tarea-disenar-api}
+            \tarea{Crear el boceto de la interfaz para la creación de tareas por un alumno (1h 30 min)}\label{t:alumno-crear-tarea-disenar-boceto}
+            \tarea{Implementar la página de creación de tareas en el frontend junto con el botón de crear tarea (1h)}\label{t:alumno-crear-tarea-implementar-pagina}
+            \tarea{Implementar la funcionalidad de creación de tareas en el frontend (1 h)}\label{t:alumno-crear-tarea-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de creación de tareas (30 min)}\label{t:alumno-crear-tarea-probar}
+        \end{itemize}
+        \historiausuario{Como alumno quiero poder eliminar una tarea que yo haya creado para poder corregir tareas que haya creado erróneamente o ajustarme a cambios de planes}{2}\label{hu:alumno-eliminar-tarea-propia}
+        \begin{itemize}
+            \tarea{Diseñar la función de eliminar una tarea como alumno en la API (20 min)}
+            \tarea{ Implementar la función de eliminar una tarea como alumno en la API(40 min)}
+            \tarea{ Implementar la eliminación de una tarea en la interfaz de mostrar tareas/horario (30 min)}
+            \tarea{ Implementar la funcionalidad de eliminación de tarea alumno(15 min)}
+            \tarea{ Probar la funcionalidad de eliminación de tarea para alumno(15 min)} 
+        \end{itemize} 
+        \historiausuario{Como alumno quiero poder modificar una tarea que yo haya creado para poder corregir tareas que haya escrito erróneamente o ajustarme a cambios de planes}{3}\label{hu:alumno-modificar-tarea-propia}
+        \begin{itemize}
+            \tarea{Crear el diseño de la modificación en la API (20 min)}
+            \tarea{Implementar la modificación de tareas en la API(10 min)}
+            \tarea{Crear el boceto de la página modificación de tareas (45 min)}
+            \tarea{ Implementar la funcionalidad de modificación de tareas (30 min)} 
+            \tarea{ Probar la funcionalidad de modificación de tareas para alumno(15 min)}
+        \end{itemize}
+        \historiausuario {Como profesor quiero poder crear una tarea para que el alumno pueda ejecutarla fácilmente a su debido momento}{2.5}\label{hu:profesor-crear-tarea-alumno}
+        \begin{itemize}
+            \tarea{Implementar la funcionalidad de creación de tareas de profesor a alumno en la API (ya hecho)}\label{t:profesor-crear-tarea-disenar-api}
+            \tarea{Crear el diseño del boceto para la creación de tareas de profesional a alumno (45 min)}\label{t:profesor-crear-tarea-disenar-boceto}
+            \tarea{Implementar la creación de tareas de profesional a alumno en el frontend (45 min)}\label{t:profesor-crear-tarea-implementar-frontend}
+            \tarea{Implementar la funcionalidad de creación de tareas de profesional a alumno (30 min)}\label{t:profesor-crear-tarea-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de creación de tareas de profesional a alumno (30 min)}\label{t:profesor-crear-tarea-probar}
+        \end{itemize}
+        \historiausuario {Como tutor quiero poder crear una tarea para que mi tutelado pueda ejecutarla fácilmente}{<1}\label{hu:tutor-crear-tarea-alumno}
+        \begin{itemize}
+            \tarea{Implementar la funcionalidad de creación de tareas de profesor a alumno en la API (ya hecho)}\label{t:tutor-crear-tarea-disenar-api}
+            \tarea{Crear el diseño del boceto para la creación de tareas de profesional a alumno (10 min)}\label{t:tutor-crear-tarea-disenar-boceto}
+            \tarea{Implementar la creación de tareas de profesional a alumno en el frontend (10 min)}\label{t:tutor-crear-tarea-implementar-frontend}
+            \tarea{Implementar la funcionalidad de creación de tareas de profesional a alumno (10 min)}\label{t:tutor-crear-tarea-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de creación de tareas de profesional a alumno (15 min)}\label{t:tutor-crear-tarea-probar}
+        \end{itemize}
+        \historiausuario {Como profesor quiero poder visualizar el horario de un alumno para ver sus tareas}{5}\label{hu:profesor-ver-horario-alumno}
+        \begin{itemize}
+            \tarea{Implementar la funcionalidad de visualización de horario en la API (ya hecho)}\label{t:ver-horario-implementar-api}
+            \tarea{Crear el diseño del boceto para el visionado de horario por parte del profesor (2 h)}\label{t:ver-horario-disenar-boceto}
+            \tarea{Implementar la página de visualización de horario a alumno en el frontend (1 h 30 min)}\label{t:ver-horario-implementar-pagina}
+            \tarea{Implementar la funcionalidad de visualizar el horario del alumno (1 h)}\label{t:ver-horario-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de visualizar horario de alumno (30 min)}\label{t:ver-horario-probar}
+        \end{itemize}
+        \historiausuario{Como alumno quiero poder ver mi horario para ver las tareas que tengo que hacer}{2}\label{hu:alumno-ver-horario-propio}
+        \begin{itemize}
+            \tarea{Implementar la funcionalidad de visualización de horario en la API (ya hecho)}\label{t:ver-horario-implementar-api}
+            \tarea{Crear el diseño del boceto para el visionado de horario por parte del alumno (2 h)}\label{t:ver-horario-disenar-boceto}
+            \tarea{Implementar la página de visualización de horario en el frontend (1 h 30 min)}\label{t:ver-horario-implementar-pagina}
+            \tarea{Implementar la funcionalidad de visualizar el horario del alumno (1 h)}\label{t:ver-horario-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de visualizar horario de alumno (30 min)}\label{t:ver-horario-probar}
+        \end{itemize}
+        \historiausuario{Como tutor quiero poder ver el horario de un tutelado para ver sus tareas}{5}\label{hu:tutor-ver-horario-tutelado}
+        \begin{itemize}
+            \tarea{Implementar la funcionalidad de visualización de horario en la API (ya hecho)}\label{t:ver-horario-implementar-api}
+            \tarea{Crear el diseño del boceto para el visionado de horario por parte del profesor (2 h)}\label{t:ver-horario-disenar-boceto}
+            \tarea{Implementar la página de visualización de horario a alumno en el tutor (1 h 30 min)}\label{t:ver-horario-implementar-pagina}
+            \tarea{Implementar la funcionalidad de visualizar el horario del tutelado (1 h)}\label{t:ver-horario-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de visualizar horario de tutelado (30 min)}\label{t:ver-horario-probar}
+        \end{itemize}
+    \subsection{Sprint 3 (23-29 de noviembre)}
+        \historiausuario{Como profesor quiero poder eliminar una tarea que yo haya creado}{2}\label{hu:profesor-eliminar-tarea-creada}
+        \begin{itemize}
+            \tarea{Conectar con el endpoint en el API para eliminar tareas (45 min)}\label{t:eliminar-tarea-conectar-api}
+            \tarea{Añadir el boton de eliminar tarea dentro del boceto (15 min)}\label{t:eliminar-tarea-disenar-boton}
+            \tarea{Implementar el boton de eliminar tarea en el frontend (15 min)}\label{t:eliminar-tarea-implementar-boton}
+            \tarea{Implementar la funcionalidad de eliminar tarea (30 min)}\label{t:eliminar-tarea-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de eliminar tarea sugerida (15 min)}\label{t:eliminar-tarea-probar}
+        \end{itemize}
+        \historiausuario{Como profesor quiero poder modificar una tarea que yo haya creado}{2.5}\label{hu:profesor-modificar-tarea-creada}
+        \begin{itemize}
+            \tarea{Conectar con el endpoint en el API para modificar tareas (45 min)}\label{t:modificar-tarea-conectar-api}
+            \tarea{Añadir el boton de modificar tarea dentro del boceto (30 min)}\label{t:modificar-tarea-disenar-boton}
+            \tarea{Implementar el boton de modificar tarea sugerida en el frontend (30 min)}\label{t:modificar-tarea-implementar-boton}
+            \tarea{Implementar la funcionalidad de modificar tarea sugerida (30 min)}\label{t:modificar-tarea-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de modificar tarea sugerida (15 min)}\label{t:modificar-tarea-probar}
+        \end{itemize}
+        \historiausuario{Como tutor quiero poder eliminar una tarea que yo haya creado}{2.5}\label{hu:tutor-eliminar-tarea-propia}
+        \begin{itemize}
+            \tarea{Conectar con el endpoint en el API para eliminar tareas (45 min)}\label{t:modificar-tarea-conectar-api}
+            \tarea{Añadir el boton de eliminar tarea dentro del boceto (30 min)}\label{t:modificar-tarea-disenar-boton}
+            \tarea{Implementar el boton de eliminar tarea sugerida en el frontend (30 min)}\label{t:modificar-tarea-implementar-boton}
+            \tarea{Implementar la funcionalidad de eliminar tarea sugerida (30 min)}\label{t:modificar-tarea-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de eliminar tarea sugerida (15 min)}\label{t:modificar-tarea-probar}
+        \end{itemize}
+        \historiausuario{Como tutor quiero poder modificar una tarea que yo haya creado}{2.5}\label{hu:tutor-modificar-tarea-propia}
+        \begin{itemize}
+            \tarea{Conectar con el endpoint en el API para modificar tareas (45 min)}\label{t:modificar-tarea-conectar-api}
+            \tarea{Añadir el boton de modificar tarea dentro del boceto (30 min)}\label{t:modificar-tarea-disenar-boton}
+            \tarea{Implementar el boton de modificar tarea sugerida en el frontend (30 min)}\label{t:modificar-tarea-implementar-boton}
+            \tarea{Implementar la funcionalidad de modificar tarea sugerida (30 min)}\label{t:modificar-tarea-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de modificar tarea sugerida (15 min)}\label{t:modificar-tarea-probar}
+        \end{itemize}
+        
+        \historiausuario{Como usuario (tutor, alumno, profesor) quiero ver mi propio perfil para consultar mis datos en caso de discrepancias administrativas}{4}\label{hu:usuario-consultar-perfil}
+        \begin{itemize}
+            \tarea{Diseñar la función de obtener la información de perfil en la API (ya hecho)}\label{t:perfil-disenar-consulta-api}
+            \tarea{Diseñar el boceto de la página del perfil de usuario (1h 30 min)}\label{t:perfil-disenar-boceto}
+            \tarea{Implementar la interfaz del perfil de usuario en el frontend (1h)}\label{t:perfil-implementar-interfaz}
+            \tarea{Implementar la funcionalidad de obtener la información del perfil de usuario en el frontend (1h)}\label{t:perfil-implementar-consulta}
+            \tarea{Probar la funcionalidad de obtener la información del perfil de usuario (30min)}\label{t:perfil-probar-consulta}
+        \end{itemize}
+        \historiausuario{Como alumno quiero cambiar el tamaño de los botones con autorización de mis tutores con el objetivo de hacerla más cómoda para mis facultades}{4.5}\label{hu:alumno-cambiar-tamano-botones}
+        \begin{itemize}
+            \tarea{Diseñar la función de modificar la configuración del perfil en la API (1h)}\label{t:alumno-tamano-botones-disenar-api}
+            \tarea{Diseñar los botones de cambio de tamaño de botones en el boceto de la página del perfil de usuario (1h 30 min)}\label{t:alumno-tamano-botones-disenar-boceto}
+            \tarea{Implementar los botones de cambio de tamaño de botones en el frontend (1h)}\label{t:alumno-tamano-botones-implementar-interfaz}
+            \tarea{Implementar la funcionalidad de cambiar el tamaño de botones (30min)}\label{t:alumno-tamano-botones-implementar-ajuste}
+            \tarea{Probar la funcionalidad de cambio de tamaño de los botones (30min)}\label{t:alumno-tamano-botones-probar}
+        \end{itemize}
+        \historiausuario{Como alumno quiero cambiar el tamaño de la letra con autorización de mis tutores con el objetivo de hacerla más cómoda para mis facultades}{4.5}\label{hu:alumno-cambiar-tamano-letra}
+        \begin{itemize}
+            \tarea{Diseñar la función de modificar la configuración del perfil en la API (1h)}\label{t:alumno-tamano-botones-disenar-api}
+            \tarea{Diseñar los botones de cambio de tamaño de letra en el boceto de la página del perfil de usuario (1h 30 min)}\label{t:alumno-tamano-botones-disenar-boceto}
+            \tarea{Implementar los botones de cambio de tamaño de letra en el frontend (1h)}\label{t:alumno-tamano-botones-implementar-interfaz}
+            \tarea{Implementar la funcionalidad de cambiar el tamaño de letra (30min)}\label{t:alumno-tamano-botones-implementar-ajuste}
+            \tarea{Probar la funcionalidad de cambio de tamaño de letra (30min)}\label{t:alumno-tamano-botones-probar}
+        \end{itemize}
+        \historiausuario{Como administrador quiero controlar los permisos de autonomía de los alumnos para que configuren la accesibilidad}{4.5}\label{hu:admin-controlar-autonomia-alumnos}
+        \begin{itemize}
+            \tarea{Diseñar la función de modificar la configuración del perfil de un alumno en la API (1h)}\label{t:alumno-tamano-botones-disenar-api}
+            \tarea{Diseñar en el boceto los botones de configuración de autonomía del perfil de usuario (1h 30 min)}\label{t:alumno-tamano-botones-disenar-boceto}
+            \tarea{Implementar la interfaz de cambio de configuración de autonomía en el frontend (1h)}\label{t:alumno-tamano-botones-implementar-interfaz}
+            \tarea{Implementar la funcionalidad de cambio de configuración de autonomía (30min)}\label{t:alumno-tamano-botones-implementar-ajuste}
+            \tarea{Probar la funcionalidad de cambio de configuración de autonomía (30min)}\label{t:alumno-tamano-botones-probar}
+        \end{itemize}
+        \historiausuario{Como profesor quiero cambiar el tamaño de los botones con el objetivo de hacerla más cómoda para las facultades de los alumnos}{2.5}\label{hu:profesor-cambiar-tamano-botones-alumno}
+        \begin{itemize}
+            \tarea{Implementar la función para cambiar el tamaño de los botones por parte del alumno en la API (30min)}\label{t:profesor-tamano-botones-configurar-api}
+            \tarea{Añadir los botones de cambiar el tamaño de los botones dentro del menu de accesibilidad del perfil de usuario (15min)}\label{t:profesor-tamano-botones-anadir-controles}
+            \tarea{Implementar los botones de cambiar el tamaño dentro del frontend (15min)}\label{t:profesor-tamano-botones-implementar-controles}
+            \tarea{Implementar la funcionalidad de cambiar el tamaño de los botones (15min)}\label{t:profesor-tamano-botones-implementar-ajuste}
+            \tarea{Probar la funcionalidad de cambiar el tamaño de los botones (15min)}\label{t:profesor-tamano-botones-probar}
+        \end{itemize}
+        \historiausuario{Como profesor quiero cambiar el tamaño de la letra con el objetivo de que sea más cómodo para las facultades de los alumnos}{4.5}\label{hu:profesor-cambiar-tamano-letra-alumno}
+        \begin{itemize}
+            \tarea{Diseñar la función de modificar la configuración del perfil en la API (1h)}\label{t:alumno-tamano-botones-disenar-api}
+            \tarea{Diseñar los botones de cambio de tamaño de letra en el boceto de la página del perfil de usuario (1h 30 min)}\label{t:alumno-tamano-botones-disenar-boceto}
+            \tarea{Implementar los botones de cambio de tamaño de letra en el frontend (1h)}\label{t:alumno-tamano-botones-implementar-interfaz}
+            \tarea{Implementar la funcionalidad de cambiar el tamaño de letra (30min)}\label{t:alumno-tamano-botones-implementar-ajuste}
+            \tarea{Probar la funcionalidad de cambio de tamaño de letra (30min)}\label{t:alumno-tamano-botones-probar}
+        \end{itemize}
+        \historiausuario{Como alumno quiero cambiar los colores de la interfaz con autorización de mis tutores con el objetivo de hacerla más cómoda para mis facultades}{<1}\label{hu:alumno-cambiar-colores-interfaz}
+
+        (Nota: Esta historia reutiliza trabajo de las historias anteriores)
+        \begin{itemize}
+            \tarea{Implementar la configuración de colores de un alumno dentro de la API (0)}\label{t:alumno-colores-configurar-api}
+            \tarea{Crear los distintos temas de colores que el alumno puede utilizar y plasmarlos en el boceto de diseño (15 min)}\label{t:alumno-colores-disenar-temas}
+            \tarea{Implementar la interfaz de selección de colores (15 min)}\label{t:alumno-colores-implementar-selector}
+            \tarea{Adaptar la configuración de colores al tema (0)}\label{t:alumno-colores-adaptar-tema}
+            \tarea{Probar el cambio de colores (0)}\label{t:alumno-colores-probar}
+        \end{itemize}
+    \subsection{Sprint 4 (30 de noviembre - 4 de diciembre)}
+        \historiausuario{Como profesional quiero cambiar los colores de la interfaz con el objetivo
+de hacerla más cómoda para las facultades de los alumnos.}{<1}\label{hu:sprint4-profesional-cambiar-colores-a}
+(Nota: Esta historia reutiliza trabajo de las historias anteriores)
+        \begin{itemize}
+            \tarea{Implementar la conexión del profesional con la configuración de colores del alumno (0)}\label{t:sprint4-colores-a-conectar-profesional}
+            \tarea{Adaptar la configuración de colores al tema (0)}\label{t:sprint4-colores-a-adaptar-tema}
+            \tarea{Probar el cambio de colores (15 min)}\label{t:sprint4-colores-a-probar}
+        \end{itemize}
+        
+
+    \clearpage
+
+    \section{Distribución temporal real de la segunda iteración}
+    \subsection{Introducción}
+    En este apartado vamos a detallar todas las historias de usuario que se hicieron o empezaron durante el desarrollo de la segunda iteración semana a semana, teniendo en cuenta la planificación detallada en el documento entregado anteriormente.
+
+    Se mantienen los mismos equipos de la primera iteración:
+    \begin{itemize}
+        \item Equipo de back-end: Manuel López y Eduardo Rodríguez
+        \item Equipo de front-end: Gabriel Pasco y Lucía Pérez-Victoria
+        \item Equipo auxiliar: Lucía Expósito y Carlos Romero
+    \end{itemize}
+
+    \subsection{Primer sprint (13-15 de noviembre)}
+    Esta semana la dedicamos a arreglar los fallos de la primera iteración.
+    Eduardo Rodríguez implementó en la API unos filtros de búsqueda tanto para usuarios como para clases para poder agilizar el trabajo del administrador.
+    Gabriel Pasco se encargó de implementar en la interfaz un buscador y una sección de filtros, que luego fueron conectados con las funciones de la API por Carlos Romero. Además, Carlos se encargó de solucionar los errores que ocurrían en la gestión de clases.
+    El resto del equipo propusieron ideas para mejorar las interfaces y documentaron el trabajo realizado por los otros.
+
+    Esta semana se cubrieron las siguientes historias de usuario:
+    \begin{itemize}
+        \item HU-\ref{hu:admin-crear-clases}
+        \item HU-\ref{hu:admin-listar-clases}
+        \item HU-\ref{hu:admin-eliminar-clase}
+        \item HU-\ref{hu:admin-modificar-clases}
+        \item HU-\ref{hu:admin-asignar-alumnos-clases}
+        \item HU-\ref{hu:admin-asignar-profesores-clases}
+        \item HU-\ref{hu:admin-filtrar-usuarios}
+        \item HU-\ref{hu:admin-filtrar-clases}
+    \end{itemize}
+    
+    
+
+    \subsection{Segundo sprint (16-22 de noviembre)}
+    Durante esta semana, el equipo de back-end dejó la API preparada para la gestión básica de tareas para todos los roles: crear, ver, modificar y eliminar tareas.
+    
+    El equipo de front-end se encargó de hacer los bocetos de de las interfaces para gestionar las tareas, además de las interfaces de menú principal de cada rol. Para el final de esta semana ya tenían implementadas todas las interfaces que usarán los alumnos.
+    
+    El equipo auxiliar ayudó a ambos equipos, además de dejar implementada la gestión de tareas por parte del alumno.
+    
+    Esta semana se cubrieron las siguientes historias de usuario:
+    \begin{itemize}
+        \item HU-\ref{hu:alumno-crear-tarea-con-pasos}
+        \item HU-\ref{hu:alumno-ver-horario-propio}
+        \item HU-\ref{hu:alumno-eliminar-tarea-propia}
+        \item HU-\ref{hu:alumno-modificar-tarea-propia}
+    \end{itemize}
+    
+    Además se comenzaron las siguientes:
+    \begin{itemize}
+        \item HU-\ref{hu:profesor-crear-tarea-alumno}
+        \item HU-\ref{hu:tutor-crear-tarea-alumno}
+        \item HU-\ref{hu:tutor-ver-horario-tutelado}
+        \item HU-\ref{hu:profesor-ver-horario-alumno}
+        \item HU-\ref{hu:profesor-eliminar-tarea-creada}
+        \item HU-\ref{hu:profesor-modificar-tarea-creada}
+        \item HU-\ref{hu:tutor-eliminar-tarea-propia}
+        \item HU-\ref{hu:tutor-modificar-tarea-propia}
+    \end{itemize}
+
+    \subsection{Tercer sprint (23-29 de noviembre)}
+    En esta semana el equipo de back-end dejó todo listo para poder configurar la personalización de la aplicación, teniendo en cuenta el permiso de autonomía; y el equipo de frontend implementó la interfaz de los ajustes de personalización y configuró su funcionamiento. El equipo de apoyo implemntó la funcionalidad para que un alumno pudiera cambiar su configuración y esta se quedase guardada.
+
+    Se implementaron las siguientes historias de usuario:
+    \begin{itemize}
+        \item HU-\ref{hu:usuario-consultar-perfil}
+        \item HU-\ref{hu:alumno-cambiar-tamano-botones}
+        \item HU-\ref{hu:alumno-cambiar-tamano-letra}
+        \item HU-\ref{hu:alumno-cambiar-colores-interfaz}
+    \end{itemize}
+
+    Y se empezaron las siguientes:
+    \begin{itemize}
+        \item HU-\ref{hu:admin-controlar-autonomia-alumnos}
+        \item HU-\ref{hu:profesor-cambiar-tamano-botones-alumno}
+        \item HU-\ref{hu:profesor-cambiar-tamano-letra-alumno}
+        \item HU-\ref{hu:sprint4-profesional-cambiar-colores-a}
+    \end{itemize}
+
+    El viernes 27 tuvimos una reunión con el cliente y nos percatamos de que teníamos que cambiar muchas historias de usuario relacionadas con la gestión de tareas que ya estaban implementadas o casi implementadas. Tuvimos que modificar las siguientes historias:
+
+    \begin{itemize}
+        \item HU-\ref{hu:alumno-crear-tarea-con-pasos}
+        \item HU-\ref{hu:alumno-ver-horario-propio}
+        \item HU-\ref{hu:alumno-eliminar-tarea-propia}
+        \item HU-\ref{hu:alumno-modificar-tarea-propia}
+        \item HU-\ref{hu:profesor-crear-tarea-alumno}
+        \item HU-\ref{hu:tutor-crear-tarea-alumno}
+        \item HU-\ref{hu:tutor-ver-horario-tutelado}
+        \item HU-\ref{hu:profesor-ver-horario-alumno}
+        \item HU-\ref{hu:profesor-eliminar-tarea-creada}
+        \item HU-\ref{hu:profesor-modificar-tarea-creada}
+        \item HU-\ref{hu:tutor-eliminar-tarea-propia}
+        \item HU-\ref{hu:tutor-modificar-tarea-propia}
+    \end{itemize}
+
+    Y añadir las siguientes historias:
+
+        \historiausuario{Como alumno quiero seleccionar una tarea ya creada para el día de hoy}{3}\label{hu:alumno-seleccionar-tarea-del-dia}
+        \begin{itemize}
+            \tarea{Conectar con el endpoint en el API para modificar tareas (45 min)}\label{t:modificar-tarea-conectar-api}
+            \tarea{Añadir el boton de modificar tarea dentro del boceto (30 min)}\label{t:modificar-tarea-disenar-boton}
+            \tarea{Implementar el boton de modificar tarea sugerida en el frontend (30 min)}\label{t:modificar-tarea-implementar-boton}
+            \tarea{Implementar la funcionalidad de modificar tarea sugerida (30 min)}\label{t:modificar-tarea-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de modificar tarea sugerida (15 min)}\label{t:modificar-tarea-probar}
+        \end{itemize}
+        
+        \historiausuario{Como profesional quiero crear una tarea para una clase}{3}\label{hu:profesional-crear-tarea-clase}
+        \begin{itemize}
+            \tarea{Conectar con el endpoint en el API para crear tareas (45 min)}\label{t:modificar-tarea-conectar-api}
+            \tarea{Añadir el boton de crear tarea dentro del boceto (30 min)}\label{t:modificar-tarea-disenar-boton}
+            \tarea{Implementar el boton de crear tarea sugerida en el frontend (30 min)}\label{t:modificar-tarea-implementar-boton}
+            \tarea{Implementar la funcionalidad de crear tarea sugerida (30 min)}\label{t:modificar-tarea-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de crear tarea sugerida para una clase (15 min)}\label{t:modificar-tarea-probar}
+        \end{itemize}
+        
+        \historiausuario{Como profesional quiero ver las tareas que he creado para una clase}{3}\label{hu:profesional-ver-tareas-clase}
+        \begin{itemize}
+            \tarea{Conectar con el endpoint en el API para listar tareas (45 min)}\label{t:modificar-tarea-conectar-api}
+            \tarea{Añadir el boton de listar tareas dentro del boceto (30 min)}\label{t:modificar-tarea-disenar-boton}
+            \tarea{Implementar el boton de listar tareas asociadas a una clase en el frontend (30 min)}\label{t:modificar-tarea-implementar-boton}
+            \tarea{Implementar la funcionalidad de listar tareas asociadas a una clase (30 min)}\label{t:modificar-tarea-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de listar tareas de una clase (15 min)}\label{t:modificar-tarea-probar}
+        \end{itemize}
+        
+        \historiausuario{Como profesional quiero ver las tareas que he creado para un alumno}{3}\label{hu:profesional-ver-tareas-alumno}
+        \begin{itemize}
+            \tarea{Conectar con el endpoint en el API para listar tareas (45 min)}\label{t:modificar-tarea-conectar-api}
+            \tarea{Añadir el boton de listar tareas dentro del boceto (30 min)}\label{t:modificar-tarea-disenar-boton}
+            \tarea{Implementar el boton de listar tareas sugerida en el frontend (30 min)}\label{t:modificar-tarea-implementar-boton}
+            \tarea{Implementar la funcionalidad de listar tarea sugeridas (30 min)}\label{t:modificar-tarea-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de listar tareas sugeridas para un alumno (15 min)}\label{t:modificar-tarea-probar}
+        \end{itemize}
+        
+        \historiausuario{Como tutor quiero ver las tareas que he creado para un alumno}{3}\label{hu:tutor-ver-tareas-alumno}
+        \begin{itemize}
+            \tarea{Conectar con el endpoint en el API para listar tareas (45 min)}\label{t:modificar-tarea-conectar-api}
+            \tarea{Añadir el boton de listar tareas dentro del boceto (30 min)}\label{t:modificar-tarea-disenar-boton}
+            \tarea{Implementar el boton de listar tareas sugerida en el frontend (30 min)}\label{t:modificar-tarea-implementar-boton}
+            \tarea{Implementar la funcionalidad de listar tarea sugeridas (30 min)}\label{t:modificar-tarea-implementar-funcionalidad}
+            \tarea{Probar la funcionalidad de listar tareas sugeridas para un alumno (15 min)}\label{t:modificar-tarea-probar}
+        \end{itemize}
+
+    \subsection{Cuarto sprint (30 de noviembre - 4 de diciembre)}
+    Esta última semana, el equipo hizo todo lo que pudo para terminar todas las historias de usuario que tenía previstas para esta iteración, priorizando la gestión de tareas ya que consideramos que es lo fundamental de la aplicación. Se consiguieron cubrir al completo las siguientes historias de usuario:
+
+    \begin{itemize}
+        \item HU-\ref{hu:alumno-crear-tarea-con-pasos}
+        \item HU-\ref{hu:alumno-ver-horario-propio}
+        \item HU-\ref{hu:alumno-eliminar-tarea-propia}
+        \item HU-\ref{hu:alumno-modificar-tarea-propia}
+        \item HU-\ref{hu:profesor-crear-tarea-alumno}
+        \item HU-\ref{hu:tutor-crear-tarea-alumno}
+        \item HU-\ref{hu:tutor-ver-horario-tutelado}
+        \item HU-\ref{hu:profesor-ver-horario-alumno}
+        \item HU-\ref{hu:alumno-seleccionar-tarea-del-dia}
+        \item HU-\ref{hu:profesional-crear-tarea-clase}
+        \item HU-\ref{hu:profesional-ver-tareas-clase}
+        \item HU-\ref{hu:profesional-ver-tareas-alumno}
+        \item HU-\ref{hu:tutor-ver-tareas-alumno}
+    \end{itemize}
+
+    Las historias de usuario que queríamos cubrir en esta iteración y que al final se han quedado a medio implementar son las siguientes:
+    
+    \begin{itemize}
+        \item HU-\ref{hu:profesor-eliminar-tarea-creada}
+        \item HU-\ref{hu:profesor-modificar-tarea-creada}
+        \item HU-\ref{hu:tutor-eliminar-tarea-propia}
+        \item HU-\ref{hu:tutor-modificar-tarea-propia}
+        \item HU-\ref{hu:admin-controlar-autonomia-alumnos}
+        \item HU-\ref{hu:profesor-cambiar-tamano-botones-alumno}
+        \item HU-\ref{hu:profesor-cambiar-tamano-letra-alumno}
+        \item HU-\ref{hu:sprint4-profesional-cambiar-colores-a}
+    \end{itemize}
+
+    \subsection{Comparación con la planificación inicial}
+    El equipo de desarrollo se adaptó bastante bien al principio de la iteración e iba bien encaminado con la planificación incial, el principal problema fue la reunión con el cliente que hizo cambiar varios de los requisitos, algunos de ellos ya terminados. Igualmente el equipo pudo adaptarse de una buena forma y casi completar todas las tareas previstas para esta iteración.
+    
+    Si el cambio no hubiese sido tan brusco, muy probablemente se hubiera adelantado trabajo previsto para la tercera iteración. 
+
+    \cleardoublepage
+    
+    \section{Evolución del tablero de JIRA}
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion2/1.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion2/2.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion2/3.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion2/4.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion2/5.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion2/6.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion2/7.png}\par
+    \noindent\includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{Iteracion2/8.png}\par
+
+    \clearpage
+    
+    \section{Documentación creada durante la iteración}
+    \subsection{Diagramas de casos de uso}
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{CasosDeUso/01_diagrama_general_casos_uso.png}
+        \caption{Diagrama general de casos de uso.}
+    \end{figure}
+    \clearpage
+
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{CasosDeUso/02_gestion_usuarios.png}
+        \caption{Gestión de usuarios.}
+    \end{figure}
+    \clearpage
+
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{CasosDeUso/03_administrador_clases_revisado.png}
+        \caption{Administración de clases.}
+    \end{figure}
+    \clearpage
+
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{CasosDeUso/04_alumno_corregido_flechas.png}
+        \caption{Casos de uso del alumno.}
+    \end{figure}
+    \clearpage
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{CasosDeUso/05_profesional_alumnos_clases_planificacion.png}
+        \caption{Gestión de alumnos, clases y planificación por parte del profesional.}
+    \end{figure}
+    \clearpage
+
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{CasosDeUso/06_tutor_familiar_tutelados_tareas.png}
+        \caption{Gestión de tutelados y tareas por parte del tutor familiar.}
+    \end{figure}
+    \clearpage
+
+
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{CasosDeUso/07_autenticacion_gestion_cuentas_v3.png}
+        \caption{Autenticación y gestión de cuentas.}
+    \end{figure}
+    \clearpage
+
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{CasosDeUso/08_gestion_agenda_v2.png}
+        \caption{Gestión de la agenda.}
+    \end{figure}
+    \clearpage
+
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{CasosDeUso/09_gestion_tareas_v2.png}
+        \caption{Gestión de tareas.}
+    \end{figure}
+    \clearpage
+
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{CasosDeUso/10_configuracion_accesibilidad.png}
+        \caption{Configuración y accesibilidad.}
+    \end{figure}
+    \clearpage
+
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{CasosDeUso/11_gestion_pictogramas.png}
+        \caption{Gestión de pictogramas.}
+    \end{figure}
+    \clearpage
+
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{CasosDeUso/12_gestion_tareas_virtuales_recurrentes.png}
+        \caption{Gestión de tareas recurrentes.}
+    \end{figure}
+    \clearpage
+
+    \subsection{Diseño de la API}
+    \begin{itemize}
+        \item \textbf{\texttt{GET /api/admin/users}}: Obtener la lista paginada de usuarios, pudiendo especificar filtros y criterios de ordenación.
+
+            \textbf{Parámetros de \textit{query}}: \begin{itemize}
+                \item \textbf{\texttt{page}}: El número de página. 
+                \item \textbf{\texttt{pageSize}}: El número de usuarios por página. 
+                \item \textbf{\texttt{order}}: El criterio de ordenación: \texttt{default, username, role}. Opcional, por defecto \texttt{default}
+                \item \textbf{\texttt{filter}}: El criterio de filtrado: \texttt{usable, notusable, student, professional, family-tutor, administrator, name, none}. Opcional, por defecto \texttt{none}
+                \item \textbf{\texttt{page}}: En caso de que el criterio de filtrado sea por nombre, la subcadena por la que se desea buscar. Opcional.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    users: Array<{
+        id: integer,
+        name: string,
+        imageBinary: string, // '' si no hay imagen
+        usable: boolean,
+        role: 'administrator' | 'professional' | 'family-tutor' | 'student'
+    }>,
+    page: integer,
+    pageSize: integer,
+    totalUsers: integer,
+    totalPages: integer, // El número de páginas total
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{GET /api/admin/classes}}: Obtener la lista paginada de clases, pudiendo especificar filtros y criterios de ordenación.
+
+            \textbf{Parámetros de \textit{query}}: \begin{itemize}
+                \item \textbf{\texttt{page}}: El número de página. 
+                \item \textbf{\texttt{pageSize}}: El número de usuarios por página. 
+                \item \textbf{\texttt{order}}: El criterio de ordenación: \texttt{default, className, grade}. Opcional, por defecto \texttt{default}
+                \item \textbf{\texttt{filter}}: El criterio de filtrado: \texttt{name, grade, none}. Opcional, por defecto \texttt{none}
+                \item \textbf{\texttt{page}}: En caso de que el criterio de filtrado no sea \texttt{none}, la subcadena por la que se desea buscar. Opcional.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    classes: Array<{
+        id: integer,
+        className: string,
+        pictogramId: string, 
+        memberCount: integer,
+        grade?: string
+    }>,
+    page: integer,
+    pageSize: integer,
+    totalUsers: integer,
+    totalPages: integer, // El número de páginas total
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{GET /api/student/config}}: Obtener la configuración del propio estudiante.
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{ // NOTA: Algunos de estos campos quedan inutilizados en la aplicación final.
+	fontSize: ‘xs’ | ‘s’ | ‘m’ | ‘l’ | ‘xl’,
+	buttonSize: ‘xs’ | ‘s’ | ‘m’ | ‘l’ | ‘xl’,
+	representationMode: ‘txt’ | ‘pictogram | ‘audio’
+	taskTimeView: ‘timer’ | ‘progressbar’ | ‘none’
+	buttonPositionPreset: integer,
+	theme: ‘light’ | ‘dark’,
+	themeColor: 'blue' | 'red' | 'green' | 'orange' | 'purple'
+	alternateProfilePic: string | null // BLOB codificado en base64
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{PUT /api/student/config}}: Modifica la configuración del propio estudiante.
+
+            \textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+                \item \textbf{\texttt{fontSize}}: El tamaño de la fuente: \texttt{xs, s, m, l, xl}. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{buttonSize}}: El tamaño de los botones: \texttt{xs, s, m, l, xl}. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{representationMode}}: El modo de representación de la aplicación: \texttt{txt, pictogram, audio}. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{taskTimeView}}: El modo de visualización de tiempo de la tarea actual: \texttt{timer, progressbar, none}. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{buttonPositionPreset}}: El número de plantilla de posicionamiento de los botones, un entero. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{theme}}: El tema general de la aplicación: \texttt{light, dark}. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{themeColor}}: El color específico del tema: \texttt{blue, red, green, orange, purple}. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{alternateProfilePic}}: La imagen de perfil alternativa, un BLOB codificado en base64. Opcional; si no se incluye no se modifica ese ajuste.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    modified: boolean
+}
+            \end{lstlisting}
+
+
+        \item \textbf{\texttt{GET /api/professional/managedStudents/\{studentId\}/config}}: Obtener la configuración de uno de los estudiantes (\texttt{studentId}) manejados por el profesional.
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{ // NOTA: Algunos de estos campos quedan inutilizados en la aplicación final.
+	fontSize: ‘xs’ | ‘s’ | ‘m’ | ‘l’ | ‘xl’,
+	buttonSize: ‘xs’ | ‘s’ | ‘m’ | ‘l’ | ‘xl’,
+	representationMode: ‘txt’ | ‘pictogram | ‘audio’
+	taskTimeView: ‘timer’ | ‘progressbar’ | ‘none’
+	buttonPositionPreset: integer,
+	theme: ‘light’ | ‘dark’,
+	themeColor: 'blue' | 'red' | 'green' | 'orange' | 'purple'
+	alternateProfilePic: string | null // BLOB codificado en base64
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{PUT /api/professional/managedStudents/\{studentId\}/config}}: Modificar la configuración de uno de los estudiantes (\texttt{studentId}) manejados por el profesional. El estudiante en cuestión debe no tener configuración de cambiar su propia configuración.
+
+            \textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+                \item \textbf{\texttt{fontSize}}: El tamaño de la fuente: \texttt{xs, s, m, l, xl}. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{buttonSize}}: El tamaño de los botones: \texttt{xs, s, m, l, xl}. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{representationMode}}: El modo de representación de la aplicación: \texttt{txt, pictogram, audio}. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{taskTimeView}}: El modo de visualización de tiempo de la tarea actual: \texttt{timer, progressbar, none}. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{buttonPositionPreset}}: El número de plantilla de posicionamiento de los botones, un entero. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{theme}}: El tema general de la aplicación: \texttt{light, dark}. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{themeColor}}: El color específico del tema: \texttt{blue, red, green, orange, purple}. Opcional; si no se incluye no se modifica ese ajuste.
+                \item \textbf{\texttt{alternateProfilePic}}: La imagen de perfil alternativa, un BLOB codificado en base64. Opcional; si no se incluye no se modifica ese ajuste.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    modified: boolean
+}
+            \end{lstlisting}
+        
+        \item \textbf{\texttt{GET /api/student/tasks}}: Obtener la lista de tareas propias para un estudiante.
+
+            \textbf{Parámetros de \textit{query}}: \begin{itemize}
+                \item \textbf{\texttt{until}}: La fecha límite para la que se muestran las tareas, en formato ISO. Opcional, por defecto igual a exactamente siete días del instante actual, haciendo que se muestren las tareas de la próxima semana.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    total: int
+    tasks: Array<{
+        id: integer,
+        title: string,
+        thumbnail: string | null, // BLOB codificado en base64
+        beginDateTime: string, // Fecha en formato ISO
+        duration: string, // hh:mm:ss
+        completed: boolean
+    }>,
+}
+            \end{lstlisting}
+        
+        \item \textbf{\texttt{GET /api/tutor/managedStudents/\{studentId\}/tasks}}: Obtener la lista de tareas propias para un estudiante (\texttt{studentId}) que el tutor gestione.
+
+            \textbf{Parámetros de \textit{query}}: \begin{itemize}
+                \item \textbf{\texttt{until}}: La fecha límite para la que se muestran las tareas, en formato ISO. Opcional, por defecto igual a exactamente siete días del instante actual, haciendo que se muestren las tareas de la próxima semana.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    total: int
+    tasks: Array<{
+        id: integer,
+        title: string,
+        thumbnail: string | null, // BLOB codificado en base64
+        beginDateTime: string, // Fecha en formato ISO
+        duration: string, // hh:mm:ss
+        completed: boolean
+    }>,
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{POST /api/student/tasks}}: Añadir una nueva tarea propia.
+
+            \textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+                \item \textbf{\texttt{title}}: El título de la tarea
+                \item \textbf{\texttt{thumbnail}}: La miniatura, un BLOB codificado en base64, o \texttt{null}.
+                \item \textbf{\texttt{beginDateTime}}: La fecha y hora de comienzo, una fecha en formato ISO
+                \item \textbf{\texttt{duration}}: La duración, en formato \texttt{hh:mm:ss}.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    taskId: int
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{GET /api/tasks/\{taskId\}}}: Obtener los detalles de una tarea (\texttt{taskId}). Si la petición la realiza un estudiante, la tarea debe estar en su horario; si la realiza un tutor, debe estar en el horario de uno de los estudiantes que gestione.
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    title: string,
+    thumbnail: string | null, // BLOB codificado en base64
+    beginDateTime: string, // Fecha en formato ISO
+    duration: string, // hh:mm:ss
+    completed: boolean,
+    originId?: integer // ID de la tarea virtual que la origina
+    // Este campo no se incluye si la tarea es propia.
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{PUT /api/student/tasks/\{taskId\}}}: Modificar una tarea propia (\texttt{taskId}). Solo los estudiantes pueden realizar esta petición. No se puede modificar la fecha y hora de comienzo de la tarea.
+
+            \textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+                \item \textbf{\texttt{title}}: El título de la tarea. Opcional; si no se incluye no se modifica el título.
+                \item \textbf{\texttt{thumbnail}}: La miniatura, un BLOB codificado en base64, o \texttt{null}. Opcional; si no se incluye no se modifica la miniatura.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    modified: boolean
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{DELETE /api/student/tasks/\{taskId\}}}: Eliminar una tarea propia (\texttt{taskId}). Solo los estudiantes pueden realizar esta petición.
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    removed: boolean
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{POST /api/student/tasks/\{taskId\}/complete}}: Marcar una tarea (\texttt{taskId}) del estudiante como completada. Si la tarea ya estaba completada, se desmarca como tal.
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    completed: boolean // Estado de la tarea tras la petición
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{GET /api/student/virtualTasksPool}}: Obtener la lista de tareas virtuales disponibles para el estudiante en un día determinado.
+
+            \textbf{Parámetros de \textit{query}}: \begin{itemize}
+                \item \textbf{\texttt{forDay}}: La fecha del día para el que se desea obtener la lista de tareas virtuales.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    total: int,
+    virtualTasks: Array<{
+        id: integer,
+        title: string,
+        thumbnail: string | null, // BLOB codificado en base64
+        beginTime: string, // hh:mm:ss
+        duration: string, // hh:mm:ss
+        weekdays: string // Combinación de días separados por comas:
+        // 'L', 'M', 'X', 'J', 'V', 'S', 'D'
+    }>,
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{GET /api/tutor/classes/\{classId\}/virtualTasks}}: Obtener la lista de tareas virtuales asignadas a una clase (\texttt{classId}) a la que pertenezca el tutor.
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    total: int,
+    tasks: Array<{
+        id: integer,
+        title: string,
+        thumbnail: string | null, // BLOB codificado en base64
+        beginTime: string, // hh:mm:ss
+        duration: string, // hh:mm:ss
+        weekdays: string // Combinación de días separados por comas:
+        // 'L', 'M', 'X', 'J', 'V', 'S', 'D'
+    }>,
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{GET /api/tutor/managedStudents/\{studentId\}/virtualTasks}}: Obtener la lista de tareas virtuales asignadas a un estudiante (\texttt{studentId}) que el tutor gestione.
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    total: int,
+    tasks: Array<{
+        id: integer,
+        title: string,
+        thumbnail: string | null, // BLOB codificado en base64
+        beginTime: string, // hh:mm:ss
+        duration: string, // hh:mm:ss
+        weekdays: string // Combinación de días separados por comas:
+        // 'L', 'M', 'X', 'J', 'V', 'S', 'D'
+    }>,
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{POST /api/tutor/classes/\{classId\}/virtualTasks}}: Añadir una nueva tarea virtual para una clase (\texttt{classId}) a la que pertenezca el tutor.
+
+            \textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+                \item \textbf{\texttt{title}}: El título de la tarea virtual.
+                \item \textbf{\texttt{thumbnail}}: La miniatura, un BLOB codificado en base64, o \texttt{null}.
+                \item \textbf{\texttt{beginTime}}: La hora de comienzo, en formato \texttt{hh:mm:ss}.
+                \item \textbf{\texttt{duration}}: La duración, en formato \texttt{hh:mm:ss}.
+                \item \textbf{\texttt{weekdays}}: Los días de la semana para los que está disponible la tarea, una cadena de caracteres con una combinación de los valores \texttt{L, M, X, J, V, S, D} separados por comas.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    virtualTaskId: integer
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{POST /api/tutor/managedStudents/\{studentId\}/virtualTasks}}: Añadir una nueva tarea virtual para un estudiante (\texttt{studentId}) que el tutor gestione.
+
+            \textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+                \item \textbf{\texttt{title}}: El título de la tarea virtual.
+                \item \textbf{\texttt{thumbnail}}: La miniatura, un BLOB codificado en base64, o \texttt{null}.
+                \item \textbf{\texttt{beginTime}}: La hora de comienzo, en formato \texttt{hh:mm:ss}.
+                \item \textbf{\texttt{duration}}: La duración, en formato \texttt{hh:mm:ss}.
+                \item \textbf{\texttt{weekdays}}: Los días de la semana para los que está disponible la tarea, una cadena de caracteres con una combinación de los valores \texttt{L, M, X, J, V, S, D} separados por comas.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    virtualTaskId: integer
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{GET /api/student/virtualTasksPool/\{taskId\}}}: Obtener los detalles de una tarea virtual (\texttt{taskId}), incluyendo sus pasos y su posible tarea alternativa. La tarea virtual debe estar asignada al propio estudiante o a una de las clases a las que pertenezca.
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    title: string,
+    thumbnail: string | null, // BLOB codificado en base64
+    beginTime: string, // hh:mm:ss
+    duration: string, // hh:mm:ss
+    assignedClassName?: string, // Nombre de la clase asignada
+    // No se incluye si se asigna solo al estudiante.
+    steps?: Array<{
+        stepName: string,
+        pictogramId: string,
+        beginTime?: string, // hh:mm:ss
+        endTime?: string // hh:mm:ss
+    }>,
+    alternativeVtId?: integer // ID de la tarea virtual alternativa
+    // No se incluye si no hay una tarea alternativa.
+}
+            \end{lstlisting}
+
+            La lista de pasos viene ordenada por \texttt{beginTime} para los pasos que tienen hora de comienzo, y por orden alfabético para aquellos que no la tienen.
+
+        \item \textbf{\texttt{GET /api/tutor/virtualTasks/\{taskId\}}}: Obtener los detalles de una tarea virtual (\texttt{taskId}) desde la vista del tutor.
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    title: string,
+    thumbnail: string | null, // BLOB codificado en base64
+    beginTime: string, // hh:mm:ss
+    duration: string, // hh:mm:ss
+    assignedClassName?: string, // Nombre de la clase asignada
+    // No se incluye si se asigna solo al estudiante.
+    steps: Array<{
+        stepName: string,
+        pictogramId: string,
+        beginTime?: string, // hh:mm:ss
+        endTime?: string // hh:mm:ss
+    }>,
+    alternativeVtId?: integer // ID de la tarea virtual alternativa
+    // No se incluye si no hay una tarea alternativa.
+}
+            \end{lstlisting}
+
+            La lista de pasos viene ordenada por \texttt{beginTime} para los pasos que tienen hora de comienzo, y por orden alfabético para aquellos que no la tienen.
+
+        \item \textbf{\texttt{POST /api/student/virtualTasksPool/\{taskId\}/realize}}: Transformar una tarea virtual (\texttt{taskId}) en una tarea real del estudiante para un día determinado.
+
+            \textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+                \item \textbf{\texttt{forDay}}: La fecha del día para el que se desea crear la tarea real, en formato \texttt{YYYY-mm-dd}. El día de la semana correspondiente debe ser uno de los especificados en la tarea virtual; por ejemplo, si la tarea está disponible de lunes a viernes, no se puede crear para un día del fin de semana.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    taskId: int
+}
+            \end{lstlisting}
+
+        \item \textbf{\texttt{POST /api/tutor/virtualTasks/\{taskId\}/steps}}: Añadir un nuevo paso a una tarea virtual (\texttt{taskId}).
+
+            \textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+                \item \textbf{\texttt{stepName}}: El nombre del paso.
+                \item \textbf{\texttt{pictogramId}}: El identificador del pictograma asociado al paso, una cadena de caracteres.
+                \item \textbf{\texttt{beginTime}}: La hora de comienzo del paso, en formato \texttt{hh:mm:ss}. Opcional.
+                \item \textbf{\texttt{endTime}}: La hora de finalización del paso, en formato \texttt{hh:mm:ss}. Opcional.
+            \end{itemize}
+
+            \textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, language=js, gobble=4]
+{
+    added: boolean
+}
+            \end{lstlisting}
+
+    \end{itemize}
+    \subsection{Bocetos de interfaz}
+
+
+\foreach \nombre in {
+  homepage_diario,
+  hay_tareas_alternativas_1,
+  1.2Tarea comedor,
+  1.2Tarea seleccionada,
+  2.Vista semanal homepage-1,
+  2.Vista semanal homepage,
+  Alta clase 2.2.1,
+  Clases 2.2,
+  Configuración de accesibilidad,
+  Crear nueva tarea alumnos-1,
+  Crear nueva tarea alumnos,
+  Crear nueva tarea,
+  Elegir día 1,
+  Elegir día 2,
+  Elegir día 3,
+  Elegir día 4,
+  Elegir mi clase,
+  Elegir tipo de usuario,
+  Elegir usuario (accesible) 1,
+  Inicio de sesion (accesible) 2.1,
+  Menú clases 2,
+  Menú mis alumnos,
+  Menú pro 1,
+  Menú tutor 1,
+  Pantalla pictogramas,
+  Pasar lista 2.1,
+  Perfil-1,
+  Perfil,
+  pictogramas favoritos,
+  pictogramas recientes,
+  pro 1.2,
+  Tarea seleccionada (creada por alumno)}{
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth, height=0.4\textheight, keepaspectratio]{resources/mockups/\nombre.png}
+  \caption{\expandafter{\nombre}}
+\end{figure}
+}
+
+    \clearpage
+
+    \section{Product Backlog para la tercera iteración}
+    El Product Backlog contiene las historias de usuario que se han quedado sin implementar en esta iteración (HU-\ref{hu:profesor-eliminar-tarea-creada}, HU-\ref{hu:profesor-modificar-tarea-creada}, HU-\ref{hu:tutor-eliminar-tarea-propia}, HU-\ref{hu:tutor-modificar-tarea-propia}, HU-\ref{hu:admin-controlar-autonomia-alumnos}, HU-\ref{hu:profesor-cambiar-tamano-botones-alumno}, HU-\ref{hu:profesor-cambiar-tamano-letra-alumno}, HU-\ref{hu:sprint4-profesional-cambiar-colores-a}) además de las siguientes:
+
+    \begin{itemize}
+        \historiausuario{Como profesional quiero poder crear tareas alternativas para una tarea sugerida con el fin de que mis alumnos tengan planes alternativos si no logran completarlas a la primera.}{3}
+
+        \historiausuario{Como tutor quiero poder crear tareas alternativas para una tarea sugerida con el fin de que mis tutelados tengan planes alternativos si no logran completarlas a la primera.}{1}
+
+        \historiausuario{Como profesional quiero poder ver un informe de las tareas que un alumno haya completado para realizar un seguimiento de su progreso.}{2}
+        
+        \historiausuario{Como tutor quiero poder ver un informe de las tareas que un tutelado haya completado para realizar un seguimiento de su progreso.}{1}
+
+        \historiausuario{Como profesional quiero poder pasar lista en una clase para ver qué alumnos han asistido o faltado.}{3}
+
+        \historiausuario{Como profesional quiero eliminar una tarea sugerida que yo haya creado.}{1}
+
+        \historiausuario{Como tutor quiero eliminar una tarea sugerida que yo haya creado.}{1}
+
+        \historiausuario{Como profesional quiero modificar una tarea sugerida que yo haya creado.}{2}
+
+        \historiausuario{Como tutor quiero modificar una tarea sugerida que yo haya creado.}{1}
+
+        \historiausuario{Como usuario quiero que se me pregunte por el tipo de usuario que soy antes del login para que la aplicación sepa si necesito un login adaptado a mis necesidades.}{1}
+        
+        \historiausuario{Como profesional quiero ver la emoción que ha tenido un alumno al realizar una tarea para saber cómo se ha sentido}{1}
+
+        \historiausuario{Como tutor quiero ver la emoción que ha tenido un alumno al realizar una tarea para saber cómo se ha sentido}{1}
+        
+        \historiausuario{Como alumno quiero escoger la emoción que he tenido al realizar una tarea para que mi tutor y profesor sepan como me he sentido}{2}
+
+        \historiausuario{Como alumno quiero contestar a una serie de preguntas sobre el día de hoy al iniciar sesión}{2}
+
+    \end{itemize}
+
+    \section{Diagrama de Gantt para la tercera iteración}
+    La leyenda es la siguiente:
+    \begin{itemize}
+        \item Rojo: Equipo de back-end (Manuel López, Eduardo Rodríguez).
+        \item Amarillo: Equipo de front-end (Gabriel Alejandro Pasco, Lucía Pérez-Victoria).
+        \item Azul: Equipo auxiliar (Lucía Expósito, Carlos Romero).
+    \end{itemize}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]{resources/gantt2.png}
+        \caption{Diagrama de Gantt de la tercera iteración.}
+        \label{fig:diagrama-gantt}
+    \end{figure}
+    
+    \clearpage
+
+    \section{Actas de reuniones}
+
+    \subsection{Reuniones semanales}
+
+    \subsubsection{Reunión 13/11/2026}
+    \textbf{Asistentes:} Todo el equipo de prácticas DGP4.2 (Seluvis) y el profesor de prácticas de MDA Juan José Escobar Pérez.\par
+    \textbf{Fecha:} 13 de noviembre de 2026.\par
+    \textbf{Motivo:} Presentación de la aplicación al supuesto cliente.\par
+
+    \textbf{Introducción}
+    El equipo se reunió para realizar la presentación de la aplicación. El presentador fue Carlos Romero y el cliente fue Gabriel Alejandro Pasco, con el profesor Juan José Escobar revisando la interacción y aportando feedback.
+
+    \textbf{Feedback aportado}
+    Las sugerencias hechas por el profesor fueron las siguientes:
+    \begin{itemize}
+        \item No mencionar a la profesora durante la presentación.
+        \item Contarle al cliente las tareas previstas, completadas y rechazadas, los problemas que han surgido, las decisiones tomadas y el número total de tareas, centrándose en el tiempo que se va a tardar en hacer cualquier cosa.
+        \item Hacer presentación con diapositivas.
+        \item El tablón de jira no se pone en la presentación, solo en el documento.
+    \end{itemize}
+
+    \textbf{Planificación de la próxima iteración}
+    Tras escuchar el feedback, el equipo decidió que para la próxima se tendrían en cuenta todos estos aspectos y que en la próxima presentación la presentadora sería Lucía Pérez-Victoria y el cliente sería Lucía Expósito.
+
+    \textbf{Conclusión}
+    La reunión permitió al equipo comprender cómo mejorar la próxima presentación.
+    
+    \subsubsection{Reunión 20-11-2026}
+    \textbf{Fecha:} 20 de noviembre de 2026.\par
+    \textbf{Lugar:} ETSIIT\\
+    \textbf{Asistentes:} Todo el equipo de prácticas DGP4.2 (Seluvis).\par
+    \textbf{Motivo:} Decidir cuándo implementar el cuestionario diario inicial.\par
+    \textbf{Introducción}:
+    El equipo se reunió para valorar si el cuestionario inicial debía incorporarse en la iteración actual.
+
+    \textbf{Propuesta evaluada}:
+    incipal, un cuestionario sobre la fecha, la estación del año y su estado de ánimo.
+
+    \textbf{Decisión}:
+    Tras debatir la propuesta, el equipo acordó posponer su implementación hasta la última iteración.
+
+    \textbf{Conclusión}:
+    La decisión se tomó porque el cuestionario no figuraba entre los requisitos iniciales del proyecto. Por tanto, no se abordará en la iteración actual y se considerará para la última.
+
+    \subsubsection{Reunión 27-11-2026}
+    \textbf{Duración:} 1 hora. \par
+    \textbf{Asistentes:} Todo el equipo de desarrollo (Seluvis), una profesora del  Colegio Fundación Purísima Concepción de Granada y tres alumnos del mismo.\par
+    \textbf{Fecha:} 27 de noviembre de 2026.\par
+    \textbf{Motivo:} Revisar las interfaces y el funcionamiento de la aplicación y recoger observaciones del alumnado y del profesorado.\par
+
+    \textbf{Introducción}:
+    El equipo presentó las pantallas de la aplicación a tres alumnos del colegio y posteriormente a una profesora para conocer su opinión sobre la interfaz, la accesibilidad y las funcionalidades previstas.
+
+    \textbf{Opiniones y observaciones}:
+    La valoración general de las pantallas de inicio de sesión accesible fue positiva. No obstante, se señaló que algunos botones deberían ser más grandes, ya que a los usuarios les cuesta pulsarlos. La profesora también propuso un sistema de reconocimiento facial como opción para iniciar sesión.
+
+    En las tareas en curso, se idenitficó dificultad por parte de los alumnos para reconocer la tarea en curso, se propuso solucionarlo mediante la adición de pictogramas y un color de resaltado que identifique más claramente el estado de la tarea. El símbolo situado a la derecha de cada tarea se había interpretado como indicación de que la tarea ya estaba hecha. Como alternativa, se sugirió utilizar una mano hacia abajo para las tareas en curso y una «X» para indicar que se han terminado.
+
+    Sobre la creación de tareas se comprobó que la interfaz estándar era muy confusa para los alumnos, por lo que la versión accesible debía tener menos campos de texto en pantalla al mismo tiempo. También se señaló que la forma de seleccionar día y hora para la tarea no era lo suficientemente intuitiva. En cuanto a la selección del icono de la tarea, se vio negativamente la ausencia de pictogramas sugeridos antes de hacer la búsqueda, aunque esto era ya previamente considerado por el equipo como un requisito pendiente.
+
+    El menú de tareas de la semana actual recibió una valoración muy positiva. Se comentó que los tiempos de los pasos podrían mostrarse como información opcional. También se destacó la importancia de preguntar al alumno cómo se siente al realizar tareas alternativas.
+
+    Los colores se consideraron adecuados, aunque algunos botones en la pantalla de configuración no se identifican con claridad, en particular los de tema y tamaño de letra. Se comentó que los controles «-» y «+» no son la mejor opción y se propuso ofrecer un botón para cada tamaño de letra.
+
+    La idea del menú de preguntas del día recibió una valoración positiva. Se sugirió representar también los días de la semana con pictogramas representativos de cada día de la semana, junto con su letra correspondiente (L, M, X, J, V, S y D). Además, la profesora mencionó la utilidad de personalizar dicho cuestionario para cada alumno, estableciendo que las respuestas a las preguntas sean seleccionadas o escritas, de la misma manera que hacen actualmente con la agenda en papel.
+
+    Preguntando sobre las restricciones horarias al crear tareas, se propuso prescindir de unas restricciones estrictas y en su lugar fomentar una participación más activa del alumnado en la elaboración de su agenda: por ejemplo, permitir que se organice mediante la selección de tareas propuestas por tutores y profesionales, en vez de limitarse a consultarlas.
+
+    El concepto de organizar a los alumnos en clases se consideró adecuado. Se indicó la utilidad de poder proponer tareas en conjunto a todos los alumnos de una clase.
+
+    También se hizo hincapié en la posibilidad de registrar las faltas por día y mostrar un recuento total de asistencias para cada alumno, funcionalidad que aún no estaba implementada. Además, tuvo buena recepción la propuesta de funcionalidad añadida de incluir el recuento de tareas completadas. La profesora además propuso la posibilidad de añadir gráficas y estadísticas a las cifras de asistencia y tareas completadas.
+
+    \textbf{Conclusión}:
+    La reunión permitió recoger observaciones sobre el tamaño y la claridad de los controles, la representación visual de los estados y la participación del alumnado en la agenda. Las notas recogen propuestas para valorar; no especifican acuerdos definitivos, responsables ni plazos de implementación.
+    
+    \subsubsection{Segunda reunión del del 27-11-2026}
+    \textbf{Duración:} 1 hora. \par
+    \textbf{Asistentes:} Todo el equipo de desarrollo (Seluvis).\par
+    \textbf{Fecha:} 27 de noviembre de 2026.\par
+    \textbf{Motivo:} Discutir la viabilidad de implementar las sugerencias hechas por la profesora del Colegio Fundación Purísima Concepción de Granada y sus alumnos en la reunión anterior, así como planear el reparto de trabajo y sus correspondientes plazos.\par
+
+    \textbf{Introducción}
+    Tras una reunión con el cliente, el equipo de desarrollo se reunió para valorar las peticiones, estudiar su viabilidad y decidir sobre los posibles cambios de requisitos.
+
+    \textbf{Opiniones y observaciones}
+    El equipo revisó las observaciones recogidas durante la reunión con la profesora y los alumnos y valoró su viabilidad para el proyecto.
+
+    \textbf{Propuestas aceptadas}
+    \begin{itemize}
+        \item Aumentar el tamaño de los botones, dado que a algunos usuarios les cuesta pulsarlos.
+        \item Mejorar la identificación de las tareas en curso mediante pictogramas, símbolos y colores de resaltado. Se considerarán la mano hacia abajo para indicar que una tarea está en curso y la «X» para señalar que ha terminado.
+        \item Simplificar la creación accesible de tareas, reduciendo la cantidad de campos visibles a la vez y haciendo más intuitiva la selección del día y la hora. También se añadirá una recomendación de pictogramas asociados al nombre de la tarea.
+        \item Preguntar al alumno cómo se siente después de terminar una tarea o cuando realiza una tarea alternativa.
+        \item Aclarar los controles de la pantalla de configuración y sustituir los botones «-» y «+» para el tamaño de botones y letra por un botón específico para cada tamaño.
+        \item Incorporar pictogramas representativos para los días de la semana en el menú de preguntas del día.
+        \item Fomentar la participación activa del alumno en la selección de tareas para su agenda, permitiéndole elegir qué tareas realizará entre las propuestas por tutores y profesionales, en lugar de que estos añadan las tareas directamente al horario. Se aceptó el cambio pese a su complejidad, por la importancia que el cliente puso en que el alumno participe activamente en su planificación diaria.
+        \item Registrar las faltas y asistencias por día, mostrar el total de asistencias de cada alumno e incluir un recuento de las tareas completadas.
+    \end{itemize}
+
+    \textbf{Propuestas rechazadas}
+    \begin{itemize}
+        \item Implementar reconocimiento facial para iniciar sesión, porque queda fuera del alcance del tiempo y los recursos disponibles.
+        \item Hacer configurable la visualización del tiempo restante de las tareas y de sus pasos, por falta de tiempo para añadir más configuraciones a los perfiles de las ya existentes.
+        \item Permitir configurar que las respuestas del cuestionario diario se escriban en lugar de seleccionarse, debido a la falta de tiempo para añadir nuevas configuraciones y a la complejidad del cambio con poco beneficio de utilidad.
+        \item Añadir gráficas de estadísticas, al considerarse un aumento de complejidad innecesario comparado con otras funcionalidades.
+    \end{itemize}
+
+    \textbf{Conclusión}
+    El equipo aceptó las mejoras relacionadas con el tamaño y la claridad de los controles, la accesibilidad al crear tareas, la participación del alumnado y el seguimiento de asistencias y tareas completadas. Se descartaron el reconocimiento facial, la visualización configurable de tiempos, la escritura libre de respuestas al cuestionario y las gráficas estadísticas por las limitaciones de tiempo, recursos o el aumento de complejidad.
+
+    \subsection{Reunión de revisión}
+
+    \textbf{Trabajo completado}
+
+    A lo largo del sprint se han realizado casi todas las historias de usuario que se han asignado a la iteración en el \textit{product backlog} actualizado (q.v.) En específico, se han realizado completamente las historias \textbf{HU-13} hasta la \textbf{HU-16}, y desde la \textbf{HU-19} hasta la \textbf{HU-24}. También se implementaron varias historias de usuario antiguas que se vieron inutilizadas tras la reunión del viernes 27 de noviembre. En cuanto a las historias \textbf{HU-17} y \textbf{HU-18}, se han realizado algunas de sus tareas correspondientes, aunque no todas. 
+
+    \textbf{Trabajo por realizar} 
+
+    En el siguiente sprint (desde el 4 de diciembre hasta el 22), nos centraremos en terminar las historias que nos han quedado por hacer para este sprint, así como las que se habían asignado al tercer sprint anteriormente (esto es, desde la \textbf{HU-25} hasta la \textbf{HU-31}), las cuales tienen que ver con el seguimiento de tareas realizadas y el paso de lista. 
+
+    \subsection{Reunión de retrospectiva}
+
+    \textbf{Puntos fuertes}
+
+    A lo largo de este sprint, hemos podido notar varios aspectos en los que el equipo sobresale:
+    \begin{itemize}
+        \item La división del equipo entre front-end, back-end, y un subequipo auxiliar intermedio, presente en el sprint anterior, se ha continuado, aumentando la eficiencia de desarrollo.
+        \item Específicamente para este sprint, el equipo de desarrollo ha demostrado una gran capacidad de adaptación ante cambios inesperados como:
+        \begin{itemize}
+            \item Los cambios de requisitos que se produjeron en la reunión del 27 de noviembre, pudiendo continuar y minimizando el tiempo perdido.
+            \item Los cambios de planificación temporal causados por los adelantos inesperados de fechas límite de tareas de teoría de la asignatura MDA.
+        \end{itemize} 
+    \end{itemize}
+
+    \textbf{Puntos débiles}
+
+    Sin embargo, el equipo también sufrió dificultades, tanto externas como causadas por fallos internos, las cuales han obstado nuestro progreso:
+    \begin{itemize}
+        \item Como se ha mencionado, en la reunión del 27 de noviembre, se provocó un cambio de gran magnitud en el alcance y los requisitos del proyecto. Esta dificultad tiene dos factores:
+        \begin{itemize}
+            \item En parte, se debió a que el cliente fue ambiguo en su especificación inicial.
+            \item Sin embargo, se debe reconocer que la falla también recae sobre el equipo de desarrollo ya que la ambigüedad se habría resuelto anteriormente si se hubiese realizado una mejor comunicación.
+        \end{itemize}
+        \item Una dificultad completamente externa, sin embargo, ha sido la carga de trabajo para la teoría de la asignatura MDA, incluyendo el examen de teoría de Scrum y el trabajo de presentación, el cual se adelantó una semana.
+    \end{itemize}
+
+    \textbf{Acciones a tomar en el siguiente \textit{sprint}}
+
+    La principal acción que debemos tomar con el fin de mitigar futuras dificultades es tener una mejor comunicación con el cliente para quitar todas las ambigüedades posibles con respecto a los requisitos exactos, ahora que sí tenemos la visión verdadera del producto. Debemos también mantener la capacidad de adaptación mostrada hasta el momento
+
+    
+\clearpage
+    
+\section{Registro de horas}
+
+\subsection{Carlos Romero}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{6.5cm}|c|c|c|}
+    \hline
+    \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+    \hline
+    \endhead
+    Arreglar la funcionalidad de listar clases & 30 minutos & 1 hora & 15/11/2026 \\
+    \hline
+    Arreglar la funcionalidad de crear clases & 30 minutos & 20 minutos & 15/11/2026 \\
+    \hline
+    Arreglar la funcionalidad de borrar clases & 10 minutos & 5 minutos & 15/11/2026 \\ 
+    \hline
+    Arreglar la funcionalidad de modificar clases & 20 minutos & 10 minutos & 15/11/2026 \\
+    \hline
+    Implementar el sistema de páginas en la lista de usuarios & 30 minutos & 10 minutos & 19/11/2026 \\ 
+    \hline
+    Implementar el buscador y el sistema de filtros en la lista de usuarios & 1 hora & 40 minutos & 19/11/2026 \\ 
+    \hline
+    Cambiar buscadores dinámicos a la hora de asignar profesionales y alumnos & 30 minutos & 1 hora & 19/11/2026 \\ 
+    \hline
+    Implementar el buscador y el sistema de filtros en el listado de clases & 30 minutos & 20 minutos & 19/11/2026 \\ 
+    \hline
+    Implementar la creación de tareas por parte del alumno & 1 hora & 1 hora 30 minutos & 29/11/2026 \\
+    \hline
+    Implementar la lista de tareas para el día actual por parte del alumno & 20 minutos & 50 minutos & 29/11/2026 \\
+    \hline
+    Implementar la modificación de tareas por parte del alumno & 30 minutos & 40 minutos & 29/11/2026 \\
+    \hline
+    Implementar la eliminación de tareas por parte del alumno & 5 minutos & 20 minutos & 29/11/2026 \\
+    \hline
+    Implementar el seguimiento de tareas marcando los pasos completados & 15 minutos & 15 minutos & 29/11/2026 \\
+    \hline
+    Implementar la visualización semanal de tareas por parte del alumno & 5 minutos & 15 minutos & 29/11/2026 \\
+    \hline
+    Implementar el menú del profesor & 5 minutos & 15 minutos & 01/12/2026 \\
+    \hline
+    Implementar la gestión de perfiles & 20 minutos & 30 minutos & 01/12/2026 \\
+    \hline
+    Implementar la funcionalidad de profesor crear tarea para alumno & 30 minutos & 1 hora & 01/12/2026 \\
+    \hline
+    Implementar la funcionalidad de profesor ver horario de un alumno & 15 minutos & 30 minutos & 02/12/2026 \\
+    \hline
+    Implementar la funcionalidad de profesor ver tareas creadas para un alumno & 20 minutos & 10 minutos & 02/12/2026 \\
+    \hline
+    Implementar la funcionalidad de profesor ver clase & 10 minutos & 30 minutos & 01/12/2026 \\
+    \hline
+    Implementar la funcionalidad de profesor crear tarea para clase & 20 minutos & 30 minutos & 01/12/2026 \\
+    \hline
+    Implementar la funcionalidad de profesor ver tareas de una clase & 10 minutos & 20 minutos & 01/12/2026 \\
+    \hline
+    Implementar la funcionalidad de tutor crear tarea para alumno & 20 minutos & 5 minutos & 01/12/2026 \\
+    \hline
+    Implementar la funcionalidad de tutor ver horario de un alumno & 15 minutos & 5 minutos & 02/12/2026 \\
+    \hline
+    Implementar la funcionalidad de tutor ver tareas creadas para un alumno & 20 minutos & 5 minutos & 02/12/2026 \\
+    \hline
+    Implementar la funcionalidad de alumno ver tareas creadas por profesionales/tutores & 20 minutos & 10 minutos & 01/12/2026 \\
+    \hline
+    Implementar funcionalidad de alumno seleccionar tarea sugerida & 10 minutos & 20 minutos & 02/12/2026 \\
+    \hline
+    Implementar funcionalidad de alumno consultar una tarea & 15 minutos & 40 minutos & 02/12/2026 \\
+    \hline
+\end{longtable}
+
+\subsection{Eduardo Rodríguez}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{6.5cm}|c|c|c|}
+    \hline
+    \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+    \hline
+    \endhead
+    Modificación del esquema de clases en la base de datos y cambio correspondiente en la API & 1 hora & 1 hora & 13/11/2026 \\
+    \hline
+    Adición de filtros en consulta de usuarios y clases para API & 30 minutos & 45 minutos & 14/11/2026 \\
+    \hline
+    Modificación ligera del diseño de la base de datos y la API & 1 hora & 30 minutos & 14/11/2026 \\
+    \hline
+    Adición de funcionalidad para la configuración de los alumnos en el \textit{back-end} & 1 hora & 1 hora 15 minutos & 14/11/2026 \\
+    \hline
+    Adición de funcionalidad para crear tareas en masa para una clase en el \textit{back-end} & 1 hora 30 minutos & 1 hora 15 minutos & 15/11/2026 \\
+    \hline
+    Adición de funcionalidad para crear pasos de tareas en la API & 1 hora & 1 hora 30 minutos & 16/11/2026 \\
+    \hline
+    Adición de comprobación en el lado del servidor para que las tareas no se intersequen & 1 hora & 40 minutos & 16/11/2026 \\
+    \hline
+    Adición de consulta para tareas individuales y eliminación de pasos de tareas en la API & 1 hora & 45 minutos & 17/11/2026 \\
+    \hline
+    Adición de modificación de tareas en la API & 30 minutos & 45 minutos & 17/11/2026 \\
+    \hline
+    Diseño preliminar de API para tareas recurrentes & 30 minutos & 20 minutos & 20/11/2026 \\
+    \hline
+    Documentación del código fuente de la API & 30 minutos & 30 minutos & 20/11/2026 \\
+    \hline
+    Investigación para tareas automáticas del servidor & 1 hora & 1 hora & 21/11/2026 \\
+    \hline
+    Implementación preliminar de generación de tareas a partir de tareas recurrentes en el servidor & 1 hora & 1 hora 30 minutos & 22/11/2026 \\
+    \hline
+    Eliminación del campo de descripción para las tareas & 30 minutos & 15 minutos & 24/11/2026 \\
+    \hline
+    Adición de tareas alternativas en el lado del servidor & 1 hora & 45 minutos & 24/11/2026 \\
+    \hline
+    Pulimento de la implementación de la generación a partir de tareas recurrentes & 30 minutos & 45 minutos & 25/11/2026 \\
+    \hline
+    \textit{Setup} para el trabajo automático de generación de tareas & 15 minutos & 15 minutos & 25/11/2026 \\
+    \hline
+    Adición de estado de completitud para pasos individuales de tareas en la base de datos y la API & 30 minutos & 25 minutos & 26/11/2026 \\
+    \hline
+    Cambio íntegro del diseño de la base de datos para acomodar los cambios de requisitos de la reunión del 27/11 & 1 hora & 1 hora 30 minutos & 27/11/2026 \\
+    \hline
+    Implementación del cambio de diseño en la base de datos real & 1 hora & 30 minutos & 27/11/2026 \\
+    \hline
+    Cambio íntegro del diseño de la API para acomodar los cambios de requisitos de la reunión del 27/11 & 45 minutos & 30 minutos & 28/11/2026 \\
+    \hline
+    Eliminación de código inutilizado por los cambios de requisitos e implementación de consulta y adición de tareas nuevas en la API & 1 hora & 1 hora 30 minutos & 28/11/2026 \\
+    \hline
+    Implementación del resto de operaciones básicas sobre las nuevas tareas en la API & 1 hora & 1 hora & 29/11/2026 \\
+    \hline
+    Diseño de API para tareas sugeridas & 30 minutos & 25 minutos & 30/11/2026 \\
+    \hline
+    Implementación de operaciones de consulta y adición de tareas sugeridas & 1 hora & 1 hora & 30/11/2026 \\
+    \hline
+    Implementación de consulta de tareas sugeridas por parte del alumno & 20 minutos & 30 minutos & 30/11/2026 \\
+    \hline
+    Adición de pasos para tareas sugeridas en el lado del servidor & 1 hora & 35 minutos & 01/12/2026 \\
+    \hline
+    Adición de incorporación de tareas sugeridas en horario de alumnos en la API & 30 minutos & 25 minutos & 01/12/2026 \\
+    \hline
+    Implementación de consulta para tarea sugerida específica en la API & 1 hora & 50 minutos & 01/12/2026 \\
+    \hline
+    Cambios a propuesta técnica & 1 hora & 1 hora 10 minutos & 02/12/2026 \\
+    \hline
+    Redacción de actas de revisión y retrospectiva del sprint & 1 hora & 1 hora 30 minutos & 02/12/2026 \\
+    \hline
+\end{longtable}
+
+\subsection{Gabriel Alejandro Pasco}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{6.5cm}|c|>{\centering\arraybackslash}p{2.8cm}|c|}
+    \hline
+    \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+    \hline
+    \endhead
+    Creación de tareas en JIRA & 1 hora 30 minutos & 1 hora (8:30-9:30) & 12/11/2026 \\
+    \hline
+    Modificación de wireframes para el alta y modificación de tareas, añadir navegación, búsqueda y filtro a los wireframes de vista de administrador para usuarios y clases & 2 horas & 1 hora 30 minutos (11:00-12:30) & 13/11/2026 \\
+    \hline
+    Modificación del menú de usuario y clase para añadir un buscador y sistema de filtrado & 2 horas & 1 hora 30 minutos (17:00-18:10) & 14/11/2026 \\
+    \hline
+    Modificación del menú de usuario y clase para añadir el sistema de paginación & 50 minutos & 1 hora 10 minutos (17:00-18:10) & 15/11/2026 \\
+    \hline
+    Modificación del alta de tarea para separar selección de pictogramas, favoritos y recientes según el wireframe actualizado. Adaptación de la interfaz a la base de datos y actualización del wireframe & 3 horas & 2 horas 23 minutos (17:12-19:35) & 16/11/2026 \\
+    \hline
+    Creación de login accesible y conexión con el login & 1 hora 10 minutos & 1 hora 18 minutos (21:32-22:50) & 16/11/2026 \\
+    \hline
+    Modificación de wireframes e interfaz de inicio de sesión accesible para eliminar ambigüedad de borrado & 50 minutos & 1 hora (10:30-11:30) & 20/11/2026 \\
+    \hline
+    Creación de menú de tutores y profesionales según los wireframes, modificación de la interfaz de horario de estudiantes & 3 horas & 2 horas (9:30-11:30) & 21/11/2026 \\
+    \hline
+    Refactorización del código creando componentes para evitar repetición & 30 minutos & 1 hora (15:00-16:00) & 22/11/2026 \\
+    \hline
+    Creación de wireframe de perfil y adaptación e implementación a Flutter (\texttt{profile.dart}) & 1 hora & 30 minutos (10:45-11:15) & 23/11/2026 \\
+    \hline
+    Modificación en el perfil de usuario según los wireframes, participación en reunión & 2 horas & 2 horas (8:30-10:30) & 25/11/2026 \\
+    \hline
+    Implementación de la funcionalidad de aumentar y disminuir tamaño de botones y texto desde el menú de accesibilidad, y acercamiento a los temas de colores de la app & 3 horas 30 minutos & 1 hora 23 minutos (17:30-18:53) & 25/11/2026 \\
+    \hline
+    Cambios en el menú de login accesible, creación de cuatro páginas para que el estudiante introduzca cómo se ha sentido ese día, cambios en el menú de accesibilidad & 2 horas 30 minutos & 4 horas (19:00-23:00) & 27/11/2026 \\
+    \hline
+    Mejoras en el menú de accesibilidad para añadir distinta forma de cambiar el tamaño, gestión interna del input de duración y fecha/hora de inicio de tareas & 1 hora 30 minutos & 2 horas (9:30-11:30) & 28/11/2026 \\
+    \hline
+    Cambios de calidad a las páginas de elección de pictograma (quitados campos grises al no seleccionar). Acceso al alta de tareas desde la creación de tareas para una clase por el profesor & 2 horas & 2 horas (15:00-17:00) & 28/11/2026 \\
+    \hline
+    Añadida barra de búsqueda a la vista de alumnos de un profesional, añadida conexión de ver el perfil del alumno a \texttt{profile.dart} & 1 hora 30 minutos & 2 horas (10:30-12:30) & 29/11/2026 \\
+    \hline
+    Añadidas vistas de horario diario y semanal en modo lectura del alumno para profesores y tutores. Añadido botón de visualizar horario al perfil & 1 hora & 50 minutos (9:45-10:35) & 30/11/2026 \\
+    \hline
+    Añadidos colores de accesibilidad por toda la interfaz, cambios menores de disposición de botones & 2 horas & 3 horas 30 minutos (10:00-13:30) & 01/12/2026 \\
+    \hline
+    Añadida vista del conjunto de tareas de una clase, corregido bug que mostraba un menú de creación de tareas distinto para clase y alumnos específicos & 30 minutos & 30 minutos (20:30-21:00) & 01/12/2026 \\
+    \hline
+    Mejoras de accesibilidad añadiendo pictogramas a algunos botones (crear tarea accesible) & 1 hora & 1 hora (10:30-11:30) & 02/12/2026 \\
+    \hline
+    Cambios menores en la interfaz (iconos, pictogramas y arreglos de bugs), adición y modificación de historias de usuario en JIRA y en el documento del \textit{product backlog} & 2 horas & 4 horas (16:00-20:00) & 02/12/2026 \\
+    \hline
+    Arreglos en el documento de la planificación & 2 horas & 2 horas (8:30-10:30) & 03/12/2026 \\
+    \hline
+    Arreglos en el documento de la planificación & 2 horas & 2 horas 30 minutos (15:30-18:00) & 03/12/2026 \\
+    \hline
+\end{longtable}
+
+\subsection{Lucía Expósito}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{6.5cm}|c|c|c|}
+    \hline
+    \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+    \hline
+    \endhead
+    Creación del diagrama de casos de uso general & 30 minutos & 45 minutos & 02/12/2026 \\
+    \hline
+    Creación del diagrama de casos de uso de la administración de usuarios & 30 minutos & 40 minutos & 02/12/2026 \\   
+    \hline
+    Creación del diagrama de casos de uso de la administración de clases & 30 minutos & 45 minutos & 02/12/2026 \\   
+    \hline
+    Creación del diagrama de casos de uso de autenticación y cuentas & 30 minutos & 40 minutos & 02/12/2026 \\  
+    \hline
+    Creación del diagrama de casos de uso de gestión de alumnos & 30 minutos & 45 minutos & 02/12/2026 \\  
+    \hline
+    Creación del diagrama de casos de uso de gestión de profesionales & 30 minutos & 45 minutos & 02/12/2026 \\
+    \hline
+    Creación del diagrama de casos de uso de la agenda & 30 minutos & 40 minutos & 02/12/2026 \\
+    \hline
+    Creación del diagrama de casos de uso de la gestión de tareas & 30 minutos & 40 minutos & 02/12/2026 \\
+    \hline
+    Creación del diagrama de casos de uso de configuración y accesibilidad & 30 minutos & 35 minutos & 02/12/2026 \\
+    \hline
+    Creación del diagrama de casos de uso de la gestión de tareas recurrentes & 30 minutos & 45 minutos & 02/12/2026 \\
+    \hline
+    Creación del diagrama de casos de uso de la personalización del alumno & 30 minutos & 30 minutos & 02/12/2026 \\
+    \hline
+\end{longtable}
+
+\subsection{Lucía Pérez-Victoria}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{5.5cm}|>{\centering\arraybackslash}p{2.2cm}|>{\centering\arraybackslash}p{2.7cm}|>{\centering\arraybackslash}p{2cm}|}
+    \hline
+    \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+    \hline
+    \endhead
+    Los datos que no aparecen en la imagen se indican con --.
+    Wireframe de la tarea del comedor & 10 minutos & 16 minutos & 16/11/2026 \\
+    \hline
+    Arreglo de los wireframes de inicio de sesión & 15 minutos & 32 minutos & 20/11/2026 \\
+    \hline
+    Arreglo de los wireframes del administrador & 5 minutos & 15 minutos & 15/11/2026 \\
+    \hline
+    Arreglo de los wireframes de la página principal del alumno & 50 minutos & 2 horas y 10 minutos & 30/11/2026 \\
+    \hline
+    Arreglo de los wireframes de la vista de tarea & 30 minutos & 50 minutos & 16/11/2026 \\
+    \hline
+    Rediseño del menú de configuración & 30 minutos & 1 hora & 28/11/2026 \\
+    \hline
+    Tareas alternativas & 15 minutos & 34 minutos & 24/11/2026 \\
+    \hline
+    Mejora de los wireframes de la página principal del profesor & 15 minutos & 26 minutos & 21/11/2026 \\
+    \hline
+    Mejora de los wireframes del tutor & 15 minutos & 20 minutos & 21/11/2026 \\
+    \hline
+    Creación de los wireframes del perfil & 30 minutos & 45 minutos & 23/11/2026 \\
+    \hline
+    Preparación de la presentación para el cliente junto con Carlos Romero & 1 hora & 2 horas & 03/12/2026 \\
+    \hline
+\end{longtable}
+
+\subsection{Manuel López}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{6.5cm}|c|c|c|}
+    \hline
+    \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{Tarea} & \textbf{Tiempo estimado} & \textbf{Tiempo real} & \textbf{Fecha límite} \\
+    \hline
+    \endhead
+    Redacción parcial y revisión del documento de cambios tras la reunión con el cliente & 2 horas & 3 horas 30 minutos & 28/11/2026 \\
+    \hline
+    Redacción del acta de la reunión con el cliente & 1 hora & 2 horas 30 minutos & 27/11/2026 \\
+    \hline
+    Revisión y corrección de las actas de revisión y retrospectiva del sprint & 1 hora 30 minutos & 2 horas & 02/12/2026 \\
+    \hline
+    Redacción del documento interno de la segunda iteración & 2 horas & 5 horas 30 minutos & 03/12/2026 \\
+    \hline
+    Implementación de la funcionalidad de tareas recurrentes & 3 horas & 3 horas & 02/12/2026 \\
+    \hline
+\end{longtable}
+
+    \section{Acceso al repositorio}
+    Se puede acceder al repositorio de Github a través del siguiente enlace: \href{https://github.com/ERMTMG/miagenda}{repositorio}.
+    
+    Los bocetos creados para la aplicación se encuentran dentro de la carpeta doc. En ella hay dos subcarpetas, una donde se encuentran los wireframes y otra donde se encuentran los mockups.
+
+    Para poder ejecutar la aplicación primero hay que instalar la base de datos. Para ello hay una guía dentro de la carpeta backend. Una vez hecho esto, en la ruta /backend/api\_server hay que ejecutar el comando \textit{npm run dev} para iniciar la API. Para ejecutar la parte del frontend, se deberá tener instalado Android Studio con Flutter y ejecutarlo en un emulador de móvil.
+
+\end{document}

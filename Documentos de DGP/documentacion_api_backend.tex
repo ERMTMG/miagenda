@@ -1,0 +1,692 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+\lstset{numberbychapter=false}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Documentación}
+\subtitle{API del \textit{back-end} en Node.js}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+\addbibresource{./resources/bib/references.bib}
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+
+\newcommand{\APIBaseURL}{http://localhost:3000}
+
+% Comandos de presentación: modificar aquí basta para cambiar el estilo.
+\newcommand{\Ruta}[3]{%
+	\subsection{\texorpdfstring{\textsf{#1}\enspace\texttt{\normalsize #2}}{#1 #2}}%
+	\noindent\textbf{URL completa:} \texttt{\APIBaseURL}\path{#2}\par
+	\textbf{Descripción:} #3\par\medskip
+}
+\newcommand{\Consulta}{\par\medskip\noindent\textbf{Parámetros de consulta}\par}
+\newcommand{\Segmentos}{\par\medskip\noindent\textbf{Parámetros de la URL}\par}
+\newcommand{\Cuerpo}{\par\medskip\noindent\textbf{Cuerpo JSON}\par}
+\newcommand{\Salida}{\par\medskip\noindent\textbf{Respuesta JSON (HTTP 200)}\par}
+\newcommand{\Condiciones}[1]{\par\noindent\textbf{Condiciones lógicas:} #1\par}
+\newcommand{\Observacion}[1]{\par\noindent\textit{Observación:} #1\par}
+\newcommand{\SinCampos}{No se definen campos.}
+\newcommand{\Codigo}[1]{\texttt{#1}}
+
+% Tabla uniforme de campos (nombre, tipo JSON, obligatoriedad, restricciones).
+\newenvironment{Campos}{%
+	\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.17}
+	\begin{tabular}{@{}p{.25\linewidth}p{.16\linewidth}p{.09\linewidth}p{.39\linewidth}@{}}
+		\toprule
+		\textbf{Campo} & \textbf{Tipo} & \textbf{Oblig.} & \textbf{Restricciones y significado} \\
+		\midrule
+		%\endfirsthead
+		%\toprule \textbf{Campo} & \textbf{Tipo} & \textbf{Oblig.} & \textbf{Restricciones y significado} \\
+		%\midrule
+		\endhead
+	}{\bottomrule\end{tabular}\endgroup\\[5pt]}
+\newcommand{\Campo}[4]{\texttt{#1} & #2 & #3 & #4 \\}
+
+% La tipografía, marco y fondo de los JSON se pueden cambiar independientemente.
+\definecolor{jsonbackground}{RGB}{248,249,251}
+\lstdefinestyle{respuesta-json}{%
+	basicstyle=\ttfamily\footnotesize,
+	backgroundcolor=\color{jsonbackground},
+	frame=single,
+	rulecolor=\color{black!18},
+	breaklines=true,
+	columns=fullflexible,
+	keepspaces=true,
+	showstringspaces=false,
+	xleftmargin=0.4em,
+	xrightmargin=0.4em,
+	aboveskip=0.45em,
+	belowskip=0.5em
+}
+\lstnewenvironment{JSON}{\lstset{style=respuesta-json}}{}
+\newenvironment{Errores}{%
+	\par\noindent\textbf{Errores específicos de la ruta:}
+	\begin{itemize}[leftmargin=1.6em,topsep=2pt,itemsep=2pt,parsep=0pt]
+	}{\end{itemize}}
+\newcommand{\ErrorRuta}[3]{\item \textbf{HTTP #1}, #2. Campo \texttt{error}: \texttt{\detokenize{#3}}.}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\section*{Aviso previo}
+\addcontentsline{toc}{section}{Aviso previo}
+Los contenidos de esta documentación han sido generados mayoritariamente por un modelo de lenguaje a partir del código del servidor de API.
+
+\section*{Alcance y convenciones}
+\addcontentsline{toc}{section}{Alcance y convenciones}
+
+Este documento describe exclusivamente las (por ahora) \textbf{27 rutas HTTP} que el servidor proporciona para dar acceso de lectura y modificación a la base de datos.
+
+\textbf{URL base.} El servidor escucha en el puerto definido por \Codigo{APP\_PORT} o, en su defecto, el \textbf{3000}. Las URL completas de este documento utilizan \Codigo{http://localhost:3000} a modo de ejemplo. Para adaptar el despliegue, basta con modificar \verb|\APIBaseURL| en \Codigo{estilo.tex}; todas las rutas ya incluyen sus prefijos efectivos.
+
+\textbf{Parámetros.} \emph{Oblig.} indica si el campo es requerido por el esquema de entrada. Los parámetros de ruta aparecen con la sintaxis original de Fastify (por ejemplo, \Codigo{:userId}). Si no se indica una clase de parámetros (consulta, URL o cuerpo), la ruta no utiliza parámetros de esa clase. Los esquemas suelen rechazar propiedades adicionales en cuerpos JSON y parámetros de ruta, cuando así se indica; no se presupone esta restricción si el esquema no la declara.
+
+\textbf{Datos.} Los campos de imágenes y descripciones binarias se transmiten como cadenas \Codigo{base64}, no como archivos \emph{multipart}. En el JSON de salida, los valores numéricos y booleanos ilustrativos no reemplazan las aclaraciones de tipo escritas junto al ejemplo. Las fechas de entrada aceptan cadenas con formato \Codigo{date-time}; las fechas de salida de tareas usan ISO 8601 en UTC. Los tiempos de duración siguen el patrón \Codigo{HH:MM:SS}.
+
+\textbf{Autenticación.} Salvo las tres rutas públicas, todas requieren una \emph{cookie} llamada \Codigo{sessionId}. Una sesión debe existir, no haber caducado y estar asociada a un usuario dado de alta. Los roles se especifican por grupo de rutas.
+
+\begin{JSON}
+	{"error": "Authentication required"}
+\end{JSON}
+\textbf{HTTP 401}: no existe la cookie de sesión. Si la cookie existe pero no representa una sesión válida, el JSON es \verb|{"error": "Invalid session"}|. Una sesión válida que carece del rol requerido recibe \textbf{HTTP 403} con \verb|{"error": "Wrong permissions"}|.
+
+\textbf{Validación y errores generales.} Las violaciones de un esquema Fastify/Ajv (tipos, obligatoriedad, límites, valores enumerados o propiedades extras prohibidas) producen normalmente \textbf{HTTP 400} con un objeto semejante a:
+\begin{JSON}
+	{
+		"statusCode": 400,
+		"error": "Bad Request",
+		"message": "body/username must NOT have fewer than 4 characters"
+	}
+\end{JSON}
+El valor de \Codigo{message} depende de la infracción concreta. Las fallas no controladas (por ejemplo, consultas SQL) pueden resultar en \textbf{HTTP 500} y un cuerpo de error generado por Fastify; no se atribuye un texto fijo a estos errores.
+
+\section{Rutas públicas}
+Estas rutas no requieren tener una sesión ni rol requerido.
+
+\Ruta{GET}{/api/status}{Comprueba si el servidor HTTP está atendiendo peticiones.}
+\Salida
+\begin{JSON}
+	{"status": "running"}
+\end{JSON}
+No hay parámetros ni condiciones lógicas adicionales; el estado es una cadena constante.
+
+\Ruta{GET}{/api/db}{Comprueba si el servidor puede ejecutar una consulta de prueba a la base de datos.}
+\Salida
+\begin{JSON}
+	{"status": "running"}
+\end{JSON}
+\begin{Errores}
+	\item \textbf{HTTP 500}: fallo de la consulta. La respuesta es un objeto con campo \Codigo{error} que contiene el error recibido del controlador de base de datos; su serialización concreta no está fijada por el contrato.
+\end{Errores}
+No se admiten parámetros relevantes para el comportamiento de esta ruta.
+
+\Ruta{POST}{/api/login}{Verifica las credenciales de un usuario activo e inicia una sesión.}
+\Cuerpo
+\begin{Campos}
+	\Campo{username}{string}{Sí}{Longitud entre 4 y 64 caracteres.}
+	\Campo{password}{string}{Sí}{Longitud mínima de 8 caracteres; sin máximo declarado.}
+\end{Campos}
+No se admiten propiedades extra en el objeto JSON.
+\begin{JSON}
+	{
+		"username": "ejemplo",
+		"password": "contrasena-segura"
+	}
+\end{JSON}
+\Condiciones{La cuenta indicada debe existir, estar dada de alta y tener una contraseña coincidente. El fallo de credenciales no genera un \Codigo{401}: se expresa mediante \Codigo{success: false}.}
+\Salida
+\begin{JSON}
+	{"success": true}
+\end{JSON}
+En caso de credenciales incorrectas o cuenta inactiva se devuelve \verb|{"success": false}|, también con HTTP 200. En caso de éxito se añade una cabecera \Codigo{Set-Cookie} con \Codigo{sessionId}; la cookie usa \Codigo{HttpOnly}, \Codigo{Secure}, \Codigo{SameSite=Lax} y \Codigo{Path=/}. No se incluye el identificador de sesión en el JSON.
+\Observacion{Las validaciones de estructura pueden producir el error general HTTP 400 descrito en la introducción.}
+
+
+\section{Rutas de perfil personal}
+Ambas rutas requieren \textbf{sesión válida}, sin restringir el rol.
+
+\Ruta{GET}{/api/user/profile}{Obtiene los datos del usuario asociado a la sesión actual.}
+\Salida
+\begin{JSON}
+	{
+		"username": "alumna_ejemplo",
+		"imageBinary": "",
+		"role": "student",
+		"autonomyPermission": 1,
+		"dietaryRestrictions": ["sin gluten"]
+	}
+\end{JSON}
+El objeto base incluye siempre \Codigo{username} (\Codigo{string}), \Codigo{imageBinary} (\Codigo{string} en base64 o cadena vacía) y \Codigo{role} (\Codigo{student}, \Codigo{professional}, \Codigo{family-tutor} o \Codigo{administrator}). Para alumnos añade \Codigo{autonomyPermission} (valor almacenado de tipo 0/1, con \Codigo{false} si falta) y \Codigo{dietaryRestrictions} (\Codigo{string[]}). Para profesionales y tutores familiares añade \Codigo{monitoredStudentIds} (\Codigo{integer[]}). Para administradores no añade campos de rol. \textbf{No devuelve} \Codigo{id} ni \Codigo{usable}.
+\Condiciones{Los datos proceden exclusivamente de la sesión autenticada; no se puede seleccionar otro usuario por parámetros.}
+\begin{Errores}
+	\ErrorRuta{500}{no se encuentran los datos del usuario autenticado de forma inesperada}{Unexpected error when getting user data}
+\end{Errores}
+
+\Ruta{POST}{/api/user/password}{Cambia la contraseña del usuario autenticado, si se conoce la contraseña actual.}
+\Cuerpo
+\begin{Campos}
+	\Campo{oldPassword}{string}{Sí}{Longitud mínima: 8 caracteres.}
+	\Campo{newPassword}{string}{Sí}{Longitud mínima: 8 caracteres.}
+\end{Campos}
+No se permiten propiedades extra.
+\begin{JSON}
+	{
+		"oldPassword": "contrasena-anterior",
+		"newPassword": "contrasena-nueva"
+	}
+\end{JSON}
+\Condiciones{La contraseña anterior debe ser correcta. No existe una regla adicional de complejidad, diferencia respecto a la anterior ni máximo de longitud declarados en el esquema.}
+\Salida
+\begin{JSON}
+	{"success": true}
+\end{JSON}
+La clave \Codigo{success} es un booleano: vale \Codigo{false} si la contraseña antigua no coincide o no se consigue actualizar la cuenta. Estos casos se notifican con \textbf{HTTP 200}; las violaciones del esquema generan el HTTP 400 general.
+
+
+\section{Administración de usuarios y restricciones dietéticas}
+Todas las rutas de esta sección requieren \textbf{sesión válida y rol \Codigo{administrator}}.
+
+\Ruta{GET}{/api/admin/users}{Obtiene una página de usuarios, opcionalmente ordenada y filtrada.}
+\Consulta
+\begin{Campos}
+	\Campo{page}{integer}{No}{Mínimo 1. Valor predeterminado: 1.}
+	\Campo{pageSize}{integer}{No}{Entre 16 y 128, ambos inclusive. Predeterminado: 32.}
+	\Campo{order}{string}{No}{\Codigo{default}, \Codigo{username} o \Codigo{role}. Predeterminado: \Codigo{default}.}
+	\Campo{filter}{string}{No}{\Codigo{none}, \Codigo{usable}, \Codigo{notusable}, \Codigo{student}, \Codigo{professional}, \Codigo{family-tutor}, \Codigo{administrator}. Predeterminado: \Codigo{none}.}
+\end{Campos}
+\Condiciones{\Codigo{default} ordena por ID de usuario, \Codigo{username} por nombre y \Codigo{role} por rol; los otros filtros seleccionan usuarios por alta/baja o rol.}
+\Salida
+\begin{JSON}
+	{
+		"users": [
+		{
+			"id": 12,
+			"name": "ana",
+			"imageBinary": "",
+			"usable": 1,
+			"role": "student"
+		}
+		],
+		"page": 1,
+		"pageSize": 32,
+		"totalUsers": 1,
+		"totalPages": 1
+	}
+\end{JSON}
+\Codigo{users} es un array de objetos con \Codigo{id} (identificador entero), \Codigo{name} (\Codigo{string}), \Codigo{imageBinary} (\Codigo{string} base64 o cadena vacía), \Codigo{usable} (estado de alta: \Codigo{1} para activo o \Codigo{false} para inactivo, según la conversión actual) y \Codigo{role} (enumerado de los cuatro roles; existe un valor de reserva \Codigo{student} para registros sin rol reconocido). \Codigo{page}, \Codigo{pageSize}, \Codigo{totalUsers} y \Codigo{totalPages} son números enteros. El total se calcula según el filtro elegido.
+
+\Ruta{POST}{/api/admin/users}{Da de alta un usuario alumno, profesional o tutor familiar.}
+\Cuerpo
+\begin{Campos}
+	\Campo{username}{string}{Sí}{Entre 4 y 64 caracteres.}
+	\Campo{userImgBlob}{string}{Sí}{Imagen codificada como base64. El esquema no admite \Codigo{null} en esta operación.}
+	\Campo{userRole}{string}{Sí}{Uno de \Codigo{student}, \Codigo{professional}, \Codigo{family-tutor}.}
+	\Campo{autonomyPermission}{boolean}{No}{Aplicado a alumnos; predeterminado \Codigo{true} si no se envía.}
+	\Campo{dietaryRestrictions}{string[]}{No}{Aplicado a alumnos; predeterminado \Codigo{[]}. Array de las restricciones dietéticas.}
+	\Campo{monitoredStudentIds}{number[]}{No}{Aplicado a profesionales y tutores familiares; predeterminado \Codigo{[]}. Array de los identificadores de los alumnos.}
+\end{Campos}
+Se rechazan las propiedades adicionales. Los campos específicos de otro rol pueden aparecer en un cuerpo válido, pero no se aplican.
+\begin{JSON}
+	{
+		"username": "nuevo_alumno",
+		"userImgBlob": "",
+		"userRole": "student",
+		"autonomyPermission": true,
+		"dietaryRestrictions": ["sin lactosa"]
+	}
+\end{JSON}
+\Condiciones{El nombre ha de cumplir las restricciones efectivas de la base de datos, incluida su posible unicidad. Los identificadores de alumnos gestionados deben corresponder a relaciones admitidas por la base de datos; no hay comprobación explícita de esos identificadores en el esquema de esta ruta. Se establece una contraseña inicial fija para todos los usuarios por defecto.}
+\Salida
+\begin{JSON}
+	{"userId": 123}
+\end{JSON}
+\Codigo{userId} es el identificador entero del usuario creado. Aparte de la validación HTTP 400, conflictos de unicidad, claves foráneas u otros errores SQL pueden producir el HTTP 500 general; no existe en esta ruta un cuerpo de error de negocio específico. La inclusión de restricciones dietéticas no originalmente presentes en la base de datos simplemente las registra en lugar de provocar un error.
+
+\Ruta{GET}{/api/admin/users/:userId}{Obtiene todos los datos disponibles de un usuario identificado por su ID.}
+\Segmentos
+\begin{Campos}
+	\Campo{userId}{integer}{Sí}{Entero mínimo 1.}
+\end{Campos}
+\Salida
+\begin{JSON}
+	{
+		"id": 123,
+		"username": "nuevo_alumno",
+		"imageBinary": "",
+		"usable": 1,
+		"role": "student",
+		"autonomyPermission": 1,
+		"dietaryRestrictions": ["sin lactosa"]
+	}
+\end{JSON}
+Los campos base son \Codigo{id} (\Codigo{integer}), \Codigo{username} (\Codigo{string}), \Codigo{imageBinary} (base64 o cadena vacía), \Codigo{usable} (si el usuario está activo/dado de alta) y \Codigo{role} (uno de los cuatro roles o \Codigo{--} si el registro no tiene rol asociado). Para \Codigo{student} se añaden \Codigo{autonomyPermission} (0/1 o \Codigo{false}) y \Codigo{dietaryRestrictions} (\Codigo{string[]}); para \Codigo{professional} y \Codigo{family-tutor}, \Codigo{monitoredStudentIds} (\Codigo{integer[]}).
+\begin{Errores}
+	\ErrorRuta{404}{el identificador no corresponde a ningún usuario}{User not found}
+\end{Errores}
+
+\Ruta{PUT}{/api/admin/users/:userId}{Actualiza uno o varios datos generales de un usuario, así como su permiso de autonomía si es alumno.}
+\Segmentos
+\begin{Campos}
+	\Campo{userId}{integer}{Sí}{Mínimo 1.}
+\end{Campos}
+\Cuerpo
+\begin{Campos}
+	\Campo{username}{string}{No}{Entre 4 y 64 caracteres.}
+	\Campo{userImgBlob}{string / null}{No}{Cadena base64 para reemplazar la imagen; \Codigo{null} para eliminarla.}
+	\Campo{autonomyPermission}{boolean}{No}{Solo aplicable a usuarios con rol alumno.}
+\end{Campos}
+Todas las propiedades son opcionales; el cuerpo \Codigo{\{\}} es válido. No se admiten claves adicionales.
+\Condiciones{Cuando se envía \Codigo{autonomyPermission}, el ID debe corresponder a un alumno. Si no se envían campos o el usuario no existe, normalmente se indica \Codigo{modified: false}. Si se combinan cambios generales y un permiso de autonomía inválido, los cambios generales pueden haberse aplicado antes de emitirse el error.}
+\Salida
+\begin{JSON}
+	{"modified": true}
+\end{JSON}
+\Codigo{modified} es \Codigo{boolean}.
+\begin{Errores}
+	\ErrorRuta{400}{se intenta establecer autonomía sobre un ID que no corresponde a un alumno}{Setting autonomy permission: User ID does not correspond to student}
+\end{Errores}
+Los conflictos de datos de la base de datos pueden generar el HTTP 500 general.
+
+\Ruta{DELETE}{/api/admin/users/:userId}{Alterna la situación de alta/baja de un usuario; no borra físicamente el registro. Nótese que hacer la operación dos veces sobre el mismo usuario no tiene efecto.}
+\Segmentos
+\begin{Campos}
+	\Campo{userId}{integer}{Sí}{Mínimo 1.}
+\end{Campos}
+\Condiciones{Si el usuario estaba activo, pasa a inactivo; si estaba inactivo, vuelve a estar activo.}
+\Salida
+\begin{JSON}
+	{"result": true, "usable": 0}
+\end{JSON}
+\Codigo{result} es siempre \Codigo{true} en caso de éxito y \Codigo{usable} es el nuevo estado numérico, \Codigo{0} o \Codigo{1}.
+\begin{Errores}
+	\ErrorRuta{404}{el usuario no existe o no se actualizó su estado}{User not found or update failed}
+\end{Errores}
+
+\Ruta{POST}{/api/admin/users/:userId/managedStudents}{Asocia un alumno a un tutor (profesional o familiar) como alumno gestionado.}
+\Segmentos
+\begin{Campos}
+	\Campo{userId}{integer}{Sí}{Mínimo 1; identifica al tutor.}
+\end{Campos}
+\Cuerpo
+\begin{Campos}
+	\Campo{managedStudentId}{integer}{Sí}{Mínimo 1; identifica al alumno.}
+\end{Campos}
+Se rechazan campos adicionales.
+\Condiciones{El ID de tutor (\Codigo{userId}) debe tener rol \Codigo{professional} o \Codigo{family-tutor}. El ID del alumno (\Codigo{managedStudentId}) debe corresponder al rol \Codigo{student}. La asociación duplicada no se vuelve a insertar.}
+\Salida
+\begin{JSON}
+	{"added": true}
+\end{JSON}
+\Codigo{added} es \Codigo{false} si la relación ya existía.
+\begin{Errores}
+	\ErrorRuta{400}{el tutor no tiene un rol admitido o no existe}{Tutor ID does not correspond to tutor (professional or family)}
+	\ErrorRuta{400}{el alumno no existe o carece del rol requerido}{Student ID does not correspond to student}
+\end{Errores}
+
+\Ruta{DELETE}{/api/admin/users/:userId/managedStudents/:managedStudentId}{Elimina la relación de gestión entre un tutor y un alumno.}
+\Segmentos
+\begin{Campos}
+	\Campo{userId}{integer}{Sí}{Mínimo 1; ID del tutor.}
+	\Campo{managedStudentId}{integer}{Sí}{Mínimo 1; ID del alumno.}
+\end{Campos}
+\Condiciones{Son obligatorios los mismos roles que en la ruta de asociación. La relación puede no existir: en ese caso la eliminación no se considera error.}
+\Salida
+\begin{JSON}
+	{"removed": true}
+\end{JSON}
+\Codigo{removed} es \Codigo{boolean} y vale \Codigo{false} si no se eliminó ninguna relación.
+\begin{Errores}
+	\ErrorRuta{400}{el tutor no tiene rol admitido o no existe}{Tutor ID does not correspond to tutor (professional or family)}
+	\ErrorRuta{400}{el alumno no corresponde al rol alumno}{Student ID does not correspond to student}
+\end{Errores}
+
+\Ruta{POST}{/api/admin/users/:userId/dietRestrictions}{Registra una restricción dietética para un alumno.}
+\Segmentos
+\begin{Campos}
+	\Campo{userId}{integer}{Sí}{Mínimo 1; ID del alumno.}
+\end{Campos}
+\Cuerpo
+\begin{Campos}
+	\Campo{restriction}{string}{Sí}{Entre 1 y 128 caracteres.}
+\end{Campos}
+No se admiten propiedades adicionales.
+\Condiciones{El usuario debe ser alumno. Una restricción nueva se incorpora también al catálogo global de restricciones; repetir una asociación existente no la duplica.}
+\Salida
+\begin{JSON}
+	{"added": true}
+\end{JSON}
+\Codigo{added} es \Codigo{false} si la asociación ya existía.
+\begin{Errores}
+	\ErrorRuta{400}{el ID no identifica a un alumno}{User ID does not correspond to student}
+\end{Errores}
+
+\Ruta{DELETE}{/api/admin/users/:userId/dietRestrictions/:restriction}{Elimina de un alumno la asociación con una restricción dietética.}
+\Segmentos
+\begin{Campos}
+	\Campo{userId}{integer}{Sí}{Mínimo 1; ID del alumno.}
+	\Campo{restriction}{string}{Sí}{Longitud entre 1 y 128 caracteres; texto de la restricción, codificado como segmento URL.}
+\end{Campos}
+\Condiciones{El ID debe corresponder a un alumno. La eliminación no borra la restricción del catálogo global. Si el alumno no tenía esa restricción, devuelve \Codigo{removed: false}.}
+\Salida
+\begin{JSON}
+	{"removed": true}
+\end{JSON}
+\Codigo{removed} es \Codigo{boolean}.
+\begin{Errores}
+	\ErrorRuta{400}{el ID no identifica a un alumno}{User ID does not correspond to student}
+\end{Errores}
+
+\Ruta{GET}{/api/admin/dietRestrictions}{Recupera el catálogo de restricciones dietéticas conocidas; se puede usar en un autocompletado.}
+\Salida
+\begin{JSON}
+	{"allRestrictions": ["sin gluten", "sin lactosa"]}
+\end{JSON}
+\Codigo{allRestrictions} es \Codigo{string[]}. No hay filtros ni otros parámetros y no hay ordenación garantizada.
+
+\Ruta{POST}{/api/admin/users/:userId/password/reset}{Restablece a la contraseña inicial la clave de un usuario que no sea administrador.}
+\Segmentos
+\begin{Campos}
+	\Campo{userId}{integer}{Sí}{Mínimo 1.}
+\end{Campos}
+\Condiciones{El ID debe existir y corresponder a \Codigo{student}, \Codigo{professional} o \Codigo{family-tutor}; los administradores no pueden restablecerse por esta ruta. La contraseña pasa a la contraseña por defecto tras la creación de un usuario. No hay cuerpo JSON.}
+\Salida
+\begin{JSON}
+	{"success": true}
+\end{JSON}
+\begin{Errores}
+	\ErrorRuta{400}{el ID no existe o corresponde a administrador}{Invalid user ID}
+	\ErrorRuta{500}{la consulta de restablecimiento no modificó ninguna fila}{Unexpected error when resetting password: password not updated}
+\end{Errores}
+
+
+\section{Administración de clases}
+Todas estas rutas requieren \textbf{sesión válida y rol \Codigo{administrator}}.
+
+\Ruta{POST}{/api/admin/classes}{Crea una clase con su nombre y el identificador del pictograma que la representa.}
+\Cuerpo
+\begin{Campos}
+	\Campo{className}{string}{Sí}{Entre 4 y 64 caracteres; debe ser único.}
+	\Campo{pictogramId}{string}{Sí}{Máximo 255 caracteres; se admite cadena vacía. Identificador del pictograma.}
+\end{Campos}
+No se permiten propiedades extra.
+\begin{JSON}
+	{"className": "Clase Azul", "pictogramId": "12345"}
+\end{JSON}
+\Salida
+\begin{JSON}
+	{"className": "Clase Azul"}
+\end{JSON}
+\Codigo{className} es la cadena de nombre proporcionada al crear la clase.
+\begin{Errores}
+	\ErrorRuta{400}{ya existe una clase con ese nombre, o la inserción ha fallado}{Class name already exists}
+\end{Errores}
+
+\Ruta{GET}{/api/admin/classes}{Devuelve una página de clases ordenadas por número de miembros en orden ascendente.}
+\Consulta
+\begin{Campos}
+	\Campo{page}{number/texto convertible}{No}{Por defecto 1; se convierte a número, se redondea y se limita a un mínimo de 1. Valores no numéricos pasan a 1.}
+	\Campo{pageSize}{number/texto convertible}{No}{Por defecto 16; se convierte a número, se redondea y se limita a un máximo de 128.}
+\end{Campos}
+No se admiten campos adicionales.
+\Salida
+\begin{JSON}
+	{
+		"classes": [
+		{
+			"className": "Clase Azul",
+			"pictogramId": "12345",
+			"memberCount": 5
+		}
+		],
+		"page": 1,
+		"pageSize": 16,
+		"totalClasses": 1,
+		"totalPages": 1
+	}
+\end{JSON}
+\Codigo{classes} es un array cuyos elementos tienen \Codigo{className} (\Codigo{string}), \Codigo{pictogramId} (\Codigo{string}) y \Codigo{memberCount} (\Codigo{integer}). Los demás campos son numéricos: página, tamaño de página, cantidad total de clases y cantidad de páginas. No se establece un criterio secundario de desempate cuando dos clases tienen el mismo número de miembros.
+
+\Ruta{PUT}{/api/admin/classes/:className}{Modifica el identificador de pictograma de una clase existente.}
+\Segmentos
+\begin{Campos}
+	\Campo{className}{string}{Sí}{Longitud entre 4 y 64 caracteres.}
+\end{Campos}
+\Cuerpo
+\begin{Campos}
+	\Campo{pictogramId}{string}{Sí}{Máximo 255 caracteres; acepta cadena vacía.}
+\end{Campos}
+No se permiten propiedades extra.
+\Salida
+\begin{JSON}
+	{"modified": true}
+\end{JSON}
+\Codigo{modified} es \Codigo{boolean}; devuelve \Codigo{false} si no se modificó ninguna fila (por ejemplo, porque la clase no existe). No se devuelve 404 en ese caso.
+
+\Ruta{DELETE}{/api/admin/classes/:className}{Elimina una clase y sus asociaciones de miembros.}
+\Segmentos
+\begin{Campos}
+	\Campo{className}{string}{Sí}{Entre 4 y 64 caracteres.}
+\end{Campos}
+\Salida
+\begin{JSON}
+	{"removed": true}
+\end{JSON}
+\Codigo{removed} es \Codigo{boolean}; vale \Codigo{false} si no existía la clase. Se eliminan las asociaciones de membresía antes de retirar la clase.
+
+\Ruta{GET}{/api/admin/classes/:className/members}{Lista los identificadores de los miembros de una clase.}
+\Segmentos
+\begin{Campos}
+	\Campo{className}{string}{Sí}{Entre 4 y 64 caracteres.}
+\end{Campos}
+\Salida
+\begin{JSON}
+	{"userIds": [10, 12, 30]}
+\end{JSON}
+\Codigo{userIds} es \Codigo{integer[]}. Devuelve \Codigo{[]} tanto si la clase no existe como si carece de miembros. No se declara un orden concreto de los identificadores.
+
+\Ruta{POST}{/api/admin/classes/:className/members}{Inscribe un usuario como miembro de una clase.}
+\Segmentos
+\begin{Campos}
+	\Campo{className}{string}{Sí}{Entre 4 y 64 caracteres.}
+\end{Campos}
+\Cuerpo
+\begin{Campos}
+	\Campo{userId}{integer}{Sí}{Mínimo 1.}
+\end{Campos}
+No se admiten claves adicionales.
+\Condiciones{El ID debe identificar a un usuario con rol \Codigo{student} o \Codigo{professional}. La clase debe existir para que se añada realmente la relación. Si el usuario ya estaba inscrito, la inserción se ignora.}
+\Salida
+\begin{JSON}
+	{"added": true}
+\end{JSON}
+\Codigo{added} es \Codigo{false} cuando la asociación no se ha insertado, como sucede si ya existía. Si la base de datos ignora una inserción con clase inexistente, también puede ser \Codigo{false}.
+\begin{Errores}
+	\ErrorRuta{400}{el ID no existe o el rol no es alumno ni profesional}{Invalid user (no such user or wrong role)}
+\end{Errores}
+
+\Ruta{DELETE}{/api/admin/classes/:className/members/:memberId}{Desinscribe de una clase a un usuario.}
+\Segmentos
+\begin{Campos}
+	\Campo{className}{string}{Sí}{Entre 4 y 64 caracteres.}
+	\Campo{memberId}{integer}{Sí}{Mínimo 1.}
+\end{Campos}
+\Salida
+\begin{JSON}
+	{"result": true}
+\end{JSON}
+\Codigo{result} es \Codigo{boolean}. Es \Codigo{false} si no existía la asociación entre la clase y el usuario. No se valida expresamente el rol del miembro al eliminarlo.
+
+
+\section{Rutas de tareas del alumno}
+Ambas rutas requieren \textbf{sesión válida y rol \Codigo{student}}. El alumno autenticado es siempre el destinatario de las tareas consultadas o creadas.
+
+\Ruta{GET}{/api/student/tasks}{Recupera tareas asignadas al alumno de la sesión que todavía no hayan terminado y comiencen antes de una fecha límite.}
+\Consulta
+\begin{Campos}
+	\Campo{until}{string {(date-time)}}{No}{Fecha/hora ISO 8601 con zona horaria. Por defecto, el instante actual del servidor más siete días naturales.}
+\end{Campos}
+\Condiciones{Se incluyen las tareas cuyo inicio es \emph{anterior} a \Codigo{until} y cuyo final es \emph{posterior} al momento de la consulta. Por ello se muestran tanto tareas próximas como tareas ya iniciadas que no hayan terminado, pero no las finalizadas. No hay paginación, orden declarado ni filtro por autor.}
+\Salida
+\begin{JSON}
+	{
+		"total": 1,
+		"tasks": [
+		{
+			"id": 90,
+			"name": "Preparar la mochila",
+			"authorId": 12,
+			"thumbnail": null,
+			"beginTime": "2026-11-12T16:00:00.000Z",
+			"duration": "00:30:00"
+		}
+		]
+	}
+\end{JSON}
+\Codigo{total} es un entero igual a \Codigo{tasks.length}. Cada elemento de \Codigo{tasks} contiene \Codigo{id} (\Codigo{integer}), \Codigo{name} (\Codigo{string}), \Codigo{authorId} (\Codigo{integer}), \Codigo{thumbnail} (\Codigo{string} base64 o \Codigo{null}), \Codigo{beginTime} (\Codigo{string}, ISO 8601 UTC) y \Codigo{duration} (\Codigo{string}, \Codigo{HH:MM:SS}). \textbf{No se devuelven} \Codigo{descriptionMode} ni \Codigo{description}.
+
+\Ruta{POST}{/api/student/tasks}{Crea una tarea puntual del alumno autenticado, cuyo horario debe estar fuera de la jornada escolar.}
+\Cuerpo
+\begin{Campos}
+	\Campo{name}{string}{Sí}{Entre 1 y 255 caracteres.}
+	\Campo{thumbnail}{string / null}{Sí}{Imagen codificada en base64, o \Codigo{null}.}
+	\Campo{descriptionMode}{string}{Sí}{Enumerado: \Codigo{txt}, \Codigo{pictogram}, \Codigo{audio}.}
+	\Campo{description}{string / null}{Sí}{Contenido codificado como base64, o \Codigo{null}.}
+	\Campo{beginTime}{string (date-time)}{Sí}{Fecha y hora ISO 8601 válida.}
+	\Campo{duration}{string}{Sí}{Patrón \Codigo{HH:MM:SS}; horas 00--23, minutos 00--59, segundos 00--59.}
+\end{Campos}
+Los seis campos son obligatorios, incluso los que admiten \Codigo{null}; no se admiten propiedades adicionales. No hay límite explícito del tamaño de las cadenas base64 ni obligación de que \Codigo{description} tenga contenido para un \Codigo{descriptionMode} dado.
+\begin{JSON}
+	{
+		"name": "Preparar la mochila",
+		"thumbnail": null,
+		"descriptionMode": "txt",
+		"description": "UHJlcGFyYXIgZXN0dWNoZQ==",
+		"beginTime": "2026-11-12T17:00:00+01:00",
+		"duration": "00:30:00"
+	}
+\end{JSON}
+\Condiciones{La tarea queda asignada al propio alumno, que figura también como autor. El horario debe superar la comprobación de \emph{fuera de horario escolar} descrita en la sección de criterios temporales. No se comprueba expresamente que la hora de inicio sea futura ni que la duración sea mayor que cero.}
+\Salida
+\begin{JSON}
+	{"taskId": 90}
+\end{JSON}
+\Codigo{taskId} es el identificador entero de la tarea creada.
+\begin{Errores}
+	\ErrorRuta{400}{la tarea no cumple la restricción temporal}{Task must be outside school time}
+\end{Errores}
+
+
+\section{Rutas de tareas de tutores}
+Ambas rutas requieren \textbf{sesión válida} y alguno de los roles \Codigo{professional} o \Codigo{family-tutor}. No se admite el rol \Codigo{administrator} por sí solo.
+
+\Ruta{GET}{/api/tutor/managedStudents/:studentId/tasks}{Consulta las tareas no finalizadas de un alumno a cargo del tutor autenticado.}
+\Segmentos
+\begin{Campos}
+	\Campo{studentId}{integer}{Sí}{Mínimo 1; ID del alumno gestionado.}
+\end{Campos}
+\Consulta
+\begin{Campos}
+	\Campo{until}{string (date-time)}{No}{Fecha/hora ISO 8601 válida. Por defecto, instante actual más siete días.}
+\end{Campos}
+\Condiciones{Debe existir una relación entre el tutor autenticado y el alumno indicado: en la relación de gestión de profesionales si el usuario es profesional, o en la de tutores familiares en el otro caso. La selección de tareas aplica las mismas reglas que \Codigo{GET /api/student/tasks}: inicio anterior a \Codigo{until} y fin posterior al instante actual.}
+\Salida
+\begin{JSON}
+	{
+		"total": 1,
+		"tasks": [
+		{
+			"id": 90,
+			"name": "Preparar la mochila",
+			"authorId": 12,
+			"thumbnail": null,
+			"beginTime": "2026-11-12T16:00:00.000Z",
+			"duration": "00:30:00"
+		}
+		]
+	}
+\end{JSON}
+\Codigo{total} es el número de elementos de \Codigo{tasks}; cada tarea contiene \Codigo{id} (entero), \Codigo{name} (cadena), \Codigo{authorId} (entero), \Codigo{thumbnail} (cadena base64 o \Codigo{null}), \Codigo{beginTime} (fecha ISO UTC) y \Codigo{duration} (\Codigo{HH:MM:SS}). No se devuelve la descripción.
+\begin{Errores}
+	\ErrorRuta{400}{no existe una relación de gestión entre el tutor de sesión y el alumno solicitado}{Student not managed}
+\end{Errores}
+
+\Ruta{POST}{/api/tutor/managedStudents/:studentId/tasks}{Crea una tarea puntual para un alumno gestionado por el tutor autenticado.}
+\Segmentos
+\begin{Campos}
+	\Campo{studentId}{integer}{Sí}{Mínimo 1; ID del alumno al que se asigna la tarea.}
+\end{Campos}
+\Cuerpo
+\begin{Campos}
+	\Campo{name}{string}{Sí}{Longitud de 1 a 255 caracteres.}
+	\Campo{thumbnail}{string / null}{Sí}{Imagen base64 o \Codigo{null}.}
+	\Campo{descriptionMode}{string}{Sí}{\Codigo{txt}, \Codigo{pictogram} o \Codigo{audio}.}
+	\Campo{description}{string / null}{Sí}{Contenido base64 o \Codigo{null}.}
+	\Campo{beginTime}{string (date-time)}{Sí}{Fecha/hora ISO 8601 válida.}
+	\Campo{duration}{string}{Sí}{\Codigo{HH:MM:SS}; horas entre 00 y 23, minutos y segundos entre 00 y 59.}
+\end{Campos}
+Los seis campos son obligatorios, sin propiedades adicionales. El esquema no impone tamaños máximos a las cadenas base64 ni condiciona la descripción al modo elegido.
+\begin{JSON}
+	{
+		"name": "Practicar lectura",
+		"thumbnail": null,
+		"descriptionMode": "txt",
+		"description": "TGVjdHVyYQ==",
+		"beginTime": "2026-11-12T17:00:00+01:00",
+		"duration": "00:20:00"
+	}
+\end{JSON}
+\Condiciones{El alumno debe estar asignado al profesional o tutor familiar autenticado. La tarea registra al tutor como autor y al alumno indicado como destinatario. La tarea debe estar incluida \textit{dentro del horario escolar} si la crea un profesional, y \textit{fuera del horario escolar} si la crea un tutor familiar. No se verifica un inicio futuro ni duración estrictamente positiva.}
+\Salida
+\begin{JSON}
+	{"taskId": 91}
+\end{JSON}
+\Codigo{taskId} es el identificador entero de la nueva tarea.
+\begin{Errores}
+	\ErrorRuta{400}{el alumno indicado no está gestionado por el tutor}{Student not managed}
+	\ErrorRuta{400}{el horario no está permitido para ese tutor}{Task must be outside school time}
+\end{Errores}
+
+\section{Reglas de horario en la creación de tareas}
+Las tareas solo pueden ser creadas o bien totalmente incluidas \textbf{dentro del horario escolar} o bien totalmente \tbf{fuera del horario escolar}; es decir, no se puede crear una tarea que empiece dentro del horario escolar y acabe fuera de él, ni viceversa. Por ``horario escolar'' nos referimos a una franja horaria fija entre dos horas del día que solo aplica a días laborables (es decir, ni los fines de semana ni los festivos tienen un horario escolar). Estas dos horas límite se ha considerado que es desde las ocho de la mañana hasta las dos de la tarde, pero se puede cambiar si fuera necesario.
+
+Los segundos del campo \Codigo{duration} \textbf{no se utilizan} en el cálculo de estas comprobaciones (solo horas y minutos). 
+\end{document}

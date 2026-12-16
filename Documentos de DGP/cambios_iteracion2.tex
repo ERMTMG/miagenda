@@ -1,0 +1,117 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/seluvis.png}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Documento de cambios}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \tableofcontents
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Introducción}
+    En este documento se especifican todos los cambios que hemos realizado en el alcance de la aplicación tras la reunión del 27 de noviembre.
+
+    \section{Funcionalidades descartadas}
+    Por un lado, se eliminan las tareas especiales de reprografía y comedor, debido a que tienen una alta complejidad de implementación y no disponemos del tiempo suficiente. Se ve eliminado el siguiente requisito:
+
+    \begin{itemize}
+        \item \textbf{RF-28. Crear tareas especiales.} Determinados profesionales tendrán la capacidad de crear tareas especiales, como la tarea de reprografía o repartir menús del comedor especificadas en el pliego técnico. Estas tareas tendrán las características y pasos especiales que vienen especificados en el pliego técnico.
+    \end{itemize}
+
+    Por otro lado, vamos a quitar nuestra propuesta de valor añadido de marcar tareas como favoritas. Los requisitos que eliminamos son los siguientes:
+    
+    \begin{itemize}
+        \item \textbf{RF-20. Marcar y desmarcar tareas favoritas.} El alumno podrá elegir tareas favoritas. Una estrella amarilla las identificará y aparecerán en una sección propia.
+        \item \textbf{RF-32. Marcar y desmarcar tareas favoritas.} El profesional podrá marcar y desmarcar determinadas tareas como favoritas, esto se simbolizará mediante una estrella amarilla al lado de la tarea, la cual se mostrará en un apartado aparte de "tareas favoritas".
+        \item \textbf{RF-40. Marcar y desmarcar tareas favoritas.} El tutor podrá marcar y desmarcar determinadas tareas como favoritas, esto se simbolizará mediante una estrella amarilla al lado de la tarea, la cual se mostrará en un apartado aparte de "tareas favoritas".
+    \end{itemize}
+
+    Además eliminaremos la funcionalidad de mostrar mapa ya que no disponemos de información suficiente para implementarlo. Se elimina el siguiente requisito:
+    \begin{itemize}
+        \item \textbf{RF-19. Mostrar mapa.} Los alumnos podrán acceder a un mapa de las instalaciones con un conjunto de destinos y una serie de sensillos pasos para llegar a ellos.
+    \end{itemize}
+
+    Ahora vamos a listar los requisitos que se han eliminado debido a las indicaciones del cliente:
+    \begin{itemize}
+        \item \textbf{RF-16. Asignar planes alternativos a tareas.} Dada una tarea creada por el propio alumno, éste puede configurar una actividad alternativa para poder hacer en caso de que la tarea original no haya podido ser realizada.
+
+        \item \textbf{RF-17. Configurar tareas recurrentes.} Los alumnos podrán tener una serie de tareas que se apliquen de forma recurrente, como puede ser todos los días o una vez a la semana, que actúen a modo de rutina para el alumno.
+    \end{itemize}
+    
+    \section{Funcionalidades modificadas}
+    También hemos cambiado ciertas funcionalidades para adaptarlas a las necesidades del cliente. Los requisitos funcionales originales se pueden ver en la propuesta técnica inicial:
+    \begin{itemize}
+        \item \textbf{RF-12. Crear tareas.} El alumno podrá crear tareas para sí mismo. Por \textbf{tarea} entendemos una actividad a realizar, con un nombre, una imagen ó pictograma de miniatura y un intervalo de tiempo (inicio y fin) definido. Los intervalos de tiempo de las tareas no podrán solaparse.
+        \item \textbf{RF-13. Modificar tareas.} Los alumnos podrán modificar el título y miniatura de sus tareas (propias o incorporadas) una vez creadas.
+        \item \textbf{RF-14. Eliminar tareas.} Los alumnos podrán eliminar sus tareas creadas o incorporadas.
+        \item \textbf {RF-15. Personalizar y accesibilizar la aplicación.} Los alumnos podrán configurar la aplicación si tienen la autorización. Se podrán personalizar, entre otras cosas, las posiciones y el tamaño de los botones, el tema de la aplicación, y la forma de mostrar el tiempo restante de la tarea actual.
+        \item \textbf {RF-23. Visualizar horario de alumno.} Los profesionales podrán visualizar (aunque no modificar) el horario de sus alumnos asignados, listando sus tareas hasta dentro de una semana.
+        \item \textbf{RF-24. Crear tareas sugeridas para alumnos.} Los profesionales podrán crear una tarea sugerida para sus alumnos gestionados. Esta tarea sugerida estará en una rutina (pudiendo marcarse para días determinados de la semana), y no se incorporará directamente al horario del alumno hasta que éste lo haga por sí mismo.
+        \item \textbf{RF-25. Modificar tareas sugeridas.} Los profesionales podrán modificar las tareas sugeridas creadas por ellos mismos.
+        \item \textbf{RF-26. Eliminar tareas sugeridas.} Los profesionales podrán eliminar las tareas creadas por ellos mismos.
+        \item \textbf{RF-27. Asignar planes alternativos a tareas sugeridas.}Dada una tarea sugerida creada por un profesional, éste puede asignar otra tarea como alternativa en caso de que algún alumno no la pueda completar.
+        \item \textbf {RF-24. Visualizar horario de tutelado.} Los tutores podrán visualizar (aunque no modificar) el horario de sus tutelados, listando sus tareas hasta dentro de una semana.
+        \item \textbf{RF-35. Crear tareas sugeridas para alumnos.} Los tutores familiares podrán crear una tarea sugerida para sus alumnos gestionados. Esta tarea sugerida estará en una rutina (pudiendo marcarse para días determinados de la semana), y no se incorporará directamente al horario del alumno hasta que éste lo haga por sí mismo.
+        \item \textbf{RF-36. Modificar tareas sugeridas.} Los tutores familiares podrán modificar las tareas sugeridas creadas por ellos mismos.
+        \item \textbf{RF-37. Eliminar tareas sugeridas.} Los tutores familiares podrán eliminar las tareas creadas por ellos mismos.
+        \item \textbf{RF-38. Asignar planes alternativos a tareas sugeridas.} Dada una tarea sugerida creada por un tutor familiar, éste puede asignar otra tarea como alternativa en caso de que algún alumno no la pueda completar.
+    \end{itemize}
+
+    \section{Funcionalidades añadidas}
+    Por último, hemos añadido nuevos requisitos para poder gestionar los nuevos cambios de forma correcta:
+    \begin{itemize}
+        \item \textbf{RF-44. Visualizar tareas sugeridas} El alumno podrá visualizar un listado de tareas sugeridas, asignadas por sus profesores o tutores familiares para el día actual. Estas tareas no formarán parte del horario como tal, ya que son sugerencias.
+        \item \textbf{RF-45. Incorporar tareas sugeridas.} El alumno podrá tomar tareas sugeridas e incorporarlas realmente en su horario, creando una tarea nueva.
+        \item \textbf{RF-46. Visualizar tareas sugeridas para un alumno.} Los profesionales podrán visualizar un listado de las tareas sugeridas para un alumno gestionado por éstos.
+        \item \textbf{RF-47. Visualizar tareas sugeridas para una clase.} Los profesionales podrán visualizar un listado de las tareas sugeridas colectivamente para una clase en la que esté.
+        \item \textbf{RF-48. Crear tareas sugeridas para clases.} Los profesionales podrán crear una tarea sugerida para todos los alumnos de una clase en la que esté, de manera simultánea. Esta tarea sugerida estará en una rutina (pudiendo marcarse para días determinados de la semana), y no se incorporará directamente al horario de ninguno de sus alumnos hasta que éstos lo hagan por sí mismo.
+        \item \textbf{RF-49. Visualizar tareas sugeridas para un tutelado.} Los tutores familiares podrán visualizar un listado de las tareas sugeridas para un tutelado gestionado por éstos.
+    \end{itemize}
+    
+
+\end{document}

@@ -1,0 +1,74 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+\lstset{numberbychapter=false}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Metodologías de Desarrollo Ágil}
+\department{Grado de Ingeniería Informática}
+\title{Retrospectiva del \textit{sprint}}
+\subtitle{Primer \textit{sprint}}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+\addbibresource{./resources/bib/references.bib}
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \pagenumbering{arabic}
+
+    En este documento reunimos los puntos hablados en la \textbf{retrospectiva} correspondiente al primer \textit{sprint}, determinando cuáles han sido los puntos fuertes del equipo, las debilidades y las cosas que podemos hacer próximamente para mitigarlas. 
+
+    \section*{Puntos fuertes}
+    A lo largo de este \textit{sprint}, hemos podido notar varios aspectos en los que el equipo sobresale:
+    \begin{itemize}
+        \item La división del equipo entre \textit{front-end}, \textit{back-end}, y un subequipo auxiliar intermedio ha resultado llevadera, pudiendo hacer a la par el diseño e implementación de interfaces y la programación de la API del servidor. 
+        \item La compartición interna de los diseños previo a hacer cualquier implementación ha permitido al equipo completo conocer la estructura de la aplicación; por ejemplo, haciendo que el equipo de \textit{front-end} conozca cómo se organiza la base de datos para determinar qué exactamente se debe incluir en la interfaz.
+    \end{itemize}
+    \section*{Puntos débiles}
+    Sin embargo, el equipo también sufrió dificultades, tanto externas como causadas por fallos internos, las cuales han obstado nuestro progreso:
+    \begin{itemize}
+        \item Las herramientas que optamos por usar para el desarrollo acabaron siendo más demandantes de lo previsto; por ejemplo, uno de nuestros miembros no tenía un ordenador lo suficientemente potente como para ejecutar el emulador de Android, obligándolo a ejecutar la aplicación en \textit{web} y dificultando la conexión con el servidor de prueba.
+        \item Al inicio del primer \textit{sprint}, el profesorado de la asignatura DGP revisó los documentos organizativos que entregamos antes de éste, proponiendo un número de correcciones imprevistas cuya realización quitó tiempo de desarrollo.
+        \item Al implementar las historias de usuario, nos percatamos de que algunos de los requisitos no quedaron lo suficientemente bien especificados, obligándonos a tomar las decisiones que quedaron abiertas en el tiempo de desarrollo.
+    \end{itemize}
+    \section*{Acciones a tomar en el siguiente \textit{sprint}}
+    Algunos aspectos de las dificultades mencionadas anteriormente son inevitables y externos, pero sí podemos tomar varias acciones tanto para mitigar sus efectos como para prevenir las dificultades que \textit{sí} podemos evitar. La más importante es una planificación mejor antes de pasar a la fase de desarrollo, debiendo aclarar cualquier ambigüedad latente. Otra medida a tomar (que llevamos tomando desde mediados del \textit{sprint}) es incorporar la retroalimentación recibida en los próximos documentos, haciendo que no sean necesarias las correcciones como las que nos han quitado tiempo este \textit{sprint}.
+\end{document}

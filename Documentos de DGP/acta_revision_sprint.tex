@@ -1,0 +1,67 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+\lstset{numberbychapter=false}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Metodologías de Desarrollo Ágil}
+\department{Grado de Ingeniería Informática}
+\title{Revisión del \textit{sprint}}
+\subtitle{Primer \textit{sprint}}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+\addbibresource{./resources/bib/references.bib}
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \pagenumbering{arabic}
+
+    Este documento recoge los puntos hablados en la reunión de \textbf{revisión} correspondiente al primer \textit{sprint}, determinando qué exactamente es lo que se ha completado a lo largo del \textit{sprint} y qué es lo que el equipo se propone realizar en el siguiente. 
+
+    \section*{Trabajo completado}
+    En este \textit{sprint} se han realizado las historias de usuario relacionadas con la gestión administrativa de usuarios e inicio de sesión; en el documento del \textit{backlog}: \textbf{HU-1, HU-2, HU-3, HU-5, HU-27, HU-28}. 
+    
+    También se han completado la mayoría de las tareas de las historias de usuario relacionadas con la gestión de clases (\textbf{HU-4}) y la creación y visualización básica de tareas (\textbf{HU-6} hasta \textbf{HU-11}, ambas inclusive), aunque no se han podido completar todas (específicamente, la implementación separada en el \textit{front-end} y el \textit{back-end}, pero no se han podido conectar las funcionalidades antes del fin del primer \textit{sprint}). 
+
+    \section*{Trabajo propuesto para el siguiente \textit{sprint}}
+    Para el segundo \textit{sprint}, desde el 13 de noviembre hasta el 3 de diciembre de 2026, tenemos propuesto terminar las pocas tareas que nos faltan para las historias de usuario que no hemos completado. Además, implementaremos la funcionalidad esencial restante para las tareas (\textbf{HU-12, HU-13, HU-22, HU-23, HU-24}) y trabajaremos los aspectos de accesibilidad, haciendo la aplicación accesible y personalizable para los alumnos (\textbf{HU-14} hasta \textbf{HU-21}, ambas inclusive).
+    
+\end{document}

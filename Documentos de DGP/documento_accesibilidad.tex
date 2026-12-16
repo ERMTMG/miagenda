@@ -1,0 +1,281 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+\usepackage{float}
+
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Requisitos de accesibilidad}
+\subtitle{Aplicación de horarios escolares}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \tableofcontents
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Objetivo}
+    El objetivo es desarrollar una aplicación de horario y creación de tareas accesible para alumnos con discapacidad intelectual y TEA.
+
+    La aplicación debe permitir personalizar, como mínimo:
+    \begin{itemize}
+        \item El tamaño de los botones.
+        \item El tamaño del texto.
+        \item Los colores de la interfaz.
+        \item La distribución y posición de los elementos.
+        \item El orden de los pictogramas de la lista al crear una tarea.
+        \item Las opciones de audio para acompañar la información visual.
+    \end{itemize}
+
+    \section{Requisitos del frontend}
+
+    \subsection{Tamaño de los botones y elementos interactivos}
+    La interfaz debe permitir utilizar botones de diferentes tamaños.
+    \begin{itemize}
+        \item Ofrecer varios tamaños predefinidos, por ejemplo, pequeño, mediano y grande.
+        \item Aplicar el tamaño seleccionado a todos los botones y controles correspondientes.
+        \item Mantener una separación suficiente entre elementos para evitar pulsaciones accidentales.
+        \item Evitar que los botones se superpongan o queden fuera de la pantalla.
+        \item Permitir que el texto o los pictogramas se adapten al tamaño del botón.
+        \item Evitar que un botón se haga más grande sin que el diseño de la pantalla se adapte.
+    \end{itemize}
+    Como referencia inicial, los objetivos táctiles deberían medir al menos 44 $\times$ 44 píxeles CSS cuando sea posible. Para la configuración de los botones podría haber distintas configuraciones predefinidas.
+
+    \subsection{Tamaño y legibilidad del texto}
+    El usuario debe poder aumentar o reducir el tamaño del texto.
+    \begin{itemize}
+        \item Ofrecer varios tamaños de fuente.
+        \item Aplicar el tamaño seleccionado a los textos de todas las pantallas.
+        \item Evitar que el texto se corte, se solape o desaparezca.
+        \item Permitir que los contenedores aumenten su altura cuando el contenido lo necesite.
+        \item Utilizar fuentes legibles y evitar bloques de texto innecesariamente largos.
+        \item Mantener una jerarquía visual clara entre títulos, actividades, horarios e información secundaria.
+    \end{itemize}
+    \textbf{Implementación recomendada:} utilizar unidades relativas como \texttt{rem} y definir tamaños mediante variables CSS. Los componentes deben admitir que el contenido ocupe varias líneas.
+
+    \subsection{Colores y contraste}
+
+    La aplicación debe ofrecer combinaciones de colores que permitan distinguir claramente los elementos de la interfaz.En el diseño visual se recomienda utilizar formas redondeadas y líneas suaves, evitando los estampados. Los colores medios e intensos deben reservarse únicamente para acentos; las áreas más amplias deben cubrirse con tonos claros y neutros.
+
+     \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{prism-uploads/imagen.png}
+    \caption{Paleta cromática de referencia para el diseño de la interfaz.}
+    \label{fig:paleta-accesibilidad}
+    \end{figure}
+    
+    \begin{itemize}
+        \item Ofrecer temas visuales predefinidos.
+        \item Hacer que los temas permitan distinguir el texto del fondo.
+        \item No utilizar el color como único medio para transmitir información.
+        \item Mantener visibles los botones, los estados seleccionados y los mensajes de error.
+        \item Evitar combinaciones que dificulten la lectura.
+        \item Aplicar los colores de manera consistente en toda la aplicación.
+        \item Personalización (Modo oscuro / temas): Ofrecer modo oscuro.
+        \item  Evitar pares de colores con bajo contraste o combinaciones difíciles para daltonismo (como rojo/verde o azul/amarillo).
+
+    \end{itemize}
+
+    Como referencia, se deben comprobar los contrastes conforme a WCAG 2.2 nivel AA: al menos 4,5:1 para texto normal y 3:1 para texto grande. Si se permite personalizar libremente los colores, el sistema debería comprobar el contraste y avisar cuando una combinación dificulte la lectura.
+
+
+    \textbf{Implementación recomendada:} definir variables globales para colores de texto, fondo, botones, bordes y estados. Los temas deben cambiar estas variables sin tener que reconstruir cada pantalla.
+
+
+    \subsection{Distribución de los elementos}
+    La aplicación debe permitir seleccionar distribuciones que faciliten la comprensión y el uso del horario.
+    \begin{itemize}
+        \item Mantener un orden visual estable entre pantallas.
+        \item Evitar cambios innecesarios de posición entre elementos equivalentes.
+        \item Adaptar la distribución al tamaño de la pantalla.
+        \item Garantizar que todos los elementos sigan siendo accesibles cuando se aumente el texto o el tamaño de los botones.
+        \item Evitar la sobrecarga visual y mostrar únicamente la información necesaria para cada tarea.
+    \end{itemize}
+    Si al final se mueven elementos individualmente (como los pictogramas), habría que asegurarse de que no se produzcan comportamientos inesperados.
+
+    \subsection{Presentación de la información}
+    El usuario debe poder seleccionar cómo quiere visualizar la información. Se pueden contemplar las siguientes modalidades:
+    \begin{itemize}
+        \item Solo texto.
+        \item Solo pictogramas o símbolos visuales, cuando la información pueda comprenderse sin texto.
+        \item Imágenes.
+        \item Texto acompañado de pictogramas.
+        \item Texto acompañado de imágenes.
+    \end{itemize}
+    \begin{itemize}
+        \item Cada pictograma o imagen debe estar asociado a la actividad correspondiente.
+        \item Las imágenes deben conservar una calidad suficiente al cambiar de tamaño.
+        \item Los elementos visuales deben tener descripciones accesibles cuando corresponda.
+        \item Si se utiliza un pictograma para identificar una actividad, su significado debe mantenerse consistente en toda la aplicación.
+        \item La información importante no debe desaparecer al cambiar de modalidad.
+        \item Debe existir una alternativa accesible para las imágenes que transmitan información necesaria.
+    \end{itemize}
+    \textbf{Implementación recomendada:} cada actividad debe contener los datos de la tarea y las referencias a sus recursos visuales. No se debe duplicar la información de la actividad para cada modalidad.
+
+    \subsection{Audio}
+    El audio puede utilizarse para acompañar pictogramas.
+    \begin{itemize}
+        \item Permitir activar o desactivar el audio.
+        \item Proporcionar controles claros para reproducir y detener el sonido.
+        \item Evitar reproducir sonidos automáticamente sin necesidad.
+        \item No utilizar sonidos repentinos o innecesarios.
+        \item No depender exclusivamente del audio para informar de un cambio o error.
+    \end{itemize}
+    \textbf{Salida de audio:} la aplicación reproduce una descripción o el nombre de una actividad.
+
+    \subsection{Navegación y estructura de la interfaz}
+    La aplicación debe ser fácil de aprender y mantener una estructura predecible.
+    \begin{itemize}
+        \item Utilizar etiquetas claras y consistentes.
+        \item Mantener las acciones principales en lugares reconocibles.
+        \item Evitar animaciones, parpadeos y transiciones innecesarias.
+        \item No mostrar demasiadas opciones simultáneamente.
+        \item Proporcionar mensajes de confirmación comprensibles cuando una acción lo requiera.
+        \item Permitir la navegación mediante teclado cuando corresponda.
+        \item Mantener un indicador visible del elemento que tiene el foco.
+        \item Proporcionar nombres accesibles a los botones y controles para las tecnologías de asistencia.
+    \end{itemize}
+    Los cambios de accesibilidad no deben alterar el funcionamiento de las acciones. Por ejemplo, aumentar el tamaño de un botón no debe impedir que se pueda pulsar o que un lector de pantalla identifique su función.
+
+    \subsection{Aplicación global de las preferencias}
+    Las preferencias deben aplicarse de forma uniforme. Por ejemplo, si el usuario selecciona botones grandes, estos deben mantener ese tamaño en el horario, en la pantalla de tareas y en las opciones de configuración.
+
+    Para conseguirlo:
+    \begin{itemize}
+        \item Centralizar las preferencias de accesibilidad en un único estado de la aplicación.
+        \item Evitar definir estilos independientes y contradictorios en cada pantalla.
+        \item Actualizar la interfaz cuando cambie una preferencia.
+        \item Mantener las preferencias al navegar entre pantallas.
+        \item Evitar que una pantalla vuelva a los valores predeterminados mientras las demás conservan los personalizados.
+    \end{itemize}
+    Lo recomendable sería utilizar un sistema centralizado de configuración y componentes reutilizables.
+
+    \section{Requisitos del backend}
+    El backend debe proporcionar los datos necesarios para que el frontend aplique las preferencias del usuario. También debe almacenarlas para que no se pierdan al cerrar la sesión. El backend no necesita controlar directamente la apariencia de los botones o la distribución visual.
+
+    \subsection{Almacenamiento de las preferencias}
+    Debe existir una estructura de datos para guardar las preferencias de accesibilidad asociadas a cada alumno.
+
+    \subsubsection{Entidad: PreferenciasAccesibilidad}
+    No es necesario almacenar en el backend cada detalle visual que el frontend pueda calcular a partir de una preferencia. Por ejemplo, puede almacenarse \texttt{tamano\_botones = grande}, y el frontend aplicar los estilos correspondientes.
+
+    \subsection{Valores permitidos y validación}
+    El backend debe validar los datos que recibe. Por ejemplo, si el tamaño de los botones solo puede ser pequeño, mediano o grande, no debe aceptar valores arbitrarios.
+    \begin{itemize}
+        \item Definir valores permitidos para cada opción.
+        \item Rechazar valores desconocidos o incompatibles.
+        \item Establecer valores predeterminados para preferencias no configuradas.
+        \item Evitar que una solicitud incompleta elimine accidentalmente otras preferencias.
+        \item Devolver errores claros cuando una modificación no pueda guardarse.
+        \item Mantener el modelo de datos coherente con las opciones que realmente soporta el frontend.
+    \end{itemize}
+    La validación debe realizarse en el backend aunque el frontend también valide los formularios.
+
+    \subsection{API para consultar y actualizar preferencias}
+    Se recomienda disponer de operaciones específicas para recuperar y modificar las preferencias.
+    \begin{itemize}
+        \item Devolver las preferencias actuales al consultarlas.
+        \item Guardar los cambios correctamente.
+        \item Validar los valores recibidos.
+        \item Informar de errores de manera consistente.
+        \item Garantizar que las preferencias pertenecen al alumno correcto.
+        \item Evitar que una actualización parcial borre campos que no se han enviado.
+    \end{itemize}
+    Las rutas son ejemplos y pueden adaptarse a la arquitectura del proyecto.
+
+    \subsection{Persistencia entre sesiones}
+    Las preferencias deben mantenerse aunque el usuario:
+    \begin{itemize}
+        \item Cierre la aplicación.
+        \item Cierre sesión.
+        \item Vuelva a iniciar sesión.
+        \item Acceda desde otro dispositivo compatible.
+    \end{itemize}
+    Para ello, el frontend debe recuperar las preferencias del backend al iniciar la sesión o al cargar el perfil correspondiente.
+
+    Una secuencia recomendada es:
+    \begin{enumerate}
+        \item El usuario inicia sesión.
+        \item El frontend solicita las preferencias de accesibilidad.
+        \item El backend devuelve las preferencias guardadas.
+        \item El frontend aplica la configuración.
+        \item Cuando el usuario modifica una opción, el frontend envía el cambio al backend.
+        \item El backend valida y guarda el cambio.
+        \item El frontend confirma que la modificación se ha guardado.
+    \end{enumerate}
+    Si la aplicación necesita mostrar contenido antes de completar la consulta, puede utilizar temporalmente valores predeterminados. Debe evitar que estos sustituyan a las preferencias guardadas.
+
+    \subsection{Valores predeterminados y errores}
+    El backend debe permitir que el sistema funcione aunque un alumno todavía no haya configurado sus preferencias.
+    \begin{itemize}
+        \item Definir valores predeterminados acordados.
+        \item Devolver una configuración válida aunque todavía no exista un registro personalizado.
+        \item No crear configuraciones contradictorias entre diferentes partes de la aplicación.
+        \item Gestionar errores de conexión o almacenamiento.
+        \item No informar de que una preferencia se ha guardado si el backend no ha confirmado la operación.
+    \end{itemize}
+    El frontend debe ofrecer una respuesta comprensible si no puede guardar un cambio y permitir que el usuario vuelva a intentarlo.
+
+    \subsection{Independencia entre los datos}
+    Las preferencias de accesibilidad deben poder gestionarse de forma independiente, sin alterar otros datos del alumno.
+
+    \subsection{Coherencia de los datos}
+    El backend debe mantener una estructura de datos coherente para que el frontend no tenga que deducir información importante.
+
+    \section{Comunicación entre frontend y backend}
+    Ambas partes deben acordar el formato de las preferencias antes de implementar sus respectivas funcionalidades.
+
+    \section{Criterios de aceptación}
+    La implementación se considerará funcional cuando se cumplan los siguientes criterios:
+    \begin{enumerate}
+        \item El usuario puede cambiar el tamaño de los botones y la modificación se aplica de manera consistente en las pantallas compatibles.
+        \item El usuario puede aumentar el texto sin que se corte ni se solape.
+        \item Los temas de colores mantienen un contraste suficiente y los controles siguen siendo reconocibles.
+        \item La distribución seleccionada se adapta al contenido y al tamaño de la pantalla.
+        \item Las modalidades visuales seleccionadas muestran correctamente la información disponible.
+        \item El audio puede activarse o desactivarse sin problema.
+        \item Las preferencias se mantienen al navegar entre pantallas.
+        \item Las preferencias se recuperan al cerrar y volver a iniciar sesión.
+        \item El backend rechaza valores no admitidos y devuelve errores controlados.
+        \item Una actualización parcial no elimina preferencias que el usuario no ha modificado.
+        \item La aplicación sigue siendo utilizable mediante teclado y tecnologías de asistencia compatibles.
+        \item La interfaz continúa siendo funcional con diferentes tamaños de texto y botones.
+        \item Si falla el guardado de una preferencia, el usuario recibe una indicación clara.
+        \item El contenido sigue siendo comprensible sin depender exclusivamente del color, del audio o de una imagen.
+    \end{enumerate}
+
+    \section{Pruebas recomendadas}
+    Las pruebas deben realizarse tanto sobre los componentes individuales como sobre la aplicación completa.
+\end{document}

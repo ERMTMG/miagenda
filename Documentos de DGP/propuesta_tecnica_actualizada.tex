@@ -1,0 +1,393 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+\setlength{\emergencystretch}{4em}
+\newcommand{\nombreApp}{MiAgenda}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/seluvis.png}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Propuesta Técnica}
+\subtitle{\nombreApp}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+\newcommand{\requisitofuncional}[4][\arabic{enumi}]{\item\label{rf:#1} \textbf{\textit{#2}} #3 \textit{Prioridad:} \textsc{#4}}
+\newcommand{\requisitonofuncional}[3]{\item \textbf{\textit{#1}} (\textsc{#3}). #2}
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \pagenumbering{alph}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \tableofcontents
+    \clearpage
+    \pagenumbering{arabic}
+    \section*{Aviso de cambio}
+    Tras las dos reuniones realizadas el día 27 de noviembre, q.v., se han provocado cambios muy significativos a los requisitos funcionales debido a ambigüedad en las palabras previas del cliente. A pesar de nuestros mayores esfuerzos, un cambio de esta magnitud provocará que el alcance de este proyecto se reduzca ligeramente, imposibilitando la implementación de características tales como las tareas especiales de comedor, reprografía, etc. (véanse los requisitos funcionales 19 y 28 en la anterior propuesta técnica) así como las favoritas (requisitos funcionales 20, 32 y 40 en la anterior propuesta técnica). También se han cambiado muchos de los requisitos que tienen que ver con las tareas, tanto comunes como ``recurrentes'' (véase más abajo).
+
+    \section*{Introducción}
+    Este documento es la propuesta técnica para la aplicación peticionada por el profesorado del colegio Purísima Concepción. Nuestra solución, a partir de ahora denominada como \textbf{\nombreApp}, tiene sus características detalladas en este documento.
+
+    \section{Experiencia}
+    Los integrantes de este equipo tenemos experiencia en varias áreas de la informática y el diseño de aplicaciones relevantes al desarrollo de un sistema como \nombreApp, recogidas en la siguiente lista:
+    \begin{itemize}
+        \item Experiencia desarrollando en una multitud de lenguajes de programación y dominio, incluyendo pero sin limitarse a SQL, JavaScript, HTML y CSS, Dart, etc.
+        \item Uso y experiencia con tecnologías de creación de aplicaciones, como Flutter para aplicaciones de dispositivo móvil.
+        \item Desarrollo de sistemas de información con bases de datos, en especial usando tecnologías web.
+        \item Diseño de interfaces de usuario intuitivas y fácilmente navegables, así como su análisis.
+        \item Evaluación del grado de accesibilidad en páginas web y otros sistemas.
+    \end{itemize}
+
+    \section{Estudio etnográfico}
+    Durante las visitas al colegio, hemos podido interactuar con algunos alumnos para ver cómo es su día a día y preguntarles qué les gustaría añadir a la aplicación. Pudimos observar cómo algunos de ellos se sentían un poco desorientados a la hora de realizar la visita ya que no eran capaces de recordar el itinerario. También observamos que el dispositivo que principalmente usan es una tablet, ya que al ser un dispositivo más grande que un móvil, los alumnos con ciertos problemas de movilidad tienen menos complicaciones a la hora de usarla. Algunos alumnos nos pidieron añadir notificaciones personalizadas, incluyendo poder añadir la voz del propio alumno a la hora de leerlas.
+
+    Nuestro objetivo es desarrollar una aplicación accesible para ayudar a alumnos con discapacidad a ser más independientes y gestionar mejor su tiempo. Para ello hemos analizado la aplicación móvil Elliot, una aplicación móvil diseñada para personas con discapacidad intelectual para ayudarlas a aprender cosas por sí solas y guiarlas a una vida más independiente.
+    
+    Elliot incluye distintos manuales en los que se detallan cómo realizar tareas, ya sean del hogar (cocinar, limpiar, hacer la cama…), de cuidado personal (higiene, alimentación saludable, bienestar físico…) y de vida fuera de casa (cómo relacionarse, coger un autobús, etc.).
+    Como funciones accesibles incluye vídeos explicativos, audios para personas con problemas de visión y un glosario interactivo, ciertas palabras quedan destacadas en azul y al pulsarlas aparece su significado.
+    Como funciones extra permite marcar tareas como favoritas, añadir recordatorios personalizados y permite crear perfiles para profesionales y familias para realizar un seguimiento de los progresos del usuario.
+    
+    \section{Valor añadido}
+    Aparte de lo indicado en el pliego técnico de propuesta y peticionado por los profesores del colegio que viene recogido en los requisitos de la sección \ref{seccion-req}, proponemos las siguientes adiciones al sistema:
+    \begin{itemize}
+        \item En la realización de la tarea de guía de visitas, la inclusión de un mapa de la escuela donde se señala el próximo destino al que ir (configurable si se muestra o no).
+        \item En la realización de la tarea de comedor, la inclusión de avatares (fotografías) de cada alumno al que se le deba entregar el menú.
+        \item Los usuarios, aparte de tener tareas guardadas, podrán marcarlas como favoritas, haciendo que estas aparezcan antes que el resto a la hora de listarlas.
+        \item Los profesionales podrán tener un seguimiento del estado de las tareas que han realizado los alumnos asignados (completadas, sin completar, planes alternativos realizados).
+        \item Los tutores podrán tener un seguimiento del estado de las tareas que han realizado sus respectivos tutelados (completadas, sin completar, planes alternativos realizados).
+        \item Se creará un historial de tareas para poder ver en detalle todas las tareas realizadas en la última semana.
+    \end{itemize}
+
+    \section{Beneficios y Beneficiarios}
+    Los principales \textbf{grupos beneficiarios} (\textit{stakeholders}) de \nombreApp\ son los \textbf{alumnos} del colegio Purísima Concepción, sus padres o tutores legales (a los cuales nos referiremos como \textbf{tutores familiares}), y los \textbf{profesionales} del centro. Cada uno de estos perfiles desempeña un papel específico en la organización y el seguimiento de las actividades, de modo que la aplicación facilita la coordinación entre el entorno escolar y el familiar.
+    
+    Los alumnos son los destinatarios principales de la aplicación. Podrán consultar su agenda para conocer las actividades previstas y realizar el seguimiento de las tareas que deben completar. Asimismo, podrán crear tareas propias, lo que les permitirá organizar sus actividades y disponer de una referencia clara de sus obligaciones y rutinas.
+    
+    Los profesionales utilizarán la aplicación para crear y gestionar tareas destinadas a sus alumnos durante el horario escolar. De este modo, podrán comunicar las actividades que deben realizarse en el centro y contribuir a que los alumnos dispongan de una planificación organizada de su jornada lectiva.
+    
+    Los tutores familiares podrán crear y gestionar tareas para sus hijos fuera del horario escolar. Esta función permite incorporar a la agenda las actividades del ámbito familiar y mantener una planificación complementaria a la establecida por el centro educativo.
+    
+    Los administradores, parte del profesorado del colegio, serán responsables de la configuración inicial y de la organización de los usuarios. Podrán registrar a los alumnos, padres o tutores legales y profesores; crear las clases; asignar a cada clase los alumnos y el tutor correspondiente; y establecer las relaciones de gestión entre cada alumno, sus padres o tutores legales y sus profesores. Estas funciones permitirán mantener organizada la comunidad de usuarios y asegurar que las tareas y la información se asocien con las personas y los grupos adecuados.
+
+    En cuanto a los \textbf{beneficios} que se otorgan con la realización del proyecto, el cliente comprará el derecho de uso de la aplicación a desarrollar. El código fuente de ésta, así como la base de datos y el servidor, son propiedad del equipo de desarrollo. Esto no incluye las librerías de código abierto usadas ni los pictogramas de ARASAAC, que pertenecen a terceros. En el caso en que nuestro proyecto entre en la fase de mantenimiento, el centro se encargará de suplir el presupuesto de la propuesta de hosting planteada.
+    \endgroup
+
+    \section{Requisitos abordados}
+    \label{seccion-req}
+    A continuación enumeramos una lista de los requisitos considerados que el grupo abordará en el desarrollo de \nombreApp.
+    \subsection{Requisitos funcionales abarcados}
+    \subsubsection{Requisitos funcionales generales}
+    \begin{enumerate}[label=\textbf{RF-\arabic*}]
+        \requisitofuncional[iniciar-sesion]{Iniciar sesión.}{Los usuarios deberán poder iniciar sesión en el sistema introduciendo sus credenciales de manera accesible.}{alta}
+        \requisitofuncional[cerrar-sesion]{Cerrar sesión.}{Los usuarios, una vez hayan iniciado su sesión, deberán poder cerrarla.}{alta}
+    \end{enumerate}
+
+    \subsubsection{Requisitos funcionales para el administrador}
+    \begin{enumerate}[resume*, label=\textbf{RF-\arabic*}]
+        \requisitofuncional[administrador-alta-usuarios]{Dar usuarios de alta.}{El administrador debe tener la capacidad de dar de alta tanto a estudiantes como a tutores (profesionales o familiares), eligiendo el rol de antemano. Al crear a los alumnos, se podrán especificar sus necesidades dietéticas (alérgenos, etc.) Al crear a los tutores, se podrán especificar los alumnos que gestionan}{alta}
+
+        \requisitofuncional[administrador-baja-usuarios]{Dar usuarios de baja.}{El administrador debe tener la capacidad de dar de baja a usuarios existentes del sistema, con excepción de sí mismo.}{alta}
+
+        \requisitofuncional[administrador-modificar-usuarios]{Modificar usuarios.}{El administrador debe tener la capacidad de modificar los datos de los usuarios, incluido a sí mismo.}{alta}
+
+        \requisitofuncional[administrador-visualizar-usuarios]{Visualizar usuarios.}{El administrador debe tener la capacidad de visualizar la lista de los usuarios de la aplicación, pudiendo ver los datos de éstos.}{alta}
+
+        \requisitofuncional[administrador-crear-clases]{Crear clases.}{Llamamos \textbf{clases} a las agrupaciones de alumnos para las cuales los profesionales podrán crear tareas simultáneas. El administrador debe tener la capacidad de crear clases.}{alta}
+
+        \requisitofuncional[administrador-eliminar-clases]{Eliminar clases.}{El administrador debe tener la capacidad de eliminar una clase existente, automáticamente desasignando a todos los alumnos que estén en dicha clase.}{alta}
+
+        \requisitofuncional[administrador-asignar-desasignar-clases]{Asignar y desasignar clases.}{El administrador debe tener la capacidad de asignar alumnos y profesionales a clases existentes, y retirarlos de ellas.}{alta}
+    
+        \requisitofuncional[Añadir-avatar-alumno]{Añadir avatar al alumno.}{El administrador debe poder añadir una imagen de avatar a un alumno, esto puede hacerse desde la creación o mediante la modificación de los datos del propio alumno.}{baja}
+    
+        \end{enumerate}
+    \subsubsection{Requisitos funcionales para los alumnos}
+    \begin{enumerate}[resume*, label=\textbf{RF-\arabic*}]
+        \requisitofuncional[alumno-visualizar-horario]{Visualizar horario}{El alumno podrá visualizar su horario, listando sus tareas hasta dentro de una semana.}{alta}
+
+        \requisitofuncional[alumno-crear-tareas]{Crear tareas.}{El alumno podrá crear tareas para sí mismo. Por \textbf{tarea} entendemos una actividad a realizar, con un nombre, una imagen ó pictograma de miniatura y un intervalo de tiempo (inicio y fin) definido. Los intervalos de tiempo de las tareas no podrán solaparse.}{alta} % cambio
+
+        \requisitofuncional[alumno-visualizar-tareas-sugeridas]{Visualizar tareas sugeridas}{El alumno podrá visualizar un listado de tareas sugeridas, asignadas por sus profesores o tutores familiares para el día actual. Estas tareas no formarán parte del horario como tal, ya que son sugerencias. }{alta} % añadido
+
+        \requisitofuncional[alumno-incorporar-tareas]{Incorporar tareas sugeridas.}{El alumno podrá tomar tareas sugeridas e incorporarlas realmente en su horario, creando una tarea nueva. (Esto causaría que las tareas incorporadas también se rijan a las restricciones impuestas en \ref{rf:alumno-crear-tareas})}{alta} % añadido
+
+        \requisitofuncional[alumno-modificar-tareas]{Modificar tareas.}{Los alumnos podrán modificar el título y miniatura de sus tareas (propias o incorporadas) una vez creadas.}{alta} % cambio
+
+        \requisitofuncional[alumno-eliminar-tareas]{Eliminar tareas.}{Los alumnos podrán eliminar sus tareas creadas o incorporadas.}{alta} % cambio
+
+        \requisitofuncional[alumno-personalizar-accesibilidad]{Personalizar y accesibilizar la aplicación.}{Los alumnos podrán configurar la aplicación si tienen la autorización. Se podrán personalizar, entre otras cosas, las posiciones y el tamaño de los botones, el tema de la aplicación, y la forma de mostrar el tiempo restante de la tarea actual.}{media-alta} % cambio
+
+        % eliminados requisitos tareas alternativas y recurrentes.
+
+        \requisitofuncional[alumno-comunicarse-profesional]{Comunicarse con un profesional.}{Los alumnos podrán comunicarse con el profesional mediante un chat, ya sea mediante texto o con pictogramas.}{muy baja} % cambio prioridad
+
+        % eliminados requisitos mostrar mapa y tareas fav
+
+        \requisitofuncional[alumno-historial-tareas]{Ver historial de tareas.}{El alumno podrá consultar las tareas realizadas en orden temporal.}{media}
+    \end{enumerate}
+
+    \subsubsection{Requisitos funcionales para los profesionales}
+    \begin{enumerate}[resume*, label=\textbf{RF-\arabic*}]
+        \requisitofuncional[profesional-modificar-perfil-alumno]{Modificar el perfil de alumno.}{Los profesionales podrán acceder a los perfiles de sus alumnos asignados, pudiendo cambiar su configuración de accesibilidad para facilitar su uso, siempre y cuando se haya configurado que dicho alumno no tenga autorización de modificar su propia configuración.}{media-alta}
+
+        \requisitofuncional[profesional-visualizar-horario-alumno]{Visualizar horario de alumno.}{Los profesionales podrán visualizar (aunque no modificar) el horario de sus alumnos asignados, listando sus tareas hasta dentro de una semana.}{alta} % cambio
+
+        \requisitofuncional[profesional-visualizar-tareas-sugeridas-alumnos]{Visualizar tareas sugeridas para un alumno.}{Los profesionales podrán visualizar un listado de las tareas sugeridas para un alumno gestionado por éstos.}{alta} % añadido
+
+        \requisitofuncional[profesional-crear-tareas-alumnos]{Crear tareas sugeridas para alumnos.}{Los profesionales podrán crear una tarea sugerida para sus alumnos gestionados. Esta tarea sugerida estará en una rutina (pudiendo marcarse para días determinados de la semana), y no se incorporará directamente al horario del alumno hasta que éste lo haga por sí mismo.}{alta} % cambio
+
+        \requisitofuncional[profesional-visualizar-tareas-sugeridas-clases]{Visualizar tareas sugeridas para una clase.}{Los profesionales podrán visualizar un listado de las tareas sugeridas colectivamente para una clase en la que esté.}{alta} % añadido
+
+        \requisitofuncional[profesional-crear-tareas-clases]{Crear tareas sugeridas para clases.}{Los profesionales podrán crear una tarea sugerida para todos los alumnos de una clase en la que esté, de manera simultánea. Esta tarea sugerida estará en una rutina (pudiendo marcarse para días determinados de la semana), y no se incorporará directamente al horario de ninguno de sus alumnos hasta que éstos lo hagan por sí mismo.}{alta} % añadido
+
+        \requisitofuncional[profesional-modificar-tareas]{Modificar tareas sugeridas.}{Los profesionales podrán modificar las tareas sugeridas creadas por ellos mismos.}{alta} % cambio
+
+        \requisitofuncional[profesional-eliminar-tareas]{Eliminar tareas sugeridas.}{Los profesionales podrán eliminar las tareas creadas por ellos mismos.}{alta} % cambio
+
+        \requisitofuncional[profesional-asignar-planes-alternativos]{Asignar planes alternativos a tareas sugeridas.}{Dada una tarea sugerida creada por un profesional, éste puede asignar otra tarea como alternativa en caso de que algún alumno no la pueda completar.}{media} % cambio
+
+        \requisitofuncional[profesional-asignar-pasos-tareas-sugeridas]{Asignar pasos a tareas sugeridas.}{
+            Una tarea sugerida creada por un profesional podrá tener una serie de pasos más simples a seguir, con una breve explicación, un pictograma y opcionalmente una franja de tiempo. Los profesionales podrán manejar los pasos de sus tareas sugeridas, pudiendo crearlos y eliminarlos.
+        }{media} % añadido
+
+        % Eliminado: tareas especiales
+
+        \requisitofuncional[profesional-pasar-lista]{Pasar lista.}{Los profesionales podrán pasar lista de todos los alumnos de una clase que gestionen.}{baja}
+
+        \requisitofuncional[profesional-comunicarse-alumno]{Comunicarse con un alumno.}{Los profesionales podrán comunicarse con un alumno mediante un chat, ya sea mediante texto o con pictogramas.}{muy baja}
+
+        \requisitofuncional[profesional-anadir-avatar-alumno]{Añadir avatar al alumno.}{El profesional podrá añadir una imagen de avatar al crear o modificar los datos del alumno.}{baja}
+
+        % Eliminado: tareas favoritas
+
+        \requisitofuncional[profesional-sigue-tarea-alumno]{Seguir tareas de alumnos.}{Un profesional podrá seguir las tareas que los alumnos han realizado, estan en progreso, o tienen pendiente. Un profesional solo podrá realizar un seguimiento de los alumnos que tenga asignado.}{media-baja}
+
+        \requisitofuncional[profesional-historial-tareas]{Ver historial de tareas.}{El profesional podrá consultar las tareas realizadas en orden temporal de sus alumnos asignados.}{media}
+    \end{enumerate}
+
+    \subsubsection{Requisitos funcionales para los tutores familiares}
+    \begin{enumerate}[resume*, label=\textbf{RF-\arabic*}]
+        \requisitofuncional[tutor-visualizar-horario-alumno]{Visualizar horario de alumno}{Los tutores familiares podrán visualizar el horario de sus alumnos asignados, listando sus tareas hasta dentro de una semana.}{alta}
+
+        \requisitofuncional[tutor-visualizar-tareas-sugeridas-alumnos]{Visualizar tareas sugeridas para un alumno.}{Los tutores familiares podrán visualizar un listado de las tareas sugeridas para un alumno gestionado por éstos.}{alta} % añadido
+
+        \requisitofuncional[tutor-crear-tareas]{Crear tareas sugeridas para alumnos.}{Los tutores familiares podrán crear una tarea sugerida para sus alumnos gestionados. Esta tarea sugerida estará en una rutina (pudiendo marcarse para días determinados de la semana), y no se incorporará directamente al horario del alumno hasta que éste lo haga por sí mismo.}{alta} % cambio
+        
+        \requisitofuncional[tutor-modificar-tareas]{Modificar tareas sugeridas.}{Los tutores familiares podrán modificar las tareas sugeridas creadas por ellos mismos.}{alta} % cambio
+
+        \requisitofuncional[tutor-eliminar-tareas]{Eliminar tareas sugeridas.}{Los tutores familiares podrán eliminar las tareas creadas por ellos mismos.}{alta} % cambio
+
+        \requisitofuncional[tutor-asignar-planes-alternativos]{Asignar planes alternativos a tareas sugeridas.}{Dada una tarea sugerida creada por un tutor familiar, éste puede asignar otra tarea como alternativa en caso de que algún alumno no la pueda completar.}{media} % cambio
+
+        \requisitofuncional[tutor-asignar-pasos-tareas-sugeridas]{Asignar pasos a tareas sugeridas.}{
+            Una tarea sugerida creada por un tutor familiar podrá tener una serie de pasos más simples a seguir, con una breve explicación, un pictograma y opcionalmente una franja de tiempo. Los tutores familiares podrán manejar los pasos de sus tareas sugeridas, pudiendo crearlos y eliminarlos.
+        }{media} % añadido
+
+        % Eliminado tareas favoritas
+
+        \requisitofuncional[tutor-historial-tareas]{Ver historial de tareas.}{El tutor podrá consultar las tareas realizadas en orden temporal.}{media}
+
+        \requisitofuncional[tutor-sigue-tarea-alumno]{Seguir tareas de alumnos.}{Un tutor podrá seguir las tareas que los alumnos han realizado, estan en progreso, o tienen pendiente. Un tutor solo podrá realizar un seguimiento de los alumnos que tenga asignado.}{media-baja}
+        
+    \end{enumerate}
+
+    \subsubsection{Otros requisitos funcionales}
+        \begin{enumerate}[resume*, label=\textbf{RF-\arabic*}]
+
+        \requisitofuncional[eliminar-tareas-semana]{Eliminar tareas completadas.}{Una tarea que se ha completado deberá ser eliminada del sistema una semana despúes de su terminación.}{media-alta}
+        
+        \end{enumerate}
+
+    \subsubsection{Nota aclarativa} % añadido
+    Se ha especificado que las tareas sugeridas por los profesionales y tutores legales puedan tener pasos y alternativas especificadas, pero no las creadas por los alumnos desde cero. La razón de esta disparidad es tanto por simplicidad de implementación como porque la incorporación de estas características al menú de creación de tareas para alumnos supondría una sobrecarga de información, sobre todo al tratarse de una faceta que no se usaría tan frecuentemente.
+
+    \subsection{Requisitos no funcionales abordados}
+        \begin{enumerate}[label=\textbf{RNF-\arabic*}]
+            \requisitonofuncional{Cifrado de contraseñas}{Las contraseñas de usuarios se cifrarán mediante un algoritmo de \textit{hash} con sal.}{seguridad}
+
+            \requisitonofuncional{Cumplimiento del RGPD}{La aplicación deberá cumplimentar la normativa del Reglamento General de Protección de Datos.}{seguridad}
+
+            \requisitonofuncional{Cumplimiento del WCAG}{La aplicación deberá cumplimentar las guías de accesibilidad del estándar WCAG 2.2 (\textit{Web Content Accessibility Guidelines}).}{accesibilidad}
+
+            \requisitonofuncional{Soporte de pictogramas}{La aplicación deberá soportar el uso de pictogramas en lugar de texto plano, para los textos de menú, introducidos por el usuario, etc.}{accesibilidad}
+
+            \requisitonofuncional{Soporte de concurrencia}{La aplicación deberá poder soportar las acciones de varios usuarios simultáneos (debido a que el servidor será proporcionado por el centro en caso de usar la aplicación, no se puede especificar un mínimo).}{escalabilidad}
+
+            \requisitonofuncional{Plataforma para el \emph{front-end}}{La aplicación del \textit{front-end} del servicio será desarrollado para tabletas y teléfonos celulares de Android.}{plataforma}
+
+            \requisitonofuncional{Herramientas para el \emph{front-end}}{La aplicación del \textit{front-end} del servicio será implementada usando el \textit{framework} de Flutter.}{implementación}
+
+            \requisitonofuncional{Herramientas para el \emph{back-end}}{El \textit{back-end} del servicio será desarrollado con MySQL (base de datos) y Node.js (API).}{implementación}
+
+            \requisitonofuncional{Demora de operaciones de consulta}{Las operaciones de consulta (Como en \ref{rf:administrador-visualizar-usuarios} y \ref{rf:alumno-visualizar-horario}) no deberán tardar más de diez segundos en su procesamiento para el usuario.}{rendimiento}
+
+            \requisitonofuncional{Demora de operaciones de consulta}{Las operaciones de modificación (Como en \ref{rf:administrador-alta-usuarios}, \ref{rf:alumno-crear-tareas}, y \ref{rf:profesional-crear-tareas-alumnos}) no deberán tardar más de cinco segundos para el usuario.}{rendimiento}
+
+            \requisitonofuncional{Usabilidad de la aplicación para los alumnos}{Los alumnos deberán poder hacer uso de las funcionalidades esenciales de la aplicación (\ref{rf:alumno-visualizar-horario} hasta \ref{rf:alumno-personalizar-accesibilidad} ambos inclusive) tras una hora de uso guiado o menos.}{usabilidad}
+
+            \requisitonofuncional{Tamaño de la aplicación}{La aplicación tendrá un tamaño máximo de 512 MB}{misceláneo}
+            
+        \end{enumerate}
+    \subsection{Requisitos de información}
+    \begin{enumerate}[label=\textbf{RI-\arabic*}]
+        \item \textbf{\textit{Información sobre usuarios}}. Para cada usuario del sistema se almacenará, además de un identificador:
+        \begin{itemize}
+            \item Su nombre y apellidos
+            \item La codificación (\textit{hash}) de su contraseña (véase \textbf{RNF-1})
+            \item Una imagen de perfil del usuario (ya sea una fotografía o un avatar)
+            \item Un indicador de si el usuario está o no dado de baja
+            \item Su rol en el sistema (administrador, profesional, tutor familiar ó alumno)
+        \end{itemize}
+
+        \item \textbf{\textit{Información sobre sesiones}}. Para cada sesión actualmente activa en el sistema se almacenará, además de un identificador:
+        \begin{itemize}
+            \item El usuario al que la sesión se asocia
+            \item Los tiempos de inicio, última apertura y caducidad de la sesión.
+        \end{itemize}
+
+        \item \textbf{\textit{Información sobre clases}}. Para cada clase (véase \ref{rf:administrador-crear-clases}), se almacenará:
+        \begin{itemize}
+            \item El nombre de la clase
+            \item El pictograma asociado a dicha clase (para el cumplimiento de \textbf{RNF-4})
+            \item El conjunto de alumnos y profesionales que forman parte de ella
+        \end{itemize}
+
+        \item \textbf{\textit{Información sobre alumnos}}. Para cada usuario alumno, se almacenará:
+        \begin{itemize}
+            \item Un indicador de si tiene permiso de autonomía para cambiar su propia configuración (véase \ref{rf:alumno-personalizar-accesibilidad})
+            \item Las posibles restricciones dietéticas que tenga. Esta información se almacena para proporcionar al personal del comedor.
+            \item Los distintos valores de configuración del alumno
+        \end{itemize}
+
+        \item \textbf{\textit{Información sobre profesionales y tutores familiares}}. Para cada usuario profesional o tutor familiar, se almacenará el conjunto de alumnos al que gestiona.
+
+        % cambio
+        \item \textbf{\textit{Información sobre tareas}}. Para cada tarea se almacenará, además de un identificador:
+        \begin{itemize}
+            \item El identificador del alumno que ha creado o incorporado la tarea
+            \item El título de la tarea
+            \item Una imagen que actuará como miniatura
+            \item Una fecha y hora de comienzo, y una duración
+            \item Si aplica, el identificador de la tarea sugerida que ha originado la tarea.
+        \end{itemize}
+
+        % eliminado: tareas recurrentes
+
+        % añadido
+        \item \textbf{\textit{Información sobre tareas sugeridas}}. Para cada tarea sugerida creada por los tutores (profesionales o tutores familiares), se almacenará, además de un identificador:
+        \begin{itemize}
+            \item El identificador del tutor que ha creado la tarea
+            \item O bien el identificador del alumno o bien el identificador de la clase al que la tarea sugerida ha sido asignada
+            \item El título de la tarea
+            \item Una imagen que actuará como miniatura
+            \item Una hora (sin fecha) de comienzo, y una duración
+            \item Los días de la semana que esa tarea se realizará (por ejemplo, de lunes a viernes, solo miércoles, los fines de semana, etc.)
+            \item Una serie de cero o más pasos, los cuales a su vez almacenarán:
+                \begin{itemize}
+                    \item Una breve explicación del paso
+                    \item Un pictograma asociado al paso (\textbf{RNF-4})
+                    \item Opcionalmente, una franja de la duración de la tarea dedicada al paso.
+                \end{itemize}
+            \item Opcionalmente, el identificador de la tarea asociada como alternativa.
+        \end{itemize}
+    \end{enumerate}
+    
+
+
+    \section{Propuesta de Solución}
+    En esta sección se detalla a nivel ligeramente más técnico la especificación de \nombreApp.
+
+    \subsection{Nuestras principales prioridades}
+    Como nuestro tiempo es limitado, hemos establecido ciertas prioridades a todas las peticiones del cliente. Nuestro objetivo con \textbf{\nombreApp} es garantizar lo siguiente:
+
+    \begin{itemize}
+        \item A nivel de \textbf{usuario}, vamos a implementar los requisitos \textbf{\ref{rf:iniciar-sesion} y \ref{rf:cerrar-sesion}} para que los distintos usuarios puedan identificarse para usar la aplicación y poder dejar de usarla cuando quieran.
+
+        \item A nivel de \textbf{administrador} vamos a implementar los requisitos \textbf{\ref{rf:administrador-alta-usuarios}, \ref{rf:administrador-baja-usuarios}, \ref{rf:administrador-visualizar-usuarios} y \ref{rf:Añadir-avatar-alumno}} para que pueda gestionar todos los usuarios del sistema; además implementaremos los requisitos \textbf{\ref{rf:administrador-crear-clases}, \ref{rf:administrador-eliminar-clases} y \ref{rf:administrador-asignar-desasignar-clases}} para poder tener un control sobre las clases del sistema y quiénes están asignados a ellas.
+
+        \item Para los \textbf{alumnos} vamos a implementar los requisitos \textbf{\ref{rf:alumno-visualizar-horario}, \ref{rf:alumno-crear-tareas}, \ref{rf:alumno-modificar-tareas} y \ref{rf:alumno-eliminar-tareas}} para que aprendan a gestionar su tiempo y se preparen durante la transición a la vida adulta. Además implementaremos el requisito \ref{rf:alumno-historial-tareas} para que vea todas las tareas realizadas durante la semana.  Para que la aplicación sea accesible implementaremos el requisito \textbf{\ref{rf:alumno-personalizar-accesibilidad}}.
+
+        \item Los \textbf{profesionales}, para que puedan gestionar las tareas de los alumnos implementaremos los requisitos \textbf{\ref{rf:profesional-visualizar-horario-alumno}, \ref{rf:profesional-crear-tareas-alumnos}, \ref{rf:profesional-modificar-tareas}, \ref{rf:profesional-eliminar-tareas}, \ref{rf:profesional-asignar-planes-alternativos} y \ref{rf:profesional-historial-tareas}} además del requisito \textbf{\ref{rf:profesional-sigue-tarea-alumno}}. También vamos a implementar los requisitos \textbf{\ref{rf:profesional-modificar-perfil-alumno} y \ref{rf:profesional-anadir-avatar-alumno}}. También añadiremos el requisito \textbf{\ref{rf:profesional-pasar-lista}} para que los profesionales puedan pasar lista directamente dentro de la aplicación.
+
+        \item Por último, los \textbf{tutores} también podrán gestionar las tareas de sus tutelados, para ello implementaremos los requisitos \textbf{\ref{rf:tutor-visualizar-horario-alumno}, \ref{rf:tutor-crear-tareas}, \ref{rf:tutor-modificar-tareas}, \ref{rf:tutor-eliminar-tareas}, \ref{rf:tutor-asignar-planes-alternativos}, y \ref{rf:tutor-historial-tareas}}. También, para que tengan un seguimiento de sus tutelados implementaremos el requisito \textbf{\ref{rf:tutor-sigue-tarea-alumno}}
+
+        \item Para no saturar la \textbf{base de datos}, implementaremos el requisito \textbf{\ref{rf:eliminar-tareas-semana}}
+    \end{itemize}
+
+    \subsection{Propuestas descartadas}
+    Debido a la \textbf{falta de tiempo}, y que los clientes \textbf{ya tienen una alternativa}, nos vemos obligados a descartar la implementación de los requisitos \textbf{\ref{rf:alumno-comunicarse-profesional} y \ref{rf:profesional-comunicarse-alumno}}.
+
+    \subsection{Arquitectura software}
+    El sistema usará una \textbf{arquitectura cliente-servidor}, en la que el cliente (\textit{front-end}) será la aplicación móvil propiamente dicha, mientras que el servidor (\textit{back-end}) se encargará de almacenar los datos y proporcionarlos según las peticiones de los clientes, exponiendo una API basada en el protocolo HTTP y manejando las sesiones de los usuarios mediante \textit{cookies}. 
+
+    \begin{figure}[ht]
+        \centering
+        \includegraphics[width=0.8\textwidth]{resources/diagramas/diagrama_arquitectura_solucion.pdf}
+        \caption{Diagrama de la arquitectura software a seguir para \nombreApp.}
+        \label{fig:diagrama-arquitectura}
+    \end{figure}
+
+    \subsection{Tecnologías usadas}
+    Las tecnologías usadas en el desarrollo de \nombreApp serán las siguientes:
+    \begin{itemize}
+        \item \textbf{Tecnologías de \textit{front-end}}: La aplicación móvil se desarrollará con \textbf{Flutter} y \textbf{Dart} para dispositivos Android.
+        \item \textbf{Tecnología de la API del \textit{back-end}}: El servidor expondrá una API basada en HTTP la cual será implementada con \textbf{Node.js} (es decir, utilizará \textbf{Javascript} y \textbf{Typescript}). De esta forma los datos de la aplicación se puedan transmitir de forma segura por Internet.
+        \item \textbf{Tecnología de la base de datos}: La base de datos accedida por Node.js en el lado del servidor vendrá potenciada por el sistema gestor de \textbf{MySQL}. Así nos aseguramos de que todos los datos almacenados estén bien clasificados y se faciliten tanto las consultas como la modificación de los datos.
+    \end{itemize}
+
+
+    \section{Planificación y Entregables}    
+    La documentación y funcionalidades a implementar para \nombreApp\ se dividirán a través de las iteraciones de la siguiente manera:
+    \begin{itemize}
+        \item \textbf{Antes de la primera iteración}: Se entregarán los documentos iniciales (manual de coordinación, propuestas técnicas y de solución, etc.) especificando el alcance del sistema a desarrollar.
+        \item \textbf{Primera iteración} (\textit{22 de octubre a 11 de noviembre}): Se priorizarán el inicio de sesión (\ref{rf:iniciar-sesion}), la gestión básica de tareas (\ref{rf:alumno-crear-tareas}-\ref{rf:alumno-eliminar-tareas}) y las funciones principales del administrador (\ref{rf:administrador-alta-usuarios}-\ref{rf:administrador-asignar-desasignar-clases}), junto con la documentación asociada a los bocetos de la interfaz de usuario y los diagramas de entidad-relación de la base de datos de la iteración correspondiente. \begin{itemize}
+            \item \textbf{Hito intermedio}: El día \textbf{jueves 5 de noviembre} se realizó una demostración de las interfaces diseñadas así como la funcionalidad de inicio de sesión implementada en el servidor.
+        \end{itemize}
+        %% cambio en toda la 2ª y 3ª iteración
+        \item \textbf{Segunda iteración} (\textit{12 de noviembre a 2 de diciembre}): En esta iteración se planteó hacer la mayoría del trabajo para accesibilizar la aplicación (\ref{rf:alumno-personalizar-accesibilidad}, \ref{rf:profesional-modificar-perfil-alumno}, \textbf{RNF-3}, \textbf{RNF-4}) y las funcionalidades restantes para las tareas y el horario (requisitos funcionales que ahora son \ref{rf:alumno-visualizar-horario} hasta \ref{rf:alumno-eliminar-tareas} para los alumnos; \ref{rf:profesional-visualizar-horario-alumno} hasta \ref{rf:profesional-asignar-pasos-tareas-sugeridas} para profesionales y los RRFF equivalentes a éstos últimos para tutores familiares), creando y entregando también la documentación asociada a los bocetos de la interfaz de usuario y los documentos de cambios al \textit{back-end} y la API del servidor de dicha iteración. Sin embargo, debido al cambio repentino de los requisitos hizo que no se pudiese completar todo el trabajo a tiempo. \begin{itemize}
+            \item \textbf{Hito intermedio}: El día \textbf{jueves 19 de noviembre} se realizó una demostración de las interfaces de usuario desarrolladas
+            \item \textbf{Hito intermedio}: El día \textbf{viernes 27 de noviembre} se realizó una demostración de la aplicación y se recibieron las aclaraciones por parte del cliente que supusieron el cambio de requisitos.
+        \end{itemize}
+        \item  \textbf{Tercera iteración} (\textit{3 de diciembre a 21 de diciembre}): Esta iteración se reservba para el resto de funcionalidades adicionales que inicialmente tenían menor prioridad, como el pasar lista (\ref{rf:profesional-pasar-lista}) y el historial y seguimiento de tareas completadas (\ref{rf:alumno-historial-tareas}, \ref{rf:profesional-sigue-tarea-alumno}, \ref{rf:profesional-historial-tareas} y RRFF equivalentes a éstos dos últimos para tutores familiares), creando y entregando también la documentación asociada a los bocetos de la interfaz de usuario, los diagramas de casos de uso y los diagramas de entidad-relación de la base de datos de dicho sprint. \begin{itemize}
+            \item \textbf{Hito intermedio}: El día \textbf{jueves 10 de diciembre} se realizará una demostración de todas las interfaces accesibles desarrolladas y los cambios hechos tras la modificación del alcance.
+            \item \textbf{Hito intermedio}: El día \textbf{jueves 17 de diciembre} se realizará una demostración de todas las funcionalidades de baja prioridad que se hayan implementado hasta el momento. 
+        \end{itemize}
+    \end{itemize}
+\end{document}

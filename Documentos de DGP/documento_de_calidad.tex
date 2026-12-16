@@ -1,0 +1,266 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+\usepackage{longtable}
+\usepackage{array}
+
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/seluvis.png}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Documento de calidad}
+\subtitle{MiAgenda}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+\date{\today}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \tableofcontents
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Introducción}
+    \subsection{Propósito}
+    Este documento establece cómo se planificará, comprobará y registrará la calidad durante el desarrollo de MiAgenda a lo largo de sus iteraciones y las pruebas que se realizarán sobre cada elemento del producto para asegurar que funciona correctamente. MiAgenda es una aplicación móvil accesible para que los alumnos organicen tareas y horarios, con funciones de gestión para profesionales y tutores. El sistema utiliza Flutter y Dart en el cliente móvil, una API HTTP desarrollada con Node.js y una base de datos MySQL.
+
+    \subsection{Alcance}
+    El plan cubre dos ámbitos:
+    \begin{itemize}
+        \item \textbf{Calidad del proceso:} planificación, gestión de requisitos, control de cambios, seguimiento en JIRA, reuniones, registro de horas, documentación y presentaciones al cliente.
+        \item \textbf{Calidad del producto:}  verificación y validación de la base de datos, la API, las interfaces y las funciones implementadas.
+    \end{itemize}
+
+    \subsection{Documentación de referencia}
+    Los siguientes artefactos sirven como referencia para definir y verificar las actividades de calidad:
+    \begin{itemize}
+        \item \textbf{Product backlog:} fuente de requisitos y criterios de aceptación a verificar.
+        \item \textbf{Diagramas de casos de uso:} base para diseñar pruebas funcionales y de aceptación.
+        \item \textbf{Documentación de la API:} contrato contra el que se prueban los endpoints.
+        \item \textbf{Bocetos de interfaces:} referencia para verificar la fidelidad visual y de flujo.
+        \item \textbf{Planificaciones iniciales y registro de cambios:} referencia para medir desviaciones.
+        \item \textbf{Distribución temporal real y comparativas:} cálculo de métricas de cumplimiento.
+        \item \textbf{Registro de horas:} análisis de esfuerzo y detección de desvíos.
+        \item \textbf{Tablero de JIRA (evolución):} seguimiento de flujo de trabajo.
+        \item \textbf{Actas de reuniones:} trazabilidad de decisiones y acuerdos.
+        \item \textbf{Presentación de iteración:} material de validación con el cliente.
+    \end{itemize}
+    
+
+    \subsection{Consideraciones}
+    Las comprobaciones sobre el producto se priorizan según el riesgo de afectar a la organización diaria del alumno, la privacidad de sus datos o la accesibilidad de la aplicación. Las pruebas con usuarios y los datos de prueba deberán evitar información personal real. Las pruebas y requisitos de accesibilidad no se tratarán en este documento.
+
+    \section{Objetivos de calidad}
+    Los objetivos de calidad son:
+    \begin{itemize}
+        \item \textbf{Funcionalidad correcta:} cada historia de usuario debe cumplir sus criterios de aceptación y mantener coherencia con los requisitos aprobados.
+        \item \textbf{Ausencia de fallos críticos:} el número de defectos críticos o bloqueantes que permanezcan abiertos al final de la última iteración debe ser 0.
+        \item \textbf{Fiabilidad de los datos:} las operaciones de creación, consulta, modificación y eliminación deben conservar las relaciones y restricciones de la base de datos.
+        \item \textbf{Usabilidad:} los flujos principales deben poder completarse de todas las formas previstas durante la planificación.
+        \item \textbf{Seguridad y privacidad:} cada rol solo debe acceder a las operaciones y datos que le corresponden.
+        \item \textbf{Mantenibilidad:} los cambios deben ser revisables, estar documentados, tener responsabilidades claras y no introducir regresiones en funcionalidades ya validadas.
+        \item \textbf{Calidad documental:} requisitos, pruebas, decisiones y defectos deben quedar descritos de forma consistente y trazable. La documentación debe mantenerse actualizada en todo momento.
+        \item \textbf{Cumplimiento de planificación:} la desviación entre las horas y fechas planificadas y las reales debe ser registrada, estudiada y ajustada con el propósito de ser reducida al mínimo posible.
+        \item \textbf{Satisfacción del cliente:} se buscará que el cliente quede satisfecho con el progreso y decisiones a lo largo de cada iteración al realizar la presentación de esta.
+    \end{itemize}
+
+    Para considerar una entrega candidata a revisión, todas las pruebas de aceptación de las funcionalidades incluidas deben pasar, no debe quedar ningún defecto bloqueante o crítico abierto y los defectos de severidad alta deben tener una resolución acordada y documentada.
+
+    \section{Protocolos de calidad del proceso}
+    \subsection{Planificación y seguimiento}
+    \begin{itemize}
+        \item Cada iteración parte de una planificación inicial aprobada por el equipo y registrada.
+        \item Todo cambio en la planificación se anota en el registro de cambios con fecha y motivo.
+        \item Al cierre de la iteración se elabora la distribución temporal real y se compara con la inicial. Toda desviación que haya resultado en una menor productividad requiere un análisis de causas.
+        \item El responsable de calidad revisa la comparativa antes de la presentación al cliente.
+    \end{itemize}
+
+    \subsection{Gestión de requisitos}
+    \begin{itemize}
+        \item Definición de historias de usuario: una historia a realizar en una iteración debe tener descripción clara, criterios de aceptación medibles, estimación, casos de uso asociados y boceto de interfaz cuando proceda.
+        \item Trazabilidad: cada historia se enlaza con su caso de uso, sus tareas y sus pruebas.
+        \item Cualquier cambio de requisito se registra en el backlog, en un documento de cambios y en las actas.
+    \end{itemize}
+
+    \subsection{Definition of Done}
+    Una tarea solo se considera terminada si cumple todo lo siguiente:
+    \begin{itemize}
+        \item El código está integrado en la rama principal.
+        \item Las pruebas unitarias asociadas existen y pasan.
+        \item Se han ejecutado las pruebas funcionales de la historia y cumplen los criterios de aceptación.
+        \item No hay defectos críticos ni altos abiertos asociados.
+        \item La documentación afectada (API, casos de uso, manual) está actualizada.
+        \item La interfaz coincide con el boceto aprobado o se ha documentado y aprobado la diferencia.
+        \item La tarea está en estado «Hecho» en JIRA y las horas están registradas.
+    \end{itemize}
+
+    \subsection{Control de versiones}
+    \begin{itemize}
+        \item  Los commits incluyen una descripción clara y el nombre de su autor.
+        \item  Se deberá mantener la legibilidad, nombres coherentes, ausencia de código muerto, gestión de errores, validación de entradas, ausencia de credenciales en el código y coherencia con la documentación de la API.
+    \end{itemize}
+
+    \subsection{Gestión del tablero de JIRA}
+    \begin{itemize}
+        \item Estados del flujo: Por hacer \textrightarrow{} En progreso \textrightarrow{} En revisión \textrightarrow{} En pruebas \textrightarrow{} Hecho.
+        \item Una tarea no pasa a «Hecho» sin cumplir el Definition of Done.
+        \item Periódicamente se guarda una captura del tablero para el registro de evolución.
+    \end{itemize}
+
+    \subsection{Reuniones y actas}
+    \begin{itemize}
+        \item Toda reunión (planificación, seguimiento, retrospectiva o con el cliente) genera un acta en un plazo máximo de 24 horas.
+        \item El acta incluye asistentes, duración, fecha, medio, orden del día, decisiones, acuerdos con responsables y riesgos detectados.
+        \item El responsable de calidad verifica que los acuerdos que cambien la planificación se reflejen en JIRA y en los documentos necesarios según lo ya especificado en el subapartado de planificación.
+    \end{itemize}
+
+    \subsection{Registro de horas}
+    \begin{itemize}
+        \item Cada integrante registra las horas por tarea realizada.
+        \item Al cierre de la iteración se revisa la coherencia entre las horas registradas y estimadas por tarea.
+        \item Las desviaciones relevantes alimentan la mejora de futuras estimaciones.
+    \end{itemize}
+
+    \subsection{Gestión de la documentación}
+    \begin{itemize}
+        \item La documentación de la API se actualiza inmediatamente tras modificar un endpoint.
+        \item Los diagramas de casos de uso se actualizan cuando cambia un requisito.
+        \item Al cierre de cada iteración se audita la documentación con una lista de comprobación (véase la \hyperref[sec:auditoria-calidad]{sección de Auditoría de calidad}).
+    \end{itemize}
+
+    \subsection{Revisión de iteración y presentación al cliente}
+    \begin{itemize}
+        \item Se ensaya la presentación en el entorno de demostración y se comprueba que todo lo que se muestra funciona.
+        \item La presentación incluye lo añadido, el estado frente a la planificación, el funcionamiento de lo implementado y los defectos conocidos.
+        \item Los comentarios del cliente se registran en el acta y se transforman en historias o defectos.
+    \end{itemize}
+
+    \subsection{Gestión de cambios}
+    Un cambio solicitado fuera de la planificación se evalúa por su impacto en alcance, tiempo y calidad, se aprueba por el equipo (y por el cliente si afecta a lo acordado) y queda registrado en un documento de cambios.
+
+    \section{Estrategia de pruebas}
+    Las pruebas se realizarán de forma incremental y proporcional al riesgo. Se combinarán comprobaciones automatizadas cuando la estructura del componente lo permita con pruebas manuales guiadas por casos de uso. Se preparará un entorno de prueba con datos ficticios y se evitará ejecutar pruebas destructivas sobre datos de producción.
+
+    \begin{itemize}
+        \item \textbf{Pruebas unitarias:} validan funciones aisladas, reglas de negocio y transformaciones de datos.
+        \item \textbf{Pruebas de integración:} verifican la comunicación entre la aplicación, la API y MySQL, incluidos los errores y las respuestas inesperadas.
+        \item \textbf{Pruebas de sistema:} recorren flujos completos en la aplicación móvil con los distintos roles.
+        \item \textbf{Pruebas de aceptación:} comprueban con los criterios acordados que la funcionalidad resuelve la necesidad del usuario.
+        \item \textbf{Pruebas de regresión:} se repiten sobre las funciones afectadas por cada cambio, en especial después de cambios de requisitos o de modelo de datos.
+    \end{itemize}
+
+    Los casos de prueba incluirán, como mínimo, un escenario válido, entradas incompletas o inválidas y comprobaciones de permisos para las operaciones que dependan del rol. Cuando una prueba no pueda automatizarse, se anotarán los pasos, el resultado esperado, el resultado observado y la persona que la ejecutó.
+
+    \section{Pruebas por componente}
+    \begin{longtable}{|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}p{6.4cm}|>{\raggedright\arraybackslash}p{5.2cm}|}
+        \hline
+        \textbf{Componente} & \textbf{Comprobaciones principales} & \textbf{Criterio de aceptación} \\
+        \hline
+        \endfirsthead
+        \hline
+        \textbf{Componente} & \textbf{Comprobaciones principales} & \textbf{Criterio de aceptación} \\
+        \hline
+        \endhead
+        Aplicación Flutter & Inicio de sesión; navegación según rol; tareas y horarios; ajustes de accesibilidad; estados de carga y error. & Los flujos aprobados se completan sin bloqueos y la información visible corresponde al rol autenticado. \\
+        \hline
+        API Node.js & Rutas modificadas; validación de entradas; códigos y cuerpos de respuesta; autenticación y autorización; manejo de errores. & Las respuestas respetan el contrato documentado y los errores no revelan información interna innecesaria. \\
+        \hline
+        Base de datos MySQL & Operaciones CRUD; claves y relaciones; restricciones; coherencia entre tareas, alumnos, clases, profesionales y tutores. & Las operaciones válidas conservan la integridad y las operaciones inválidas no dejan datos parcialmente inconsistentes. \\
+        \hline
+        Integración completa & Creación y seguimiento de tareas; horario; tareas sugeridas y recurrentes; cambios de accesibilidad; permisos por rol. & Cada caso de aceptación funciona de extremo a extremo con datos de prueba y resultados repetibles. \\
+        \hline
+        Documentación & Requisitos, historias, actas, API, cambios y materiales de entrega. & Los documentos reflejan el comportamiento vigente, usan terminología coherente y no contienen referencias rotas conocidas. \\
+        \hline
+    \end{longtable}
+
+    \section{Gestión de defectos}
+    Todo defecto se registrará con identificador, descripción, pasos para reproducirlo, resultado esperado y observado, componente y versión afectados, severidad, evidencias disponibles y persona responsable. El flujo de trabajo será: \textit{Nuevo}, \textit{Reproducido}, \textit{Asignado}, \textit{En corrección}, \textit{Pendiente de verificación}, y \textit{Cerrado}. Si el defecto persiste durante la verificación, volverá a \textit{En corrección}.
+
+    La severidad se clasificará de la siguiente manera:
+    \begin{itemize}
+        \item \textbf{Bloqueante:} impide iniciar o utilizar una función esencial, corrompe datos o compromete información sensible. Impide la entrega.
+        \item \textbf{Alta:} rompe un flujo principal o afecta a varios usuarios y no tiene una alternativa razonable. Debe resolverse antes de aceptar la funcionalidad afectada.
+        \item \textbf{Media:} limita una función secundaria o presenta una alternativa temporal. Se prioriza para la iteración actual o se registra para una posterior.
+        \item \textbf{Baja:} defecto visual o documental menor sin impacto significativo en el uso. Se registra y se planifica según capacidad.
+    \end{itemize}
+
+    El miembro que detecte un defecto lo registrará; la persona responsable del componente investigará y corregirá la causa. El gestor de calidad comprobará la corrección y la regresión asociada antes de cerrar el defecto.
+
+    \section{Auditoría de calidad}
+    \label{sec:auditoria-calidad}
+    Al cierre de cada iteración, el gestor de calidad coordinará una revisión de una muestra de historias terminadas y de los entregables. La auditoría comprobará:
+    \begin{itemize}
+        \item Trazabilidad entre requisitos, historias, cambios y pruebas.
+        \item Evidencia de ejecución de las pruebas de aceptación y regresión previstas.
+        \item Estado de los defectos y justificación de los que se pospongan.
+        \item Coherencia entre el comportamiento implementado y la documentación.
+        \item Revisión de permisos, accesibilidad y uso de datos ficticios en las pruebas.
+    \end{itemize}
+
+    El resultado se anotará en un registro de auditoría con fecha, elementos revisados, hallazgos, responsables y acciones correctivas. Un hallazgo bloqueante deberá resolverse antes de aprobar la entrega.
+
+    \section{Riesgos de calidad}
+    \begin{longtable}{|>{\raggedright\arraybackslash}p{3.5cm}|>{\raggedright\arraybackslash}p{4.3cm}|>{\raggedright\arraybackslash}p{6.5cm}|}
+        \hline
+        \textbf{Riesgo} & \textbf{Impacto} & \textbf{Mitigación} \\
+        \hline
+        \endfirsthead
+        \hline
+        \textbf{Riesgo} & \textbf{Impacto} & \textbf{Mitigación} \\
+        \hline
+        \endhead
+        Cambios o ambigüedad en requisitos & Retrabajo, incoherencia documental y regresiones. & Confirmar criterios con el cliente, registrar decisiones y repetir pruebas de las historias afectadas. \\
+        \hline
+        Diferencias entre API, aplicación y base de datos & Errores de integración y pérdida o duplicación de información. & Revisar la API y probar las operaciones de extremo a extremo con datos controlados. \\
+        \hline
+        Permisos incorrectos entre roles & Exposición o modificación no autorizada de datos. & Probar explícitamente operaciones permitidas y denegadas para alumnos, tutores, profesionales y administradores. \\
+        \hline
+        Tiempo limitado y dispositivos de prueba heterogéneos & Cobertura incompleta o defectos que solo aparecen en algunos dispositivos. & Priorizar por riesgo, mantener pruebas manuales reproducibles y comprobar la aplicación en los dispositivos disponibles. \\
+        \hline
+        Errores al generar o incorporar tareas recurrentes y sugeridas & Horarios incorrectos o tareas duplicadas. & Probar fechas límite, recurrencias, zona horaria, duplicados y consistencia del horario con casos de borde. \\
+        \hline
+    \end{longtable}
+
+    \section{Calendario de actividades de calidad por iteración}
+    Las actividades de calidad se integran en cada iteración y no se reservan únicamente para la entrega final. Las fechas corresponden al calendario de iteraciones de la propuesta técnica.
+
+    \begin{longtable}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{8.4cm}|}
+        \hline
+        \textbf{Iteración} & \textbf{Fechas} & \textbf{Actividades y evidencias de calidad} \\
+        \hline
+        \endfirsthead
+        \hline
+        \textbf{Iteración} & \textbf{Fechas} & \textbf{Actividades y evidencias de calidad} \\
+        \hline
+        \endhead
+        Primera & 22 de octubre--11 de noviembre & Revisar requisitos y criterios de aceptación; validar inicio de sesión, gestión inicial de usuarios y clases; comprobar la configuración del entorno y registrar defectos antes de la entrega. \\
+        \hline
+        Segunda & 12 de noviembre--2 de diciembre & Ejecutar pruebas de tareas, horarios y roles; revisar cambios acordados con el cliente el 27 de noviembre; comprobar tareas sugeridas, recurrentes y ajustes de accesibilidad; repetir regresiones de las funciones modificadas. \\
+        \hline
+        Tercera & 3--21 de diciembre & Validar las funciones planificadas para la iteración y los flujos integrados; realizar pruebas de regresión y aceptación; revisar defectos pendientes, documentación y trazabilidad; completar la auditoría de calidad previa a la entrega. \\
+        \hline
+    \end{longtable}
+
+\end{document}

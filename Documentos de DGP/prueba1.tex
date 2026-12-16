@@ -1,0 +1,70 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Documento de prueba}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \tableofcontents
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Prueba}
+    Este documento sirve para probar si la plantilla funciona bien o qué.
+    \subsection{Eh mira, una subsección}
+    Mira tú por dónde, qué casualidad.
+    \section{La siguiente sección}
+    Mi cara, mi cara cuando
+    \begin{align*}
+    \text{FV}((\lambda x.xy)x) &= \text{FV}(\lambda x.xy) \cup \text{FV}(x)  \\
+    &= (\text{FV}(xy) \setminus \{ x \}) \cup \{ x \}  \\
+    &= \big((\text{FV}(x) \cup \text{FV}(y)) \setminus \{ x \} \big) \cup \{ x \}  \\
+    &= \big((\{ x \} \cup \{ y \}) \setminus \{ x \}\big) \cup \{ x \}  \\
+    &= \{ x,y \}
+    \end{align*}
+
+\end{document}
