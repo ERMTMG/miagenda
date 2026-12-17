@@ -16,14 +16,21 @@ import '../components/pictogram_selector_block.dart';
 
 class TaskStepItem {
   TextEditingController textController;
+  TextEditingController linkController;
   ArasaacPictogram? pictogram;
   Uint8List? customImageBytes;
 
   TaskStepItem({
     required this.textController,
+    TextEditingController? linkController,
     this.pictogram,
     this.customImageBytes,
-  });
+  }) : linkController = linkController ?? TextEditingController();
+
+  void dispose() {
+    textController.dispose();
+    linkController.dispose();
+  }
 }
 
 class AlternativePlanItem {
@@ -42,7 +49,7 @@ class AlternativePlanItem {
   void dispose() {
     titleController.dispose();
     for (var s in steps) {
-      (s as TaskStepItem).textController.dispose();
+      (s as TaskStepItem).dispose();
     }
   }
 }
@@ -124,12 +131,35 @@ class _AddTaskPageState extends State<AddTaskPage> {
     _nameController.removeListener(_onFormChanged);
     _nameController.dispose();
     for (var step in _steps) {
-      (step as TaskStepItem).textController.dispose();
+      (step as TaskStepItem).dispose();
     }
     for (var plan in _alternativePlans) {
       (plan as AlternativePlanItem).dispose();
     }
     super.dispose();
+  }
+
+  bool _isValidStepLink(String rawLink) {
+    final String trimmed = rawLink.trim();
+    if (trimmed.isEmpty) return true;
+    final Uri? uri = Uri.tryParse(trimmed);
+    if (uri == null) return false;
+    final String scheme = uri.scheme.toLowerCase();
+    return (scheme == 'http' || scheme == 'https') && uri.host.isNotEmpty;
+  }
+
+  String? _validateStepItemsLinks(
+      List<TaskStepItem> stepItems, {
+        String? planTitle,
+      }) {
+    final String prefix = planTitle != null ? 'En "$planTitle", ' : '';
+    for (int i = 0; i < stepItems.length; i++) {
+      final String link = stepItems[i].linkController.text.trim();
+      if (!_isValidStepLink(link)) {
+        return '${prefix}el enlace del paso ${i + 1} no es válido (usa http:// o https://)';
+      }
+    }
+    return null;
   }
 
   void _aplicarPictogramaSeleccionado(
@@ -211,6 +241,19 @@ class _AddTaskPageState extends State<AddTaskPage> {
     }
 
     // 1. Validar pasos de la tarea principal
+    final List<TaskStepItem> allStepItems =
+    _steps.map((s) => s as TaskStepItem).toList();
+    final String? mainLinkError = _validateStepItemsLinks(allStepItems);
+    if (mainLinkError != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(mainLinkError),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     final List<TaskStepItem> nonEmptyStepItems = _steps
         .map((s) => s as TaskStepItem)
         .where((item) => item.textController.text.trim().isNotEmpty)
@@ -263,13 +306,19 @@ class _AddTaskPageState extends State<AddTaskPage> {
       final String planTitle = plan.titleController.text.trim();
       final bool hasPlanMedia =
           plan.pictogram != null || plan.customImageBytes != null;
-      final List<TaskStepItem> planSteps = plan.steps
-          .map((s) => s as TaskStepItem)
+      final List<TaskStepItem> rawPlanSteps =
+      plan.steps.map((s) => s as TaskStepItem).toList();
+      final List<TaskStepItem> planSteps = rawPlanSteps
           .where((s) => s.textController.text.trim().isNotEmpty)
           .toList();
+      final bool hasAnyPlanLink =
+      rawPlanSteps.any((s) => s.linkController.text.trim().isNotEmpty);
 
       // Si el bloque del plan está completamente vacío, se ignora
-      if (planTitle.isEmpty && !hasPlanMedia && planSteps.isEmpty) {
+      if (planTitle.isEmpty &&
+          !hasPlanMedia &&
+          planSteps.isEmpty &&
+          !hasAnyPlanLink) {
         continue;
       }
 
@@ -277,6 +326,20 @@ class _AddTaskPageState extends State<AddTaskPage> {
         messenger.showSnackBar(
           SnackBar(
             content: Text('Por favor, introduce un nombre para el Plan ${i + 1}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      final String? planLinkError = _validateStepItemsLinks(
+        rawPlanSteps,
+        planTitle: planTitle,
+      );
+      if (planLinkError != null) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(planLinkError),
             backgroundColor: Colors.red,
           ),
         );
@@ -663,6 +726,19 @@ class _AddTaskPageState extends State<AddTaskPage> {
       return;
     }
 
+    final List<TaskStepItem> allStepItems =
+    _steps.map((s) => s as TaskStepItem).toList();
+    final String? linkError = _validateStepItemsLinks(allStepItems);
+    if (linkError != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(linkError),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     final List validSteps = _steps
         .map((s) => (s as TaskStepItem).textController.text.trim())
         .where((text) => text.isNotEmpty)
@@ -784,6 +860,40 @@ class _AddTaskPageState extends State<AddTaskPage> {
   }
 
   void _saveOtherRoleTask() {
+    final List<TaskStepItem> allStepItems =
+    _steps.map((s) => s as TaskStepItem).toList();
+    final String? mainLinkError = _validateStepItemsLinks(allStepItems);
+    if (mainLinkError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(mainLinkError),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    for (int i = 0; i < _alternativePlans.length; i++) {
+      final plan = _alternativePlans[i] as AlternativePlanItem;
+      final List<TaskStepItem> planSteps =
+      plan.steps.map((s) => s as TaskStepItem).toList();
+      final String? planLinkError = _validateStepItemsLinks(
+        planSteps,
+        planTitle: plan.titleController.text.trim().isNotEmpty
+            ? plan.titleController.text.trim()
+            : 'Plan ${i + 1}',
+      );
+      if (planLinkError != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(planLinkError),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+    }
+
     final String? formattedDuration =
     _durationTime != null ? _formatDurationSql(_durationTime!) : null;
 
@@ -794,8 +904,10 @@ class _AddTaskPageState extends State<AddTaskPage> {
       'mainPictogramId': _mainPictogram?.id,
       'steps': _steps.map((s) {
         final item = s as TaskStepItem;
+        final String link = item.linkController.text.trim();
         return {
           'text': item.textController.text.trim(),
+          'link': link.isEmpty ? null : link,
           'pictogramId': item.pictogram?.id,
         };
       }).toList(),
@@ -806,8 +918,10 @@ class _AddTaskPageState extends State<AddTaskPage> {
           'pictogramId': plan.pictogram?.id,
           'steps': plan.steps.map((s) {
             final item = s as TaskStepItem;
+            final String link = item.linkController.text.trim();
             return {
               'text': item.textController.text.trim(),
+              'link': link.isEmpty ? null : link,
               'pictogramId': item.pictogram?.id,
             };
           }).toList(),
@@ -1150,9 +1264,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                     if (_steps.length > 1) {
                       HapticFeedback.lightImpact();
                       setState(() {
-                        (_steps[index] as TaskStepItem)
-                            .textController
-                            .dispose();
+                        (_steps[index] as TaskStepItem).dispose();
                         _steps.removeAt(index);
                       });
                     }
@@ -1234,7 +1346,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Container(
-        padding: EdgeInsets.fromLTRB(14, 6, 8, showPictogramSelector ? 12 : 6),
+        padding: EdgeInsets.fromLTRB(14, 6, 8, showPictogramSelector ? 12 : 10),
         decoration: BoxDecoration(
           color: rowColor ?? Colors.grey[400],
           borderRadius: BorderRadius.circular(20),
@@ -1288,8 +1400,44 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
               ],
             ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.85),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.link_rounded,
+                    size: 18,
+                    color: Colors.black54,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextFormField(
+                      controller: item.linkController,
+                      enabled: !_isSaving,
+                      keyboardType: TextInputType.url,
+                      maxLength: 500,
+                      decoration: const InputDecoration(
+                        hintText: 'Enlace del paso (opcional, https://...)',
+                        counterText: '',
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(vertical: 8),
+                      ),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             if (showPictogramSelector) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
@@ -1534,7 +1682,6 @@ class _AddTaskPageState extends State<AddTaskPage> {
                                 HapticFeedback.lightImpact();
                                 setState(() {
                                   (plan.steps[stepIndex] as TaskStepItem)
-                                      .textController
                                       .dispose();
                                   plan.steps.removeAt(stepIndex);
                                 });
