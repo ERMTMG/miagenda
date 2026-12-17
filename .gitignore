@@ -6,6 +6,8 @@ backend/api_server/.env
 # Archivo de esquema de la base de datos, lo genera automáticamente Dbmate
 backend/db/schema.sql
 backend/db/setup.sql
+
+# para el frontend
 frontend/lib/alta_clase.dart
 frontend/lib/class_menu.dart
 frontend/lib/alta_clase.dart
@@ -22,3 +24,16 @@ frontend/windows/flutter/generated_plugin_registrant.cc
 frontend/macos/Flutter/GeneratedPluginRegistrant.swift
 frontend/linux/flutter/generated_plugins.cmake
 frontend/linux/flutter/generated_plugin_registrant.cc
+
+# para la documentación de LaTeX:
+doc/latex/*.aux
+doc/latex/*.bbl
+doc/latex/*.bcf
+doc/latex/*.blg
+doc/latex/*.fdb_latexmk
+doc/latex/*.fls
+doc/latex/*.log
+doc/latex/*.pdf
+doc/latex/*.run.xml
+doc/latex/*.synctex.gz
+doc/latex/*.toc
