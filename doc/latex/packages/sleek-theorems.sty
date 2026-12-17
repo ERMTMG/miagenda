@@ -77,26 +77,25 @@
 % Environments
 
 \theoremstyle{plain}
-\newtheorem{theorem}{\lgtheorem}
-\newtheorem{lemma}[theorem]{\lglemma}
-\newtheorem{proposition}[theorem]{\lgproposition}
-
+\@ifundefined{theorem}{\newtheorem{theorem}{\lgtheorem}}{}
+\@ifundefined{lemma}{\newtheorem{lemma}{\lglemma}}{}
+\@ifundefined{proposition}{\newtheorem{proposition}{\lgproposition}}{}
 \theoremstyle{definition}
-\newtheorem{definition}{\lgdefinition}
-\newtheorem{hypothesis}{\lghypothesis}
-\newtheorem{method}{\lgmethod}
-\newtheorem{question}{\lgquestion}
+\@ifundefined{definition}{\newtheorem{definition}{\lgdefinition}}{}
+\@ifundefined{hypothesis}{\newtheorem{hypothesis}{\lghypothesis}}{}
+\@ifundefined{method}{\newtheorem{method}{\lgmethod}}{}
+\@ifundefined{question}{\newtheorem{question}{\lgquestion}}{}
 
 \let\proof\relax % overwrite proof environment
 \let\endproof\relax
 
 \theoremstyle{remark}
-\newtheorem{proof}{\lgproof}[theorem]
-\newtheorem{answer}{\lganswer}[question]
-\newtheorem{example}{\lgexample}
-\newtheorem*{remark}{\lgremark}
-\newtheorem*{note}{\lgnote}
-\newtheorem*{tip}{\lgtip}
+\@ifundefined{proof}{\newtheorem{proof}{\lgproof}[theorem]}{}
+\@ifundefined{answer}{\newtheorem{answer}{\lganswer}[question]}{}
+\@ifundefined{example}{\newtheorem{example}{\lgexample}}{}
+\@ifundefined{remark}{\newtheorem*{remark}{\lgremark}}{}
+\@ifundefined{note}{\newtheorem*{note}{\lgnote}}{}
+\@ifundefined{tip}{\newtheorem*{tip}{\lgtip}}{}
 
 % Framed environments
 
