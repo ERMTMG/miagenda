@@ -400,10 +400,10 @@ export async function addVirtualTaskStep(virtualTaskId, stepName, pictogramId, b
 }
 
 /**
- * 
+ * Elimina un paso específico de alguna tarea virtual
  * @param {number} virtualTaskId 
  * @param {string} stepName 
- * @returns {Promise<boolean>}
+ * @returns {Promise<boolean>} Devuelve `true` solo si el paso existía en primer lugar,
  */
 export async function removeVirtualTaskStep(virtualTaskId, stepName) {
     const QUERY = `DELETE FROM ma_vt_steps WHERE vt_id = ? AND step_name = ?;`;
@@ -412,7 +412,7 @@ export async function removeVirtualTaskStep(virtualTaskId, stepName) {
 }
 
 /**
- * 
+ * Comprueba si dos tareas son compatibles para que una sea alternativa de la otra; deben tener el mismo autor, la misma extensión y frecuencia, y la misma clase o estudiante asignado.
  * @param {number} virtualTaskId 
  * @param {number} alternativeTaskId 
  * @returns {Promise<boolean>}
@@ -444,7 +444,7 @@ async function checkTasksAlternativeCompatibility(virtualTaskId, alternativeTask
 }
 
 /**
- * 
+ * Asigna una tarea virtual como alternativa de otra. 
  * @param {number} virtualTaskId 
  * @param {number} alternativeTaskId 
  */
@@ -467,7 +467,7 @@ export async function setVirtualTaskAlternative(virtualTaskId, alternativeTaskId
 }
 
 /**
- * 
+ * Elimina la asignación de tarea alternativa a una tarea virtual específica.
  * @param {number} virtualTaskId 
  */
 export async function clearVirtualTaskAlternative(virtualTaskId) {
@@ -477,7 +477,7 @@ export async function clearVirtualTaskAlternative(virtualTaskId) {
 }
 
 /**
- * 
+ * Elimina todos los pasos intermedios de una tarea virtual, para poder eliminarla.
  * @param {number} virtualTaskId 
  */
 export async function clearAllVirtualTaskSteps(virtualTaskId) {
@@ -487,7 +487,7 @@ export async function clearAllVirtualTaskSteps(virtualTaskId) {
 }
 
 /**
- * 
+ * Elimina una tarea virtual de la base de datos, también eliminando todas sus alternativas.
  * @param {number} virtualTaskId 
  */
 export async function removeVirtualTask(virtualTaskId) {
@@ -526,7 +526,7 @@ export async function removeVirtualTask(virtualTaskId) {
 }
 
 /**
- * 
+ * Modifica los datos de una tarea virtual.
  * @param {number} virtualTaskId 
  * @param {VirtualTaskChanges} changes 
  */

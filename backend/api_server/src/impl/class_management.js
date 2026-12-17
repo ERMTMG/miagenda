@@ -259,7 +259,7 @@ export async function getClassName(classId) {
 }
 
 /**
- * 
+ * Obtiene una lista en formato reducido de los estudiantes que pertenecen a una clase en específico, para el inicio de sesión accesible.
  * @param {number} classId 
  * @returns {Promise<Array<{
  *  id: number,
@@ -290,7 +290,7 @@ export async function getLoginStudentsFromClass(classId) {
 }
 
 /**
- * 
+ * Obtiene una lista en formato reducido de los estudiantes que no pertenecen a ninguna clase, para el inicio de sesión accesible.
  * @param {number} pageNumber 
  * @param {number} pageSize 
  */

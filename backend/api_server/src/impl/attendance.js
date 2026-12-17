@@ -3,10 +3,11 @@ import { dateToYyyymmdd } from "../routes/tutor/tasks.js";
 import { getClassName } from "./class_management.js";
 
 /**
- * 
+ * Añade faltas en una clase y un día para la lista de alumnos con los identificadores dados.
  * @param {number} classId 
- * @param {string} date 
+ * @param {string} date La fecha de falta en formato `YYYY-MM-DD`
  * @param {number[]} studentIds 
+ * @returns {Promise<boolean>} Devuelve `true` solo si todos los identificadores de alumno eran válidos (es decir, existían y no tenían ya una falta con esas condiciones)
  */
 export async function addAttendanceMissesForClass(classId, date, studentIds) {
     const QUERY = `INSERT INTO ma_assistance_misses (student_id, class_id, miss_date) VALUES ?`;
@@ -21,10 +22,10 @@ export async function addAttendanceMissesForClass(classId, date, studentIds) {
 }
 
 /**
- * 
+ * Devuelve una lista de todas las faltas del alumno dado en el intervalo de tiempo designado entre `from` y `until`, ambos inclusive.
  * @param {number} studentId 
- * @param {string} from 
- * @param {string} until 
+ * @param {string} from En formato `YYYY-MM-DD`
+ * @param {string} until En formato `YYYY-MM-DD`
  */
 export async function getAttendanceMissesForStudent(studentId, from, until) {
     const QUERY = `SELECT 
@@ -48,10 +49,10 @@ export async function getAttendanceMissesForStudent(studentId, from, until) {
 }
 
 /**
- * 
+ * Obtiene solamente el número de faltas del alumno dado entre las fechas `from` y `until`.
  * @param {number} studentId 
- * @param {string} from 
- * @param {string} until 
+ * @param {string} from En formato `YYYY-MM-DD`
+ * @param {string} until En formato `YYYY-MM-DD`
  * @returns {Promise<number>}
  */
 export async function getAttendanceMissCountForStudent(studentId, from, until) {
@@ -67,10 +68,11 @@ export async function getAttendanceMissCountForStudent(studentId, from, until) {
 }
 
 /**
- * 
+ * Elimina una falta específica, únicamente identificada por su alumno, clase y día.
  * @param {number} studentId 
  * @param {number} classId 
  * @param {string} missDate 
+ * @returns {Promise<boolean>} Devuelve `true` solo si la falta en cuestión existía.
  */
 export async function deleteAttendanceMiss(studentId, classId, missDate) {
     const QUERY = `DELETE FROM ma_assistance_misses WHERE student_id = ? AND class_id = ? AND miss_date = ?;`;

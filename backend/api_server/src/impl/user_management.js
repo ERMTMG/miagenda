@@ -639,7 +639,7 @@ export async function resetUserPassword(userId) {
 }
 
 /**
- * 
+ * Obtiene el BLOB de la imagen de perfil correspondiente a un usuario, convertido a _string_ si no es nulo.
  * @param {number} userId 
  */
 export async function getUserPfp(userId) {

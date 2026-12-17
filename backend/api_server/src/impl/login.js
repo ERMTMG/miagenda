@@ -86,7 +86,7 @@ export default async function login(username, password) {
 }
 
 /**
- * 
+ * Elimina la sesión con el código dado, invalidándola en el servidor.
  * @param {string} sessionId 
  */
 export async function invalidateSession(sessionId) {

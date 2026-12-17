@@ -291,9 +291,10 @@ export async function removeTask(taskId) {
 }
 
 /**
- * Marca una tarea como completada o deja de hacerlo si ya lo está.
+ * Marca una tarea como completada.
  * @param {number} taskId 
  * @param {'happy' | 'bored' | 'tired' | 'scared' | 'angry' | 'bad' | undefined} completionEmotion 
+ * @returns {Promise<boolean>} Devuelve `true` si la tarea no estaba ya completada.
  */
 export async function setTaskAsCompleted(taskId, completionEmotion) {
     const QUERY = `UPDATE ma_student_tasks 
@@ -307,8 +308,9 @@ export async function setTaskAsCompleted(taskId, completionEmotion) {
 }
 
 /**
- * 
+ * Marca una tarea como incompleta
  * @param {number} taskId 
+ * @returns {Promise<boolean>} Devuelve `true` si la tarea no estaba ya completada.
  */
 export async function setTaskAsIncomplete(taskId) {
     const QUERY = `UPDATE ma_student_tasks
@@ -319,6 +321,7 @@ export async function setTaskAsIncomplete(taskId) {
 }
 
 /**
+ * Devuelve un listado de todas las emociones de completación de tareas que permite la base de datos.
  * @returns {Promise<string[]>}
  */
 async function getPossibleTaskEmotions() {
@@ -343,10 +346,15 @@ async function getPossibleTaskEmotions() {
 }
 
 /**
- * 
+ * Devuelve un objeto con información sobre las tareas completadas de un alumno entre las dos fechas dadas. Esta inforamción separa las tareas por su emoción al completarlas.
  * @param {number} studentId 
- * @param {string} from 
- * @param {string} until 
+ * @param {string} from En formato `YYYY-MM-DD`
+ * @param {string} until En formato `YYYY-MM-DD`
+ * @returns {Promise<{
+ *  [emotion: string]: number,
+ *  noEmotion: number,
+ *  total: number
+ * }>}
  */
 async function getStudentCompletedTaskReport(studentId, from, until) {
     const QUERY = `SELECT 
@@ -386,6 +394,12 @@ async function getStudentCompletedTaskReport(studentId, from, until) {
     return taskReport;
 }
 
+/**
+ * Devuelve el número total de tareas sin completar para un alumno entre las dos fechas dadas.
+ * @param {number} studentId 
+ * @param {string} from En formato `YYYY-MM-DD`
+ * @param {string} until En formato `YYYY-MM-DD`
+ */
 async function getStudentIncompleteTaskCount(studentId, from, until) {
     const QUERY = `SELECT 
         COUNT(*) AS incomplete_task_count 
@@ -404,7 +418,8 @@ async function getStudentIncompleteTaskCount(studentId, from, until) {
 }
 
 /**
- * 
+ * Devuelve un informe completo para un estudiante dado en el intervalo de tiempo indicado por las dos fechas `from` y `until`, 
+ * incluyendo tareas completadas, sin completar y el número de faltas.
  * @param {number} studentId 
  * @param {string} from 
  * @param {string} until 
