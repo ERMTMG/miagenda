@@ -8,14 +8,14 @@ import { request } from "node:http";
 import { checkTutorManagement } from "../../impl/tutor_management.js";
 
 /**
- * 
+ * Define las rutas de la API para la gestión de asistencia por parte de profesionales. PREFIJO: /api/professional
  * @param {fastify.FastifyInstance} fastify 
  */
 export default async function professionalAttendanceRoutes(fastify) {
     fastify.addHook('preHandler', authenticate);
     fastify.addHook('preHandler', requireRole(UserRole.PROFESSIONAL));
 
-    fastify.get('/managedStudents/:studentId/misses', {
+    fastify.get('/managedStudents/:studentId/misses', { // GET /api/professional/managedStudents/:studentId/misses, ver faltas de asistencia la última semana.
         schema: {
             querystring: {
                 type: 'object',
@@ -62,7 +62,7 @@ export default async function professionalAttendanceRoutes(fastify) {
         };
     });
 
-    fastify.post('/classes/:classId/misses', {
+    fastify.post('/classes/:classId/misses', { // POST /api/professional/classes/:classId/misses, añadir nuevas faltas
         schema: {
             params: {
                 type: 'object',
@@ -119,7 +119,7 @@ export default async function professionalAttendanceRoutes(fastify) {
         return { added: result };
     });
 
-    fastify.delete('/managedStudents/:studentId/misses/:classId/:date', {
+    fastify.delete('/managedStudents/:studentId/misses/:classId/:date', { // DELETE /api/professional/managedStudents/:studentId/misses/:classId/:date, elimina una falta previa
         schema: {
             params: {
                 type: 'object',

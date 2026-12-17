@@ -42,7 +42,7 @@ export default async function publicUserRoutes(fastify) {
         };
     });
 
-    fastify.get('/classes/:classId/users', { // GET /api/classes/:classId/users
+    fastify.get('/classes/:classId/users', { // GET /api/classes/:classId/users, obtener la lista de usuarios de una clase.
         schema: {
             params: {
                 type: 'object',
@@ -65,7 +65,7 @@ export default async function publicUserRoutes(fastify) {
         };
     });
 
-    fastify.get('/users/ungrouped', {
+    fastify.get('/users/ungrouped', { // GET /api/users/ungrouped, obtiene la lista de usuarios que no están en ninguna clase.
         schema: {
             querystring: {
                 type: 'object',

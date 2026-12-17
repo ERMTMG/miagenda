@@ -133,7 +133,7 @@ export default async function adminUserManagerRoutes(fastify) {
             }
         }
     },
-    async (request, _) => { // POST /users, añadir usuario
+    async (request, _) => { 
         /** 
          * @type {UserCreationData} */ 
         const userData = request.body;

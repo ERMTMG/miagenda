@@ -157,7 +157,7 @@ export default async function studentTaskRoutes(fastify) {
         return { success: result };
     });
 
-    fastify.post('/tasks/:taskId/uncomplete', {
+    fastify.post('/tasks/:taskId/uncomplete', { // POST /api/student/tasks/{taskId}/completed, marca una tarea como incompleta
         schema: {
             params: {
                 type: 'object',

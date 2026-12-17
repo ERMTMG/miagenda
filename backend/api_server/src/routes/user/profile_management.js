@@ -63,13 +63,13 @@ export default async function userProfileManagementRoutes(fastify) {
         };
     });
 
-    fastify.get('/profilePicture', async (request, _) => {
+    fastify.get('/profilePicture', async (request, _) => { // GET /api/user/profilePicture, obtener la imagen de perfil del usuario
         /** @type {number} */ const userId = request.userId;
         const imgBlob = await getUserPfp(userId);
         return { imgBlob };
     });
 
-    fastify.post('/logout', {}, async (request, reply) => {
+    fastify.post('/logout', {}, async (request, reply) => { // POST /api/user/logout, cerrar la sesión del usuario
         const sessionId = request.sessionId;
         const result = await invalidateSession(sessionId);
         reply.setCookie('sessionId', 'expired', {

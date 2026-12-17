@@ -25,7 +25,7 @@ export let VirtualTaskCreationData = {};
 export let VirtualTaskChanges = {};
 
 /**
- * 
+ * Elimina el identificador de origen (_source identifier_, parámetro `si=`) en enlaces de YouTube.
  * @param {string | undefined} videoLink 
  */
 function sanitizeYoutubeLink(videoLink) {
@@ -333,7 +333,7 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         return { added: result };
     });
 
-    fastify.delete('/virtualTasks/:taskId/steps/:stepName', {
+    fastify.delete('/virtualTasks/:taskId/steps/:stepName', { // POST /api/tutor/virtualTasks/:taskId/steps/:stepName, elimina un paso existente de la tarea virtual.
         schema: {
             params: {
                 type: 'object',
@@ -366,7 +366,7 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         return { removed: result };
     });
 
-    fastify.put('/virtualTasks/:taskId/alternative', {
+    fastify.put('/virtualTasks/:taskId/alternative', { // PUT /api/tutor/virtualTasks/:taskId/alternative, añadir o modificar una tarea virtual alternativa para la dada.
         schema: {
             params: {
                 type: 'object',
@@ -410,7 +410,7 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         return { assigned: result };
     });
 
-    fastify.delete('/virtualTasks/:taskId/alternative', {
+    fastify.delete('/virtualTasks/:taskId/alternative', { // DELETE /api/tutor/virtualTasks/:taskId/alternative, eliminar la tarea virtual alternativa asignada
         schema: {
             params: {
                 type: 'object',
@@ -437,7 +437,7 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         return { removed: result };
     });
 
-    fastify.delete('/virtualTasks/:taskId', {
+    fastify.delete('/virtualTasks/:taskId', { // DELETE /api/tutor/virtualTasks/:taskId, eliminar la tarea virtual entera, incluyendo sus pasos y alternativas.
         schema: {
             params: {
                 type: 'object',
@@ -464,7 +464,7 @@ export default async function tutorVirtualTaskRoutes(fastify) {
         return { removed: result };
     });
 
-    fastify.put('/virtualTasks/:taskId', {
+    fastify.put('/virtualTasks/:taskId', { // PUT /api/tutor/virtualTasks/:taskId, modificar los datos superficiales de una tarea virtual existente.
         schema: {
             params: {
                 type: 'object',

@@ -5,7 +5,7 @@ import { getStudentReport, getStudentTasksList } from "../../impl/tasks.js";
 import { getTutorManagedStudents, getUserById } from "../../impl/user_management.js";
 
 /**
- * 
+ * Función auxiliar para transformar un objeto de fecha a un _string_ en formato `YYYY-MM-DD`
  * @param {Date} date 
  */
 export function dateToYyyymmdd(date) {
@@ -16,8 +16,8 @@ export function dateToYyyymmdd(date) {
 }
 
 /**
- * 
- * @returns {[string, string]}
+ * Obtiene una tupla para el intervalo por defecto en que se calculan las fechas para el reporte semanal.
+ * @returns {[string, string]} `startDate` es el inicio, `endDate` el final.
  */
 export function getDefaultReportStartAndEndDates() {
     const endTimestamp = new Date();
@@ -86,7 +86,7 @@ export default async function tutorTaskRoutes(fastify) {
         };
     });
 
-    fastify.get('/managedStudents/:studentId/report', {
+    fastify.get('/managedStudents/:studentId/report', { // GET /api/tutor/managedStudents/{studentId}/report, obtiene un reporte oficial de un alumno
         schema: {
             querystring: {
                 type: 'object',
@@ -131,8 +131,7 @@ export default async function tutorTaskRoutes(fastify) {
         return report;
     })
 
-    // Dentro de la función de rutas con prefijo /api/tutor:
-    fastify.get('/managedStudents', async (request, _) => { // GET /api/tutor/managedStudents
+    fastify.get('/managedStudents', async (request, _) => { // GET /api/tutor/managedStudents, obtiene la lista de alumnos a los que gestiona.
         const tutorId = request.userId;
         const studentIds = await getTutorManagedStudents(tutorId);
         const users = [];
