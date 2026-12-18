@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../api/arasaac_service.dart';
 import '../api/professional_manager.dart';
 import '../api/student_task_manager.dart';
@@ -17,6 +18,7 @@ import 'task_emotion.dart';
 class TaskStepViewItem {
   final String text;
   final String keyword;
+  final String? link;
   bool isCompleted;
   ArasaacPictogram? pictogram;
   String? directImageUrl;
@@ -24,10 +26,13 @@ class TaskStepViewItem {
   TaskStepViewItem({
     required this.text,
     required this.keyword,
+    this.link,
     this.isCompleted = false,
     this.pictogram,
     this.directImageUrl,
   });
+
+  bool get hasLink => link != null && link!.trim().isNotEmpty;
 
   String? get resolvedImageUrl => directImageUrl ?? pictogram?.imageUrl;
 }
@@ -214,9 +219,17 @@ class _TaskViewPageState extends State<TaskViewPage> {
         final String? pictoId =
         (s['pictogramId'] ?? s['pictogram_id'] ?? s['pictogram'])
             ?.toString();
+        final String? rawLink = (s['link'] ??
+            s['url'] ??
+            s['videoUrl'] ??
+            s['stepLink'] ??
+            s['linkUrl'])
+            ?.toString()
+            .trim();
         return TaskStepViewItem(
           text: text,
           keyword: text.toLowerCase(),
+          link: (rawLink != null && rawLink.isNotEmpty) ? rawLink : null,
           isCompleted: markCompleted || (s['isCompleted'] == true),
           directImageUrl: (pictoId != null && pictoId.isNotEmpty)
               ? 'https://static.arasaac.org/pictograms/$pictoId/${pictoId}_300.png'
@@ -513,6 +526,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
             (s) => <String, dynamic>{
           'stepName': s.text,
           'isCompleted': s.isCompleted,
+          if (s.link != null) 'link': s.link,
           if (s.resolvedImageUrl != null)
             'directImageUrl': s.resolvedImageUrl,
         },
@@ -556,13 +570,13 @@ class _TaskViewPageState extends State<TaskViewPage> {
 
     if (allStepsCompleted && !_isCompletedInApi) {
       final emotionResult = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => TaskFinishedEmotionPage(
-          taskId: widget.taskId,
-          taskTitle: _currentTitle,
+        context,
+        MaterialPageRoute(
+          builder: (_) => TaskFinishedEmotionPage(
+            taskId: widget.taskId,
+            taskTitle: _currentTitle,
+          ),
         ),
-      ),
       );
       if (!mounted) return;
 
@@ -626,13 +640,13 @@ class _TaskViewPageState extends State<TaskViewPage> {
       if (!mounted) return;
 
       final emotionResult = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => TaskFinishedEmotionPage(
-          taskId: widget.taskId,
-          taskTitle: _currentTitle,
+        context,
+        MaterialPageRoute(
+          builder: (_) => TaskFinishedEmotionPage(
+            taskId: widget.taskId,
+            taskTitle: _currentTitle,
+          ),
         ),
-      ),
       );
       if (!mounted) return;
 
@@ -795,6 +809,50 @@ class _TaskViewPageState extends State<TaskViewPage> {
     );
   }
 
+  Future<void> _abrirEnlacePaso(TaskStepViewItem step, int numeroPaso) async {
+    final String rawLink = (step.link ?? '').trim();
+    if (rawLink.isEmpty) return;
+
+    final Uri? uri = Uri.tryParse(rawLink);
+    if (uri == null || !uri.hasScheme) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('El enlace de este paso no es válido'),
+          backgroundColor: Colors.orange,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    // Si tienes `url_launcher` en pubspec.yaml, importa `package:url_launcher/url_launcher.dart`
+    // y usa: await launchUrl(uri, mode: LaunchMode.externalApplication);
+    await Clipboard.setData(ClipboardData(text: rawLink));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.videocam_rounded, color: Colors.white),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Paso $numeroPaso · Enlace copiado: $rawLink',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: AppColors.primaryLilac,
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
   Future<void> _onCannotDoTask() async {
     if (_isUpdatingApi) return;
 
@@ -849,8 +907,8 @@ class _TaskViewPageState extends State<TaskViewPage> {
     final List<AlternativeTaskItem> availableItems =
     remainingPlanIndices.map((planIdx) {
       final plan = _originalPlans[planIdx];
-      final String? subtitle = (plan.durationLabel != null &&
-          plan.durationLabel!.trim().isNotEmpty)
+      final String? subtitle =
+      (plan.durationLabel != null && plan.durationLabel!.trim().isNotEmpty)
           ? plan.durationLabel
           : (plan.steps.isNotEmpty ? '${plan.steps.length} pasos' : null);
 
@@ -894,6 +952,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
           (s) => TaskStepViewItem(
         text: s.text,
         keyword: s.keyword,
+        link: s.link,
         isCompleted: false,
         pictogram: s.pictogram,
         directImageUrl: s.directImageUrl,
@@ -925,38 +984,39 @@ class _TaskViewPageState extends State<TaskViewPage> {
           ? base64Encode(chosenPlan.thumbnailBytes!)
           : null;
       final List serializedSteps = replacementSteps
-        .map(
-    (s) => <String, dynamic>{
-    'stepName': s.text,
-    'isCompleted': false,
-    if (s.resolvedImageUrl != null)
-    'directImageUrl': s.resolvedImageUrl,
-    },
-    )
-        .toList();
+          .map(
+            (s) => <String, dynamic>{
+          'stepName': s.text,
+          'isCompleted': false,
+          if (s.link != null) 'link': s.link,
+          if (s.resolvedImageUrl != null)
+            'directImageUrl': s.resolvedImageUrl,
+        },
+      )
+          .toList();
 
-    await _taskManager.replaceTaskWithAlternativePlan(
-    widget.taskId!,
-    alternativeVtId: int.tryParse(chosenPlan.id ?? ''),
-    newTitle: chosenPlan.title,
-    imageUrl: chosenPlan.effectiveImageUrl,
-    thumbnailBytes: chosenPlan.thumbnailBytes,
-    thumbnailBase64: thumbBase64,
-    newSteps: serializedSteps,
-    );
-    if (mounted) {
-    setState(() => _isUpdatingApi = false);
-    }
+      await _taskManager.replaceTaskWithAlternativePlan(
+        widget.taskId!,
+        alternativeVtId: int.tryParse(chosenPlan.id ?? ''),
+        newTitle: chosenPlan.title,
+        imageUrl: chosenPlan.effectiveImageUrl,
+        thumbnailBytes: chosenPlan.thumbnailBytes,
+        thumbnailBase64: thumbBase64,
+        newSteps: serializedSteps,
+      );
+      if (mounted) {
+        setState(() => _isUpdatingApi = false);
+      }
     }
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-    content: Text('Tarea cambiada a: ${chosenPlan.title}'),
-    backgroundColor: AppColors.primaryLilac,
-    duration: const Duration(seconds: 2),
-    ),
+      SnackBar(
+        content: Text('Tarea cambiada a: ${chosenPlan.title}'),
+        backgroundColor: AppColors.primaryLilac,
+        duration: const Duration(seconds: 2),
+      ),
     );
   }
 
@@ -1608,6 +1668,32 @@ class _TaskViewPageState extends State<TaskViewPage> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        if (step.hasLink) ...[
+          const SizedBox(width: 6),
+          Semantics(
+            button: true,
+            label: 'Abrir vídeo o enlace del paso $stepNumber',
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => _abrirEnlacePaso(step, stepNumber),
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF3F51B5),
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.videocam_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(width: 6),
         InkWell(
           customBorder: const CircleBorder(),
