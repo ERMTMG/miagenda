@@ -27,9 +27,114 @@ Durante esta semana, los miembros del equipo realizaron las siguientes tareas:
         T\ref{prof-stats-diseño}, 
         T\ref{prof-stats-mod}
         
-    \item \textbf{Carlos Romero}: T\ref{admin-permiso-func}, T\ref{admin-permiso-prob}, T\ref{prof-func-boton}, T\ref{prof-prob-boton}, T\ref{prof-func-letra}, T\ref{prof-prob-letra}, T\ref{prof-func-tema}, T\ref{prof-prob-tema}, T\ref{prof-func-eliminar-tarea}, T\ref{prof-prob-eliminar-tarea}, T\ref{prof-func-modificar-tarea}, T\ref{prof-prob-modificar-tarea}, T\ref{tutor-func-eliminar-tarea}, T\ref{tutor-prob-eliminar-tarea}, T\ref{tutor-func-modificar-tarea}, T\ref{tutor-prob-modificar-tarea}, T\ref{user-func-select-role}, T\ref{user-probar-select-role}, T\ref{prof-crear-plan-alternativo-func}, T\ref{prof-crear-plan-alternativo-probar}, T\ref{prof-modificar-plan-alternativo-func}, T\ref{prof-modificar-plan-alternativo-probar}, T\ref{prof-eliminar-plan-alternativo-func}, T\ref{prof-eliminar-plan-alternativo-probar}, T\ref{tutor-crear-plan-alternativo-func}, T\ref{tutor-crear-plan-alternativo-probar}, T\ref{tutor-modificar-plan-alternativo-func}, T\ref{tutor-modificar-plan-alternativo-probar}, T\ref{tutor-eliminar-plan-alternativo-func}, T\ref{tutor-eliminar-plan-alternativo-probar}
+    \item \textbf{Carlos Romero}: 
+        T\ref{admin-permiso-func}, 
+        T\ref{admin-permiso-prob}, 
+        T\ref{prof-func-boton}, 
+        T\ref{prof-prob-boton}, 
+        T\ref{prof-func-letra}, 
+        T\ref{prof-prob-letra}, 
+        T\ref{prof-func-tema}, 
+        T\ref{prof-prob-tema}, 
+        T\ref{prof-func-eliminar-tarea}, 
+        T\ref{prof-prob-eliminar-tarea}, 
+        T\ref{prof-func-modificar-tarea}, 
+        T\ref{prof-prob-modificar-tarea}, 
+        T\ref{tutor-func-eliminar-tarea}, 
+        T\ref{tutor-prob-eliminar-tarea}, 
+        T\ref{tutor-func-modificar-tarea}, 
+        T\ref{tutor-prob-modificar-tarea}, 
+        T\ref{user-func-select-role}, 
+        T\ref{user-probar-select-role},
+        T\ref{student-func-select-class}, 
+        T\ref{student-probar-select-class}, 
+        T\ref{prof-crear-plan-alternativo-func}, 
+        T\ref{prof-crear-plan-alternativo-probar}, 
+        T\ref{prof-modificar-plan-alternativo-func}, 
+        T\ref{prof-modificar-plan-alternativo-probar}, 
+        T\ref{prof-eliminar-plan-alternativo-func}, 
+        T\ref{prof-eliminar-plan-alternativo-probar}, 
+        T\ref{tutor-crear-plan-alternativo-func}, 
+        T\ref{tutor-crear-plan-alternativo-probar}, 
+        T\ref{tutor-modificar-plan-alternativo-func}, 
+        T\ref{tutor-modificar-plan-alternativo-probar}, 
+        T\ref{tutor-eliminar-plan-alternativo-func}, 
+        T\ref{tutor-eliminar-plan-alternativo-probar}.
 \end{itemize}
+
+Quedaron implementadas las siguientes historias de usuario:
+    HU\ref{admin-permiso}, 
+    HU\ref{prof-tam-boton}, 
+    HU\ref{prof-tam-letra}, 
+    HU\ref{prof-tema}, 
+    HU\ref{prof-eliminar-tarea}, 
+    HU\ref{prof-modificar-tarea}, 
+    HU\ref{tutor-eliminar-tarea}, 
+    HU\ref{tutor-modificar-tarea}, 
+    HU\ref{user-select-role}, 
+    HU\ref{student-select-class}, 
+    HU\ref{prof-crear-plan-alternativo}, 
+    HU\ref{prof-modificar-plan-alternativo}, 
+    HU\ref{prof-eliminar-plan-alternativo}, 
+    HU\ref{tutor-crear-plan-alternativo}, 
+    HU\ref{tutor-modificar-plan-alternativo} y 
+    HU\ref{tutor-eliminar-plan-alternativo}.
+
 \subsection{Segundo Sprint (11-17 de diciembre)}
+Lo primero que hicimos durante este sprint fue eliminar la historia de usuario HU\ref{user-select-role} por recomendación de la
+profesora para minimizar el número de pulsaciones. Ahora se muestra la interfaz de selección de clases con un botón para
+ir al login por texto.
+
+También añadimos las siguientes historias de usuario con sus tareas que se nos pasaron incluir en la planificación incial:
+\begin{itemize}
+    \historiausuario{Como usuario quiero cambiar mi contraseña para no tener una por defecto}{n}\label{user-passwd}
+    \begin{itemize}
+        \tarea{Crear el boceto de la interfaz de cambio de contraseña}{Lucía Pérez-Victoria}{n}{n}\label{user-passwd-boceto}
+        \tarea{Implementar la interfaz de cambio de contraseña}{Gabriel Pasco}{n}{n}\label{user-passwd-interfaz}
+        \tarea{Implementar la función de cambio de contraseña}{Carlos Romero}{20 minutos}{18-12-26}\label{user-passwd-func}
+        \tarea{Probar la función de cambio de contraseña}{Carlos Romero}{5 minutos}{18-12-26}\label{user-passwd-prob}
+    \end{itemize}
+
+    \historiausuario{Como administrador quiero reestablecer la contraseña de un usuario que haya olvidado su contraseña}{n}\label{admin-passwd}
+    \begin{itemize}
+        \tarea{Añadir al boceto de la interfaz de modificar usuario la opción de reestablecer contraseña}{Lucía Pérez-Victoria}{n}{n}\label{admin-passwd-boceto}
+        \tarea{Implementar la opción de reestablecer contraseña en la interfaz de modificar usuario}{Gabriel Pasco}{n}{n}\label{admin-passwd-interfaz}
+        \tarea{Implementar la función de reestablecer contraseña}{Carlos Romero}{10 minutos}{18-12-26}\label{admin-passwd-func}
+        \tarea{Probar la función de reestablecer contraseña}{Carlos Romero}{5 minutos}{18-12-26}\label{admin-passwd-prob}
+    \end{itemize}
+
+    \historiausuario{Como profesional quiero añadir vídeos a pasos para que mis alumnos vean cómo se realizan}{n}\label{prof-crear-video}
+    \begin{itemize}
+        \tarea{Diseñar el añadir vídeos a pasos en la API}{Eduardo Rodríguez}{n}{n}\label{prof-crear-video-dis}
+        \tarea{Implementar el añadir vídeos a pasos en la API}{Eduardo Rodríguez}{n}{n}\label{prof-crear-video-api}
+        \tarea{Añadir al boceto de crear tarea el añadir vídeos a pasos}{Lucía Pérez-Victoria}{n}{n}\label{prof-crear-video-boceto}
+        \tarea{Implementar en la interfaz de creación de tareas el añadir vídeos a pasos}{Gabriel Pasco}{n}{n}\label{prof-crear-video-interfaz}
+        \tarea{Implementar la funcionalidad de añadir vídeos a pasos}{Carlos Romero}{20 minutos}{18-12-26}\label{prof-crear-video-func}
+        \tarea{Probar la funcionalidad de añadir vídeos a pasos}{Carlos Romero}{5 minutos}{18-12-26}\label{prof-crear-video-probar}
+    \end{itemize}
+
+    \historiausuario{Como profesional quiero eliminar vídeos de pasos por si me equivoco}{n}\label{prof-eliminar-video}
+    \begin{itemize}
+        \tarea{Diseñar el eliminar vídeos de pasos en la API}{Eduardo Rodríguez}{n}{n}\label{prof-eliminar-video-dis}
+        \tarea{Implementar el eliminar vídeos de pasos en la API}{Eduardo Rodríguez}{n}{n}\label{prof-eliminar-video-api}
+        \tarea{Añadir al boceto de eliminar tarea el añadir vídeos de pasos}{Lucía Pérez-Victoria}{n}{n}\label{prof-eliminar-video-boceto}
+        \tarea{Implementar en la interfaz de creación de tareas el eliminar vídeos de pasos}{Gabriel Pasco}{n}{n}\label{prof-eliminar-video-interfaz}
+        \tarea{Implementar la funcionalidad de eliminar vídeos de pasos}{Carlos Romero}{10 minutos}{18-12-26}\label{prof-eliminar-video-func}
+        \tarea{Probar la funcionalidad de eliminar vídeos de pasos}{Carlos Romero}{5 minutos}{18-12-26}\label{prof-eliminar-video-probar}
+    \end{itemize}
+
+    \historiausuario{Como tutor quiero añadir vídeos a pasos para que mis alumnos vean cómo se realizan}{n}\label{tutor-crear-video}
+    \begin{itemize}
+        \tarea{Implementar la funcionalidad de añadir vídeos a pasos}{Carlos Romero}{5 minutos}{18-12-26}\label{tutor-crear-video-func}
+        \tarea{Probar la funcionalidad de añadir vídeos a pasos}{Carlos Romero}{5 minutos}{18-12-26}\label{tutor-crear-video-probar}
+    \end{itemize}
+
+    \historiausuario{Como profesional quiero eliminar vídeos de pasos por si me equivoco}{n}\label{tutor-eliminar-video}
+    \begin{itemize}
+        \tarea{Implementar la funcionalidad de eliminar vídeos de pasos}{Carlos Romero}{10 minutos}{18-12-26}\label{tutor-eliminar-video-func}
+        \tarea{Probar la funcionalidad de eliminar vídeos de pasos}{Carlos Romero}{5 minutos}{18-12-26}\label{tutor-eliminar-video-probar}
+    \end{itemize}
+\end{itemize}
 
 Durante esta semana, los miembros del equipo realizaron las siguientes tareas:
 \begin{itemize}
@@ -45,5 +150,31 @@ Durante esta semana, los miembros del equipo realizaron las siguientes tareas:
 	
 	Adicionalmente, se realizó una tarea extra para añadir un campo conteniendo un enlace a vídeo de YouTube para los pasos de las tareas, que no figuraba previamente en la planificación inicial.
 	
-	\item \textbf{Carlos Romero}: 
+	\item \textbf{Carlos Romero}:
+        T\ref{alum-emociones-funcion}, 
+        T\ref{alum-emociones-probar}, 
+        T\ref{prof-emociones-funcion}, 
+        T\ref{prof-emociones-probar}, 
+        T\ref{tutor-emociones-funcion}, 
+        T\ref{tutor-emociones-probar}, 
+        T\ref{prof-stats-funcion}, 
+        T\ref{prof-stats-probar}, 
+        T\ref{tutor-stats-funcion}, 
+        T\ref{tutor-stats-probar}, 
+        T\ref{prof-lista-funcion}, 
+        T\ref{prof-lista-probar},
+        T\ref{user-passwd-func},
+        T\ref{user-passwd-prob},
+        T\ref{admin-passwd-func},
+        T\ref{admin-passwd-prob}.
 \end{itemize}
+
+Quedaron implementadas las siguientes historias de usuario:
+HU\ref{alum-emociones}, 
+HU\ref{prof-emociones}, 
+HU\ref{tutor-emociones}, 
+HU\ref{prof-stats}, 
+HU\ref{tutor-stats}, 
+HU\ref{prof-lista}, 
+HU\ref{user-passwd} y 
+HU\ref{admin-passwd}.
