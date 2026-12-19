@@ -328,7 +328,10 @@ class ProfessionalManager extends BaseTaskService {
     required String pictogramId,
     String? beginTime,
     String? endTime,
+    String? videoLink,
   }) async {
+    final String trimmedVideoLink = (videoLink ?? '').trim();
+
     final response = await sendRequest(
       'POST',
       '/api/tutor/virtualTasks/$virtualTaskId/steps',
@@ -339,9 +342,14 @@ class ProfessionalManager extends BaseTaskService {
           'beginTime': beginTime,
           'endTime': endTime,
         },
+        if (trimmedVideoLink.isNotEmpty) 'videoLink': trimmedVideoLink,
       },
       fallbackError: 'Error al añadir el paso',
     );
+    final decoded = decodeJson(response);
+    if (decoded is Map && decoded.containsKey('added')) {
+      return decoded['added'] == true;
+    }
     return response != null;
   }
 

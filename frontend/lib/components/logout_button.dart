@@ -14,6 +14,7 @@ class LogoutButton extends StatelessWidget {
 
   Future<void> _cerrarSesion(BuildContext context) async {
     await AuthService().logout();
+    UserAccessibilityInfo().resetAll();
     if (!context.mounted) return;
     Navigator.pushAndRemoveUntil(
       context,

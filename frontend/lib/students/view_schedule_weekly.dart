@@ -129,6 +129,7 @@ class WeeklyReadOnlyTaskItem {
   final List? customSteps;
   final List? alternativePlans;
   final String? emotion;
+  final int? originVirtualTaskId;
 
   WeeklyReadOnlyTaskItem({
     this.id,
@@ -147,6 +148,7 @@ class WeeklyReadOnlyTaskItem {
     this.customSteps,
     this.alternativePlans,
     this.emotion,
+    this.originVirtualTaskId,
   });
 
   bool get isCompleted =>
@@ -347,22 +349,70 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
     }
 
     // 3. Cargamos detalles de cada tarea
+      final bool isTeacherView = widget.studentId != null;
+      final Map<int, Map<String, dynamic>?> vtCache = {};
+
+      Future? getOriginVtCached(int vtId) async {
+    if (vtCache.containsKey(vtId)) return vtCache[vtId];
+    final raw = await _professionalManager.getVirtualTaskDetails(vtId);
+    final Map<String, dynamic>? parsed =
+    raw is Map ? Map<String, dynamic>.from(raw) : null;
+    vtCache[vtId] = parsed;
+    return parsed;
+    }
+
     bool missingCompletedEmotion = false;
+    // En la vista semanal, usa `weekMaps` en lugar de `todayMaps`.
     for (final map in weekMaps) {
     final int? taskId = int.tryParse(
     (map['id'] ?? map['taskId'] ?? map['task_id'] ?? '').toString(),
     );
-    if (taskId != null && widget.initialTasks == null) {
-    final bool ok = await _taskManager.getTaskDetails(taskId);
-    if (ok) {
-    if (_taskManager.tareaActual['steps'] is List) {
-    map['steps'] = _taskManager.tareaActual['steps'];
-    }
-    map['emotion'] ??= _extractEmotionFromMap(_taskManager.tareaActual);
-    }
-    }
+    int? originVtId = _extractOriginVtId(map);
+
+    final bool hasMapSteps =
+    map['steps'] is List && (map['steps'] as List).isNotEmpty;
     final bool isCompleted =
     map['completed'] == true || map['completed'] == 1;
+    final bool needEmotion = isCompleted && _extractEmotionFromMap(map) == null;
+
+    if (taskId != null &&
+    (!hasMapSteps || (needEmotion && widget.initialTasks == null))) {
+    final bool ok = await _taskManager.getTaskDetails(taskId);
+    if (ok) {
+    final detailMap = Map<String, dynamic>.from(_taskManager.tareaActual);
+    final dynamic detailSteps = detailMap['steps'];
+    if (detailSteps is List && detailSteps.isNotEmpty) {
+    map['steps'] = detailSteps;
+    }
+    map['emotion'] ??= _extractEmotionFromMap(detailMap);
+    originVtId ??= _extractOriginVtId(detailMap);
+    } else {
+    debugPrint(
+    '[SCHEDULE READ-ONLY] getTaskDetails($taskId) falló: ${_taskManager.lastError}',
+    );
+    }
+    }
+
+    // Respaldo para el profesor mediante la tarea virtual de origen
+    final bool stillMissingSteps =
+    map['steps'] is! List || (map['steps'] as List).isEmpty;
+    if (isTeacherView && stillMissingSteps && originVtId != null) {
+    final vtDetails = await getOriginVtCached(originVtId);
+    if (vtDetails != null &&
+    vtDetails['steps'] is List &&
+    (vtDetails['steps'] as List).isNotEmpty) {
+    map['steps'] = vtDetails['steps'];
+    }
+    }
+
+    if (originVtId != null) {
+    map['originId'] ??= originVtId;
+    }
+
+    debugPrint(
+    '[SCHEDULE READ-ONLY] taskId=$taskId originVtId=$originVtId pasos=${map['steps'] is List ? (map['steps'] as List).length : 0}',
+    );
+
     if (isCompleted && _extractEmotionFromMap(map) == null) {
     missingCompletedEmotion = true;
     }
@@ -546,23 +596,53 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
     );
   }
 
+  int? _extractOriginVtId(Map<String, dynamic> map) {
+    return int.tryParse(
+      (map['originId'] ??
+          map['originVtId'] ??
+          map['origin_vt_id'] ??
+          map['virtualTaskId'] ??
+          map['virtual_task_id'] ??
+          '')
+          .toString(),
+    );
+  }
+
+  String? _extractStepVideoLink(Map step) {
+    final dynamic raw = step['videoLink'] ??
+        step['video_link'] ??
+        step['link'] ??
+        step['url'] ??
+        step['videoUrl'] ??
+        step['stepLink'] ??
+        step['linkUrl'];
+    final String trimmed = (raw ?? '').toString().trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
   List _parseStepsFromResult(List rawSteps, String fallbackKeyword) {
     return rawSteps.map((step) {
       if (step is Map) {
-        final String desc = (step['step'] ??
+        final String desc = (step['stepName'] ??
+            step['step'] ??
             step['description'] ??
             step['text'] ??
             step['title'] ??
             step['name'] ??
             'Paso')
             .toString();
-        final dynamic picId = step['pictogramId'];
+        final String? picId = (step['pictogramId'] ??
+            step['pictogram_id'] ??
+            step['pictogram'])
+            ?.toString();
         return TaskStepViewItem(
           text: desc,
           keyword: desc.toLowerCase(),
-          directImageUrl: picId != null
+          link: _extractStepVideoLink(step),
+          isCompleted: step['isCompleted'] == true,
+          directImageUrl: (picId != null && picId.isNotEmpty)
               ? 'https://static.arasaac.org/pictograms/$picId/${picId}_500.png'
-              : null,
+              : (step['imageUrl'] ?? step['directImageUrl'])?.toString(),
         );
       }
       final String text = step.toString();
@@ -602,6 +682,9 @@ class _ScheduleViewWeeklyPageState extends State<ScheduleViewWeeklyPage> {
           initialCompletedSteps: task.completedSteps,
           totalStepsCount: task.totalSteps,
           initialIsCompletedInApi: task.isCompletedInApi,
+          isTeacherStudentView: widget.studentId != null,
+          originVirtualTaskId: task.originVirtualTaskId,
+          hideBottomActionButton: widget.studentId != null,
         ),
       ),
     );

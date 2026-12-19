@@ -139,10 +139,32 @@ class _AddTaskPageState extends State<AddTaskPage> {
     super.dispose();
   }
 
-  bool _isValidStepLink(String rawLink) {
+  static final RegExp _youtubeUrlRegex = RegExp(
+    r'''^(?:https?:\/\/)?(?:(?:www\.|m\.)?youtube\.com|youtu\.be|(?:www\.)?youtube-nocookie\.com)(?=[\/?#]|$)[^\s<>"']*$''',
+    caseSensitive: false,
+  );
+
+  String? _normalizeVideoLink(String rawLink) {
     final String trimmed = rawLink.trim();
-    if (trimmed.isEmpty) return true;
-    final Uri? uri = Uri.tryParse(trimmed);
+    if (trimmed.isEmpty) return null;
+    final RegExp prefixRegex = RegExp(
+      r'^(https?:\/\/)?([^\/?#]+)',
+      caseSensitive: false,
+    );
+    return trimmed.replaceFirstMapped(
+      prefixRegex,
+          (m) =>
+      '${(m.group(1) ?? '').toLowerCase()}${(m.group(2) ?? '').toLowerCase()}',
+    );
+  }
+
+  bool _isValidStepLink(String rawLink) {
+    final String? normalized = _normalizeVideoLink(rawLink);
+    if (normalized == null) return true;
+    if (_isAnyVirtualTask) {
+      return _youtubeUrlRegex.hasMatch(normalized);
+    }
+    final Uri? uri = Uri.tryParse(normalized);
     if (uri == null) return false;
     final String scheme = uri.scheme.toLowerCase();
     return (scheme == 'http' || scheme == 'https') && uri.host.isNotEmpty;
@@ -154,9 +176,17 @@ class _AddTaskPageState extends State<AddTaskPage> {
       }) {
     final String prefix = planTitle != null ? 'En "$planTitle", ' : '';
     for (int i = 0; i < stepItems.length; i++) {
+      final String stepText = stepItems[i].textController.text.trim();
       final String link = stepItems[i].linkController.text.trim();
+      if (link.isEmpty) continue;
+
+      if (stepText.isEmpty) {
+        return '${prefix}añade un nombre al paso ${i + 1} antes de guardar su vídeo';
+      }
       if (!_isValidStepLink(link)) {
-        return '${prefix}el enlace del paso ${i + 1} no es válido (usa http:// o https://)';
+        return _isAnyVirtualTask
+            ? '${prefix}el vídeo del paso ${i + 1} debe ser un enlace válido de YouTube'
+            : '${prefix}el enlace del paso ${i + 1} no es válido (usa http:// o https://)';
       }
     }
     return null;
@@ -450,6 +480,8 @@ class _AddTaskPageState extends State<AddTaskPage> {
             .trim();
         final int startMin = (totalMinutes * i) ~/ validSteps.length;
         final int endMin = (totalMinutes * (i + 1)) ~/ validSteps.length;
+        final String? videoLink =
+        _normalizeVideoLink(stepItem.linkController.text);
 
         final bool ok = await manager.addVirtualTaskStep(
           virtualTaskId: createdId,
@@ -457,6 +489,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
           pictogramId: picId.isEmpty ? '1' : picId,
           beginTime: _minutesToSqlTime(startMin),
           endTime: _minutesToSqlTime(endMin),
+          videoLink: videoLink,
         );
 
         if (!ok) failedSteps++;
@@ -510,6 +543,8 @@ class _AddTaskPageState extends State<AddTaskPage> {
           final int startMin = (totalMinutes * sIdx) ~/ planStepItems.length;
           final int endMin =
               (totalMinutes * (sIdx + 1)) ~/ planStepItems.length;
+          final String? videoLink =
+          _normalizeVideoLink(stepItem.linkController.text);
 
           final bool stepOk = await manager.addVirtualTaskStep(
             virtualTaskId: altTaskId,
@@ -517,6 +552,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
             pictogramId: picId.isEmpty ? '1' : picId,
             beginTime: _minutesToSqlTime(startMin),
             endTime: _minutesToSqlTime(endMin),
+            videoLink: videoLink,
           );
 
           if (!stepOk) failedSteps++;
@@ -1252,6 +1288,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                   title: 'Pasos a seguir',
                   items: _steps,
                   showPictogramSelector: !_isStudent,
+                  showVideoLink: !_isStudent,
                   onAdd: () {
                     HapticFeedback.lightImpact();
                     setState(() {
@@ -1339,6 +1376,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
     required VoidCallback onRemove,
     Color? rowColor,
     bool showPictogramSelector = true,
+    bool showVideoLink = true,
   }) {
     final bool hasMedia =
         item.pictogram != null || item.customImageBytes != null;
@@ -1400,42 +1438,72 @@ class _AddTaskPageState extends State<AddTaskPage> {
                 ),
               ],
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.85),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.link_rounded,
-                    size: 18,
-                    color: Colors.black54,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextFormField(
-                      controller: item.linkController,
-                      enabled: !_isSaving,
-                      keyboardType: TextInputType.url,
-                      maxLength: 500,
-                      decoration: const InputDecoration(
-                        hintText: 'Enlace del paso (opcional, https://...)',
-                        counterText: '',
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 8),
-                      ),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Colors.black87,
+            if (showVideoLink)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.85),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.ondemand_video_rounded,
+                      size: 18,
+                      color: Colors.black54,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextFormField(
+                        controller: item.linkController,
+                        enabled: !_isSaving,
+                        keyboardType: TextInputType.url,
+                        textCapitalization: TextCapitalization.none,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        maxLength: 500,
+                        decoration: const InputDecoration(
+                          hintText:
+                          'Vídeo de YouTube (opcional, https://youtu.be/...)',
+                          counterText: '',
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(vertical: 8),
+                        ),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.black87,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: item.linkController,
+                      builder: (_, value, __) {
+                        if (value.text.isEmpty || _isSaving) {
+                          return const SizedBox.shrink();
+                        }
+                        return IconButton(
+                          tooltip: 'Quitar vídeo',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 28,
+                            minHeight: 28,
+                          ),
+                          icon: const Icon(
+                            Icons.close,
+                            size: 16,
+                            color: Colors.black54,
+                          ),
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            item.linkController.clear();
+                          },
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
             if (showPictogramSelector) ...[
               const SizedBox(height: 8),
               Container(
@@ -1474,6 +1542,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
     required VoidCallback onAdd,
     required Function(int) onRemove,
     bool showPictogramSelector = true,
+    bool showVideoLink = true,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1502,6 +1571,7 @@ class _AddTaskPageState extends State<AddTaskPage> {
                   item: items[index] as TaskStepItem,
                   index: index,
                   showPictogramSelector: showPictogramSelector,
+                  showVideoLink: showVideoLink,
                   onRemove: () => onRemove(index),
                 );
               }),

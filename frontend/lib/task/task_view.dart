@@ -14,6 +14,7 @@ import '../components/sounds.dart';
 import 'alternative_task_menu.dart';
 import 'editar_tarea_virtual.dart';
 import 'task_emotion.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class TaskStepViewItem {
   final String text;
@@ -83,6 +84,8 @@ class TaskViewPage extends StatefulWidget {
   final String? durationLabel;
   final bool hideBottomActionButton;
   final bool showStudentAssignedActions;
+  final bool isTeacherStudentView;
+  final int? originVirtualTaskId;
 
   const TaskViewPage({
     super.key,
@@ -106,6 +109,8 @@ class TaskViewPage extends StatefulWidget {
     this.durationLabel,
     this.hideBottomActionButton = false,
     this.showStudentAssignedActions = false,
+    this.isTeacherStudentView = false,
+    this.originVirtualTaskId,
   });
 
   @override
@@ -148,6 +153,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
 
   /// Solo editable si la hora actual está dentro de la franja [beginDateTime, endDateTime].
   bool get _isInProgress {
+    if (widget.isTeacherStudentView) return false;
     if (widget.beginDateTime == null || widget.endDateTime == null) {
       return false;
     }
@@ -157,6 +163,9 @@ class _TaskViewPageState extends State<TaskViewPage> {
   }
 
   String? get _readOnlyNotice {
+    if (widget.isTeacherStudentView) {
+      return 'Vista del profesor (solo lectura)';
+    }
     if (widget.weekdaysLabel != null || widget.durationLabel != null) {
       return null;
     }
@@ -208,6 +217,55 @@ class _TaskViewPageState extends State<TaskViewPage> {
     return null;
   }
 
+  String? _extractStepVideoLink(Map s) {
+    final dynamic raw = s['videoLink'] ??
+        s['video_link'] ??
+        s['link'] ??
+        s['url'] ??
+        s['videoUrl'] ??
+        s['stepLink'] ??
+        s['linkUrl'];
+    final String trimmed = (raw ?? '').toString().trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  void _mergeStepLinks(
+      List<TaskStepViewItem> targetSteps,
+      dynamic rawSourceSteps,
+      ) {
+    if (targetSteps.isEmpty || rawSourceSteps is! List) return;
+    final List<TaskStepViewItem> parsedSource = _parseStepsList(rawSourceSteps);
+    if (parsedSource.isEmpty) return;
+
+    final Map<String, TaskStepViewItem> byName = {
+      for (final s in parsedSource)
+        if (s.text.trim().isNotEmpty) s.text.trim().toLowerCase(): s,
+    };
+
+    for (int i = 0; i < targetSteps.length; i++) {
+      final TaskStepViewItem current = targetSteps[i];
+      if (current.hasLink) continue;
+
+      TaskStepViewItem? match = byName[current.text.trim().toLowerCase()];
+      if (match == null &&
+          parsedSource.length == targetSteps.length &&
+          i < parsedSource.length) {
+        match = parsedSource[i];
+      }
+
+      if (match != null && match.hasLink) {
+        targetSteps[i] = TaskStepViewItem(
+          text: current.text,
+          keyword: current.keyword,
+          link: match.link,
+          isCompleted: current.isCompleted,
+          pictogram: current.pictogram,
+          directImageUrl: current.directImageUrl ?? match.directImageUrl,
+        );
+      }
+    }
+  }
+
   List<TaskStepViewItem> _parseStepsList(dynamic rawSteps,
       {bool markCompleted = false}) {
     if (rawSteps is! List) return [];
@@ -219,17 +277,11 @@ class _TaskViewPageState extends State<TaskViewPage> {
         final String? pictoId =
         (s['pictogramId'] ?? s['pictogram_id'] ?? s['pictogram'])
             ?.toString();
-        final String? rawLink = (s['link'] ??
-            s['url'] ??
-            s['videoUrl'] ??
-            s['stepLink'] ??
-            s['linkUrl'])
-            ?.toString()
-            .trim();
+        final String? rawLink = _extractStepVideoLink(s);
         return TaskStepViewItem(
           text: text,
           keyword: text.toLowerCase(),
-          link: (rawLink != null && rawLink.isNotEmpty) ? rawLink : null,
+          link: rawLink,
           isCompleted: markCompleted || (s['isCompleted'] == true),
           directImageUrl: (pictoId != null && pictoId.isNotEmpty)
               ? 'https://static.arasaac.org/pictograms/$pictoId/${pictoId}_300.png'
@@ -293,7 +345,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
         widget.initialSteps != null && widget.initialSteps!.isNotEmpty;
 
     if (hasInitialSteps) {
-      _steps = widget.initialSteps!;
+      _steps = List<TaskStepViewItem>.from(widget.initialSteps!);
       if (_isCompletedInApi) {
         for (final step in _steps) {
           step.isCompleted = true;
@@ -302,9 +354,141 @@ class _TaskViewPageState extends State<TaskViewPage> {
     }
 
     if (widget.taskId != null) {
-      final bool ok = await _taskManager.getTaskDetails(widget.taskId!);
-      final Map<String, dynamic> details =
-      ok ? _taskManager.tareaActual : const <String, dynamic>{};
+      // 1. PROFESOR gestionando una tarea virtual
+      if (widget.isVirtualTaskManagement) {
+        final rawDetails =
+        await _professionalManager.getVirtualTaskDetails(widget.taskId!);
+        final Map<String, dynamic> details = rawDetails is Map
+            ? Map<String, dynamic>.from(rawDetails)
+            : const <String, dynamic>{};
+
+        if (details['steps'] is List) {
+          if (hasInitialSteps) {
+            _mergeStepLinks(_steps, details['steps']);
+          } else {
+            _steps = _parseStepsList(details['steps']);
+          }
+        }
+
+        if (_originalPlans.isEmpty && details.isNotEmpty) {
+          final chain =
+          await _professionalManager.getVirtualTaskAlternativeChain(
+            widget.taskId!,
+            rootDetails: details,
+          );
+          if (chain.isNotEmpty) {
+            _originalPlans = _parseAlternativePlansFromMap({
+              'alternativePlans': chain,
+            });
+          }
+        }
+
+        await _loadArasaacPictograms();
+        return;
+      }
+
+      // 2. PROFESOR viendo una tarea del horario de un alumno (solo lectura)
+      if (widget.isTeacherStudentView) {
+        Map<String, dynamic> details = const <String, dynamic>{};
+        int? originVtId = widget.originVirtualTaskId;
+
+        if (!hasInitialSteps || _steps.any((s) => !s.hasLink) || originVtId == null) {
+          final bool ok = await _taskManager.getTaskDetails(widget.taskId!);
+          if (ok) {
+            details = Map<String, dynamic>.from(_taskManager.tareaActual);
+            originVtId ??= int.tryParse(
+              (details['originId'] ??
+                  details['originVtId'] ??
+                  details['origin_vt_id'] ??
+                  details['virtualTaskId'] ??
+                  details['virtual_task_id'] ??
+                  '')
+                  .toString(),
+            );
+          } else {
+            debugPrint(
+              '[TaskViewPage] Profesor: getTaskDetails(${widget.taskId}) falló: ${_taskManager.lastError}',
+            );
+          }
+        }
+
+        if (details['steps'] is List && (details['steps'] as List).isNotEmpty) {
+          if (hasInitialSteps) {
+            _mergeStepLinks(_steps, details['steps']);
+          } else {
+            _steps = _parseStepsList(
+              details['steps'],
+              markCompleted: _isCompletedInApi,
+            );
+          }
+        }
+
+        Map<String, dynamic>? originVtDetails;
+        if (originVtId != null) {
+          final rawVt =
+          await _professionalManager.getVirtualTaskDetails(originVtId);
+          if (rawVt is Map) {
+            originVtDetails = Map<String, dynamic>.from(rawVt);
+          } else {
+            debugPrint(
+              '[TaskViewPage] Profesor: getVirtualTaskDetails($originVtId) no devolvió datos',
+            );
+          }
+        }
+
+        if (originVtDetails != null && originVtDetails['steps'] is List) {
+          if (_steps.isEmpty) {
+            _steps = _parseStepsList(
+              originVtDetails['steps'],
+              markCompleted: _isCompletedInApi,
+            );
+          } else if (_steps.any((s) => !s.hasLink)) {
+            _mergeStepLinks(_steps, originVtDetails['steps']);
+          }
+        }
+
+        if (_originalPlans.isEmpty && originVtId != null) {
+          final chain =
+          await _professionalManager.getVirtualTaskAlternativeChain(
+            originVtId,
+            rootDetails: originVtDetails,
+          );
+          if (chain.isNotEmpty) {
+            _originalPlans = _parseAlternativePlansFromMap({
+              'alternativePlans': chain,
+            });
+          }
+        }
+
+        debugPrint(
+          '[TaskViewPage] Profesor taskId=${widget.taskId} originVtId=$originVtId pasos=${_steps.length}',
+        );
+        await _loadArasaacPictograms();
+        return;
+      }
+
+      // 2. ALUMNO (previsualización de tarea virtual o tarea real asignada)
+      final bool isStudentVirtualPreview = widget.beginDateTime == null &&
+          widget.endDateTime == null &&
+          (widget.weekdaysLabel != null || widget.durationLabel != null);
+
+      Map<String, dynamic> details = const <String, dynamic>{};
+      Map<String, dynamic>? cachedOriginVt;
+
+      if (isStudentVirtualPreview) {
+        final rawPool =
+        await _taskManager.getStudentVirtualTaskPoolDetails(widget.taskId!);
+        if (rawPool is Map) {
+          details = Map<String, dynamic>.from(rawPool);
+          cachedOriginVt = details;
+        } else {
+          final bool ok = await _taskManager.getTaskDetails(widget.taskId!);
+          if (ok) details = _taskManager.tareaActual;
+        }
+      } else {
+        final bool ok = await _taskManager.getTaskDetails(widget.taskId!);
+        if (ok) details = _taskManager.tareaActual;
+      }
 
       final int? originVtId = int.tryParse(
         (details['originId'] ??
@@ -313,84 +497,130 @@ class _TaskViewPageState extends State<TaskViewPage> {
             details['virtualTaskId'] ??
             '')
             .toString(),
-      );
+      ) ??
+          (isStudentVirtualPreview ? widget.taskId : null);
 
-      if (_originalPlans.isEmpty) {
-        var apiPlans = _parseAlternativePlansFromMap(details);
-        if (apiPlans.isEmpty && originVtId != null) {
-          final chain = await _taskManager
-              .getStudentVirtualTaskAlternativeChain(originVtId);
-          if (chain.isNotEmpty) {
-            apiPlans = _parseAlternativePlansFromMap({
-              'alternativePlans': chain,
-            });
-          }
-        }
-        if (apiPlans.isNotEmpty) {
-          _originalPlans = apiPlans;
-        }
-      }
-
-      // Restaura los planes ya intentados y el plan activo desde StudentTaskManager
-      final attemptedIds =
-      _taskManager.getAttemptedAlternativeVtIds(widget.taskId!);
-      final attemptedTitles =
-      _taskManager.getAttemptedAlternativeTitles(widget.taskId!);
-      final activeOverride =
-      _taskManager.getActiveAlternativeOverride(widget.taskId!);
-
-      for (int i = 0; i < _originalPlans.length; i++) {
-        final plan = _originalPlans[i];
-        final int? planVtId = int.tryParse(plan.id ?? '');
-        final String normTitle = plan.title.trim().toLowerCase();
-
-        if ((planVtId != null && attemptedIds.contains(planVtId)) ||
-            attemptedTitles.contains(normTitle)) {
-          _attemptedPlanIndices.add(i);
-        }
-
-        if (activeOverride != null &&
-            ((activeOverride.vtId != null &&
-                planVtId == activeOverride.vtId) ||
-                activeOverride.title.trim().toLowerCase() == normTitle)) {
-          _activePlanIndex = i;
-        }
-      }
-
-      if (!hasInitialSteps) {
-        if (activeOverride != null && activeOverride.steps.isNotEmpty) {
-          _steps = _parseStepsList(
-            activeOverride.steps,
-            markCompleted: _isCompletedInApi,
-          );
-        } else if (details['steps'] is List &&
-            (details['steps'] as List).isNotEmpty) {
-          _steps = _parseStepsList(
-            details['steps'],
-            markCompleted: _isCompletedInApi,
-          );
-        } else if (originVtId != null) {
-          final vtDetails =
-          await _taskManager.getStudentVirtualTaskPoolDetails(originVtId);
-          if (vtDetails != null && vtDetails['steps'] is List) {
-            _steps = _parseStepsList(
-              vtDetails['steps'],
-              markCompleted: _isCompletedInApi,
-            );
-          }
-        }
-      }
+      Future? fetchOriginVtDetails() async {
+    if (originVtId == null) return null;
+    if (cachedOriginVt != null) return cachedOriginVt;
+    final raw =
+    await _taskManager.getStudentVirtualTaskPoolDetails(originVtId);
+    if (raw is Map) {
+    cachedOriginVt = Map<String, dynamic>.from(raw);
     }
+    return cachedOriginVt;
+    }
+
+    if (_originalPlans.isEmpty) {
+    var apiPlans = _parseAlternativePlansFromMap(details);
+    if (apiPlans.isEmpty && originVtId != null) {
+    final rootVt = await fetchOriginVtDetails();
+    final chain =
+    await _taskManager.getStudentVirtualTaskAlternativeChain(
+    originVtId,
+    rootDetails: rootVt,
+    );
+    if (chain.isNotEmpty) {
+    apiPlans = _parseAlternativePlansFromMap({
+    'alternativePlans': chain,
+    });
+    }
+    }
+    if (apiPlans.isNotEmpty) {
+    _originalPlans = apiPlans;
+    }
+    }
+
+    // Restaura los planes ya intentados y el plan activo desde StudentTaskManager
+    final attemptedIds =
+    _taskManager.getAttemptedAlternativeVtIds(widget.taskId!);
+    final attemptedTitles =
+    _taskManager.getAttemptedAlternativeTitles(widget.taskId!);
+    final activeOverride =
+    _taskManager.getActiveAlternativeOverride(widget.taskId!);
+
+    for (int i = 0; i < _originalPlans.length; i++) {
+    final plan = _originalPlans[i];
+    final int? planVtId = int.tryParse(plan.id ?? '');
+    final String normTitle = plan.title.trim().toLowerCase();
+
+    if ((planVtId != null && attemptedIds.contains(planVtId)) ||
+    attemptedTitles.contains(normTitle)) {
+    _attemptedPlanIndices.add(i);
+    }
+
+    if (activeOverride != null &&
+    ((activeOverride.vtId != null &&
+    planVtId == activeOverride.vtId) ||
+    activeOverride.title.trim().toLowerCase() == normTitle)) {
+    _activePlanIndex = i;
+    }
+    }
+
+    if (hasInitialSteps) {
+    if (details['steps'] is List) {
+    _mergeStepLinks(_steps, details['steps']);
+    }
+    } else {
+    if (activeOverride != null && activeOverride.steps.isNotEmpty) {
+    _steps = _parseStepsList(
+    activeOverride.steps,
+    markCompleted: _isCompletedInApi,
+    );
+    } else if (details['steps'] is List &&
+    (details['steps'] as List).isNotEmpty) {
+    _steps = _parseStepsList(
+    details['steps'],
+    markCompleted: _isCompletedInApi,
+    );
+    } else if (originVtId != null) {
+    final vtDetails = await fetchOriginVtDetails();
+    if (vtDetails != null && vtDetails['steps'] is List) {
+    _steps = _parseStepsList(
+    vtDetails['steps'],
+    markCompleted: _isCompletedInApi,
+    );
+    }
+    }
+    }
+
+    // Si algún paso sigue sin enlace, lo completamos desde la tarea virtual origen o el plan activo
+    final bool missingAnyLink =
+    _steps.isEmpty || _steps.any((s) => !s.hasLink);
+    if (missingAnyLink) {
+    if (activeOverride != null && activeOverride.vtId != null) {
+    final rawAltVt = await _taskManager
+        .getStudentVirtualTaskPoolDetails(activeOverride.vtId!);
+    if (rawAltVt is Map && rawAltVt['steps'] is List) {
+    _mergeStepLinks(_steps, rawAltVt['steps']);
+    _persistActivePlanStepsIfNeeded();
+    }
+    } else if (originVtId != null) {
+    final vtDetails = await fetchOriginVtDetails();
+    if (vtDetails != null && vtDetails['steps'] is List) {
+    if (_steps.isEmpty) {
+    _steps = _parseStepsList(
+    vtDetails['steps'],
+    markCompleted: _isCompletedInApi,
+    );
+    } else {
+    _mergeStepLinks(_steps, vtDetails['steps']);
+    }
+    }
+    }
+    }
+  }
 
     await _loadArasaacPictograms();
   }
 
   Future<void> _reloadVirtualTaskFromApi() async {
     if (widget.taskId == null) return;
-    final details = await _professionalManager.getVirtualTaskDetails(
+    final rawDetails = await _professionalManager.getVirtualTaskDetails(
       widget.taskId!,
     );
-    if (!mounted || details is! Map) return;
+    if (!mounted || rawDetails is! Map) return;
+    final details = Map<String, dynamic>.from(rawDetails);
 
     final String newTitle =
     (details['title'] ?? _currentTitle).toString().trim();
@@ -409,14 +639,27 @@ class _TaskViewPageState extends State<TaskViewPage> {
     final List<TaskStepViewItem> loadedSteps =
     _parseStepsList(details['steps']);
 
+    final chain = await _professionalManager.getVirtualTaskAlternativeChain(
+      widget.taskId!,
+      rootDetails: details,
+    );
+    if (!mounted) return;
+
+    final List<AlternativePlanViewItem> loadedPlans = chain.isNotEmpty
+        ? _parseAlternativePlansFromMap({'alternativePlans': chain})
+        : <AlternativePlanViewItem>[];
+
     setState(() {
       _currentTitle = newTitle.isNotEmpty ? newTitle : _currentTitle;
       _currentWeekdaysLabel = newWeekdays ?? _currentWeekdaysLabel;
       _currentThumbnailBytes = newThumbBytes;
       _steps = loadedSteps;
+      _originalPlans = loadedPlans;
       _currentPage = 0;
       _wasModified = true;
     });
+
+    await _loadArasaacPictograms();
   }
 
   Future<void> _loadArasaacPictograms() async {
@@ -813,8 +1056,14 @@ class _TaskViewPageState extends State<TaskViewPage> {
     final String rawLink = (step.link ?? '').trim();
     if (rawLink.isEmpty) return;
 
-    final Uri? uri = Uri.tryParse(rawLink);
-    if (uri == null || !uri.hasScheme) {
+    final String candidate =
+    rawLink.contains('://') ? rawLink : 'https://$rawLink';
+    final Uri? uri = Uri.tryParse(candidate);
+
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty) {
+      debugPrint('[TaskViewPage] Enlace inválido en paso $numeroPaso: "$rawLink"');
       if (!mounted) return;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -827,9 +1076,23 @@ class _TaskViewPageState extends State<TaskViewPage> {
       return;
     }
 
-    // Si tienes `url_launcher` en pubspec.yaml, importa `package:url_launcher/url_launcher.dart`
-    // y usa: await launchUrl(uri, mode: LaunchMode.externalApplication);
-    await Clipboard.setData(ClipboardData(text: rawLink));
+    String? lastError;
+    for (final mode in const [
+      LaunchMode.externalApplication,
+      LaunchMode.inAppBrowserView,
+      LaunchMode.platformDefault,
+    ]) {
+      try {
+        final bool opened = await launchUrl(uri, mode: mode);
+        if (opened) return;
+        debugPrint('[TaskViewPage] launchUrl devolvió false ($mode) para $uri');
+      } catch (e) {
+        lastError = e.toString();
+        debugPrint('[TaskViewPage] Error en launchUrl ($mode) para $uri: $e');
+      }
+    }
+
+    await Clipboard.setData(ClipboardData(text: uri.toString()));
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -840,14 +1103,16 @@ class _TaskViewPageState extends State<TaskViewPage> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Paso $numeroPaso · Enlace copiado: $rawLink',
+                lastError != null
+                    ? 'Error al abrir vídeo ($numeroPaso). Enlace copiado.'
+                    : 'No se pudo abrir el vídeo del paso $numeroPaso. Enlace copiado.',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
         ),
-        backgroundColor: AppColors.primaryLilac,
+        backgroundColor: Colors.orange,
         duration: const Duration(seconds: 3),
       ),
     );
@@ -1260,13 +1525,25 @@ class _TaskViewPageState extends State<TaskViewPage> {
                               ),
                               InkWell(
                                 onTap: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                          'Reproduciendo vídeo explicativo...'),
-                                      duration: Duration(seconds: 1),
-                                    ),
-                                  );
+                                  final int firstVideoIndex =
+                                  _steps.indexWhere((s) => s.hasLink);
+                                  if (firstVideoIndex >= 0) {
+                                    _abrirEnlacePaso(
+                                      _steps[firstVideoIndex],
+                                      firstVideoIndex + 1,
+                                    );
+                                  } else {
+                                    ScaffoldMessenger.of(context)
+                                        .hideCurrentSnackBar();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Esta tarea no tiene vídeos asociados',
+                                        ),
+                                        duration: Duration(seconds: 2),
+                                      ),
+                                    );
+                                  }
                                 },
                                 child: SizedBox(
                                   width: 44,

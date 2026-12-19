@@ -26,21 +26,25 @@ export let VirtualTaskChanges = {};
 
 /**
  * Elimina el identificador de origen (_source identifier_, parámetro `si=`) en enlaces de YouTube.
- * @param {string | undefined} videoLink 
+ * @param {string | null | undefined} videoLink 
  */
 function sanitizeYoutubeLink(videoLink) {
-    if(videoLink === undefined) {
+    if (videoLink === undefined || videoLink === null) {
+        return null;
+    }
+    const trimmed = videoLink.trim();
+    if (trimmed === '') {
         return null;
     }
     // Hace match si el parámetro `si` es el primer parámetro y existe otro
     const SOURCE_IDENT_REGEX_FIRST_PARAM = /\?si=[A-Za-z0-9_-]+&/;
     // Hace match para cualquier otro `si`, en caso de que el primero falle.
-    const SOURCE_IDENT_REGEX = /[?&]si=[A-Za-z0-9_-]+/; 
-    const firstParamMatch = videoLink.match(SOURCE_IDENT_REGEX_FIRST_PARAM);
-    if(firstParamMatch !== null) {
-        videoLink.replace(firstParamMatch[0], '?');
+    const SOURCE_IDENT_REGEX = /[?&]si=[A-Za-z0-9_-]+/;
+    const firstParamMatch = trimmed.match(SOURCE_IDENT_REGEX_FIRST_PARAM);
+    if (firstParamMatch !== null) {
+        return trimmed.replace(firstParamMatch[0], '?');
     } else {
-        return videoLink.replace(SOURCE_IDENT_REGEX, '');
+        return trimmed.replace(SOURCE_IDENT_REGEX, '');
     }
 }
 

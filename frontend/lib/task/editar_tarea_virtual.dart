@@ -15,16 +15,23 @@ import '../components/pictogram_selector_block.dart';
 
 class _EditableStepItem {
   TextEditingController textController;
+  TextEditingController linkController;
   ArasaacPictogram? pictogram;
   Uint8List? customImageBytes;
   String? preservedPictogramId;
 
   _EditableStepItem({
     required this.textController,
+    TextEditingController? linkController,
     this.pictogram,
     this.customImageBytes,
     this.preservedPictogramId,
-  });
+  }) : linkController = linkController ?? TextEditingController();
+
+  void dispose() {
+    textController.dispose();
+    linkController.dispose();
+  }
 }
 
 class _EditableAlternativePlanItem {
@@ -51,7 +58,7 @@ class _EditableAlternativePlanItem {
   void dispose() {
     titleController.dispose();
     for (final s in steps) {
-      s.textController.dispose();
+      s.dispose();
     }
   }
 }
@@ -131,7 +138,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
     _nameController.removeListener(_onFormChanged);
     _nameController.dispose();
     for (final step in _steps) {
-      step.textController.dispose();
+      step.dispose();
     }
     for (final plan in _alternativePlans) {
       plan.dispose();
@@ -140,6 +147,62 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
       ctrl.dispose();
     }
     super.dispose();
+  }
+
+  static final RegExp _youtubeUrlRegex = RegExp(
+    r'''^(?:https?:\/\/)?(?:(?:www\.|m\.)?youtube\.com|youtu\.be|(?:www\.)?youtube-nocookie\.com)(?=[\/?#]|$)[^\s<>"']*$''',
+    caseSensitive: false,
+  );
+
+  String _extractStepVideoLink(Map rawStep) {
+    final dynamic raw = rawStep['videoLink'] ??
+        rawStep['video_link'] ??
+        rawStep['link'] ??
+        rawStep['url'] ??
+        rawStep['videoUrl'] ??
+        rawStep['stepLink'] ??
+        rawStep['linkUrl'];
+    return (raw ?? '').toString().trim();
+  }
+
+  String? _normalizeVideoLink(String rawLink) {
+    final String trimmed = rawLink.trim();
+    if (trimmed.isEmpty) return null;
+    final RegExp prefixRegex = RegExp(
+      r'^(https?:\/\/)?([^\/?#]+)',
+      caseSensitive: false,
+    );
+    return trimmed.replaceFirstMapped(
+      prefixRegex,
+          (m) =>
+      '${(m.group(1) ?? '').toLowerCase()}${(m.group(2) ?? '').toLowerCase()}',
+    );
+  }
+
+  bool _isValidStepLink(String rawLink) {
+    final String? normalized = _normalizeVideoLink(rawLink);
+    if (normalized == null) return true;
+    return _youtubeUrlRegex.hasMatch(normalized);
+  }
+
+  String? _validateStepItemsLinks(
+      List<_EditableStepItem> stepItems, {
+        String? planTitle,
+      }) {
+    final String prefix = planTitle != null ? 'En "$planTitle", ' : '';
+    for (int i = 0; i < stepItems.length; i++) {
+      final String stepText = stepItems[i].textController.text.trim();
+      final String link = stepItems[i].linkController.text.trim();
+      if (link.isEmpty) continue;
+
+      if (stepText.isEmpty) {
+        return '${prefix}añade un nombre al paso ${i + 1} antes de guardar su vídeo';
+      }
+      if (!_isValidStepLink(link)) {
+        return '${prefix}el vídeo del paso ${i + 1} debe ser un enlace válido de YouTube';
+      }
+    }
+    return null;
   }
 
   DateTime _parseSqlBeginTime(String? rawTime) {
@@ -271,7 +334,8 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
     final dynamic rawSteps = data['steps'];
     if (rawSteps is List) {
       for (final old in _steps) {
-        old.textController.dispose();
+        _controllersToDispose.add(old.textController);
+        _controllersToDispose.add(old.linkController);
       }
       _steps.clear();
       _originalStepNames.clear();
@@ -286,11 +350,13 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
           (item['pictogramId'] ?? item['pictogram'] ?? '')
               .toString()
               .trim();
+          final String videoLink = _extractStepVideoLink(item);
 
           if (name.isNotEmpty) {
             _originalStepNames.add(name);
             final stepItem = _EditableStepItem(
               textController: TextEditingController(text: name),
+              linkController: TextEditingController(text: videoLink),
               preservedPictogramId: pictoId.isNotEmpty ? pictoId : null,
             );
             _steps.add(stepItem);
@@ -314,27 +380,6 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         int.tryParse((data['classId'] ?? data['class_id'] ?? '').toString());
   }
 
-  Future<void> _hydrateStepPictogramPreview(
-      _EditableStepItem item,
-      String pictoId,
-      ) async {
-    try {
-      final url = Uri.parse(
-        'https://static.arasaac.org/pictograms/$pictoId/${pictoId}_300.png',
-      );
-      final response = await http.get(url);
-      if (response.statusCode == 200 &&
-          mounted &&
-          item.pictogram == null &&
-          item.customImageBytes == null &&
-          item.preservedPictogramId == pictoId) {
-        setState(() {
-          item.customImageBytes = response.bodyBytes;
-        });
-      }
-    } catch (_) {}
-  }
-
   Future<void> _loadTaskDetails() async {
     setState(() => _isLoading = true);
 
@@ -353,7 +398,11 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
       }
 
       for (final oldPlan in _alternativePlans) {
-        oldPlan.dispose();
+        _controllersToDispose.add(oldPlan.titleController);
+        for (final s in oldPlan.steps) {
+          _controllersToDispose.add(s.textController);
+          _controllersToDispose.add(s.linkController);
+        }
       }
       _alternativePlans.clear();
       _removedAlternativePlanIds.clear();
@@ -369,14 +418,22 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         if (altMap['steps'] is List) {
           for (final rawStep in (altMap['steps'] as List)) {
             if (rawStep is Map) {
-              final String sName =
-              (rawStep['stepName'] ?? '').toString().trim();
+              final String sName = (rawStep['stepName'] ??
+                  rawStep['step'] ??
+                  rawStep['name'] ??
+                  '')
+                  .toString()
+                  .trim();
               final String picId =
-              (rawStep['pictogramId'] ?? '').toString().trim();
+              (rawStep['pictogramId'] ?? rawStep['pictogram'] ?? '')
+                  .toString()
+                  .trim();
+              final String videoLink = _extractStepVideoLink(rawStep);
               if (sName.isNotEmpty) {
                 altOrigNames.add(sName);
                 final stepItem = _EditableStepItem(
                   textController: TextEditingController(text: sName),
+                  linkController: TextEditingController(text: videoLink),
                   preservedPictogramId: picId.isNotEmpty ? picId : null,
                 );
                 altSteps.add(stepItem);
@@ -415,6 +472,27 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
       }
       _isLoading = false;
     });
+  }
+
+  Future<void> _hydrateStepPictogramPreview(
+      _EditableStepItem item,
+      String pictoId,
+      ) async {
+    try {
+      final url = Uri.parse(
+        'https://static.arasaac.org/pictograms/$pictoId/${pictoId}_300.png',
+      );
+      final response = await http.get(url);
+      if (response.statusCode == 200 &&
+          mounted &&
+          item.pictogram == null &&
+          item.customImageBytes == null &&
+          item.preservedPictogramId == pictoId) {
+        setState(() {
+          item.customImageBytes = response.bodyBytes;
+        });
+      }
+    } catch (_) {}
   }
 
   void _aplicarPictogramaSeleccionado(
@@ -515,6 +593,17 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
       return;
     }
 
+    final String? mainLinkError = _validateStepItemsLinks(_steps);
+    if (mainLinkError != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(mainLinkError),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     final List<_EditableStepItem> nonEmptyStepItems = _steps
         .where((item) => item.textController.text.trim().isNotEmpty)
         .toList();
@@ -553,11 +642,14 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
       final List<_EditableStepItem> planSteps = plan.steps
           .where((s) => s.textController.text.trim().isNotEmpty)
           .toList();
+      final bool hasAnyPlanLink =
+      plan.steps.any((s) => s.linkController.text.trim().isNotEmpty);
 
       if (planTitle.isEmpty &&
           plan.pictogram == null &&
           plan.customImageBytes == null &&
-          planSteps.isEmpty) {
+          planSteps.isEmpty &&
+          !hasAnyPlanLink) {
         continue;
       }
 
@@ -565,6 +657,20 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         messenger.showSnackBar(
           SnackBar(
             content: Text('Introduce un nombre para el Plan ${i + 1}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      final String? planLinkError = _validateStepItemsLinks(
+        plan.steps,
+        planTitle: planTitle,
+      );
+      if (planLinkError != null) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(planLinkError),
             backgroundColor: Colors.red,
           ),
         );
@@ -689,6 +795,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
           pictogramId: picId.isEmpty ? '1' : picId,
           beginTime: stepBeginTime,
           endTime: stepEndTime,
+          videoLink: _normalizeVideoLink(stepItem.linkController.text),
         );
 
         if (!ok) failedSteps++;
@@ -704,11 +811,14 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         final List<_EditableStepItem> planSteps = plan.steps
             .where((s) => s.textController.text.trim().isNotEmpty)
             .toList();
+        final bool hasAnyPlanLink =
+        plan.steps.any((s) => s.linkController.text.trim().isNotEmpty);
 
         if (planTitle.isEmpty &&
             plan.pictogram == null &&
             plan.customImageBytes == null &&
-            planSteps.isEmpty) {
+            planSteps.isEmpty &&
+            !hasAnyPlanLink) {
           if (plan.existingVirtualTaskId != null) {
             idsToDelete.add(plan.existingVirtualTaskId!);
           }
@@ -791,6 +901,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
             pictogramId: picId.isEmpty ? '1' : picId,
             beginTime: sBegin,
             endTime: sEnd,
+            videoLink: _normalizeVideoLink(sItem.linkController.text),
           );
           if (!stepOk) failedSteps++;
         }
@@ -869,6 +980,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
                     _mainPictogram?.id.toString() ??
                     '1')
                     .trim();
+                final bool stepOk =
                 await _professionalManager.addVirtualTaskStep(
                   virtualTaskId: recreatedId,
                   stepName: sItem.textController.text.trim(),
@@ -884,7 +996,9 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
                         planSteps.length,
                   )
                       : null,
+                  videoLink: _normalizeVideoLink(sItem.linkController.text),
                 );
+                if (!stepOk) failedSteps++;
               }
               idsToDelete.add(nextId);
               nextId = recreatedId;
@@ -905,6 +1019,18 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         final bool deleted =
         await _professionalManager.deleteVirtualTask(removedId);
         if (!deleted) failedPlans++;
+      }
+
+      if (!mounted) return;
+      if (failedSteps > 0 || failedPlans > 0) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Cambios guardados, pero hubo errores en $failedPlans plan(es) y $failedSteps paso(s)',
+            ),
+            backgroundColor: Colors.orange,
+          ),
+        );
       }
 
       navigator.pop(true);
@@ -1245,8 +1371,9 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
                   onRemove: (index) {
                     HapticFeedback.lightImpact();
                     setState(() {
-                      _steps[index].textController.dispose();
-                      _steps.removeAt(index);
+                      final removed = _steps.removeAt(index);
+                      _controllersToDispose.add(removed.textController);
+                      _controllersToDispose.add(removed.linkController);
                       if (_steps.isEmpty) {
                         _steps.add(
                           _EditableStepItem(
@@ -1400,7 +1527,72 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.85),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.ondemand_video_rounded,
+                    size: 18,
+                    color: Colors.black54,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextFormField(
+                      controller: item.linkController,
+                      enabled: !_isSaving,
+                      keyboardType: TextInputType.url,
+                      textCapitalization: TextCapitalization.none,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      maxLength: 500,
+                      decoration: const InputDecoration(
+                        hintText:
+                        'Vídeo de YouTube (opcional, https://youtu.be/...)',
+                        counterText: '',
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(vertical: 8),
+                      ),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: item.linkController,
+                    builder: (_, value, __) {
+                      if (value.text.isEmpty || _isSaving) {
+                        return const SizedBox.shrink();
+                      }
+                      return IconButton(
+                        tooltip: 'Quitar vídeo',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 28,
+                          minHeight: 28,
+                        ),
+                        icon: const Icon(
+                          Icons.close,
+                          size: 16,
+                          color: Colors.black54,
+                        ),
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          item.linkController.clear();
+                        },
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
@@ -1620,6 +1812,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
                                       .add(removed.titleController);
                                   for (final s in removed.steps) {
                                     _controllersToDispose.add(s.textController);
+                                    _controllersToDispose.add(s.linkController);
                                   }
                                 });
                               },
@@ -1679,9 +1872,12 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
                               if (plan.steps.length > 1) {
                                 HapticFeedback.lightImpact();
                                 setState(() {
-                                  plan.steps[stepIndex].textController
-                                      .dispose();
+                                  final removed =
                                   plan.steps.removeAt(stepIndex);
+                                  _controllersToDispose
+                                      .add(removed.textController);
+                                  _controllersToDispose
+                                      .add(removed.linkController);
                                 });
                               }
                             },

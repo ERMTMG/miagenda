@@ -166,7 +166,11 @@ class _ProfilePageState extends State<ProfilePage> {
         .toString()
         .trim();
     final int? targetUserId = int.tryParse(
-      (_profileMap['id'] ?? _profileMap['userId'] ?? '').toString(),
+      (_profileMap['id'] ??
+          _profileMap['userId'] ??
+          _profileMap['user_id'] ??
+          '')
+          .toString(),
     );
     final String roleKey = _profileMap['role']?.toString() ??
         (_isOwnProfile ? 'professional' : 'student');
@@ -176,11 +180,12 @@ class _ProfilePageState extends State<ProfilePage> {
         _professionalManager.profileData['role']?.toString() ?? '';
 
     final bool showPersonalizationButton = _isOwnProfile
-        ? (roleKey != 'student' || hasAutonomy)
+        ? (roleKey == 'student' && hasAutonomy)
         : (viewerRole == 'professional' &&
         roleKey == 'student' &&
         !hasAutonomy &&
         targetUserId != null);
+
     final String roleLabel = (_nombresRoles[roleKey] ?? roleKey).toString();
     final String dietaryRestrictions =
     _formatDietaryRestrictions(_profileMap['dietaryRestrictions']);
@@ -600,7 +605,9 @@ class _ProfilePageState extends State<ProfilePage> {
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) => TaskPoolPage(
-                                    userRole: roleKey,
+                                    userRole: viewerRole.isNotEmpty
+                                        ? viewerRole
+                                        : 'professional',
                                     studentId: targetUserId,
                                     studentName: fullName,
                                   ),
