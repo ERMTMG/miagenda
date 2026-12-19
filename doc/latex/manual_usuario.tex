@@ -1,0 +1,180 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+\lstset{numberbychapter=false}
+
+% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/logo_ugr.pdf}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos}
+\department{Grado de Ingeniería Informática}
+\title{Manual de usuario de MiAgenda}
+\subtitle{Instalación y uso}
+\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
+%\supervisor{Linus \textsc{Torvalds}}
+%\context{A long time ago in a galaxy far, far away...}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+\addbibresource{./resources/bib/references.bib}
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{roman}
+    \tableofcontents
+    \clearpage
+    \pagenumbering{arabic}
+
+    \section{Introducción}
+    Este documento sirve a modo de manual de instalación y uso para los usuarios de la aplicación \textbf{MiAgenda}. En las siguientes secciones se detallan cómo instalar y ejecutar el servidor, la aplicación en Flutter y cómo usarla ya se sea un administrador, un tutor o un alumno.
+    
+    Las instrucciones de instalación asumen que se ha clonado el repositorio de GitHub conteniendo el código fuente del proyecto. El término ``directorio raíz'' se refiere al directorio raíz del repositorio clonado, y a no ser que se indique lo contrario: \begin{itemize}
+    	\item Cualquier ruta de archivo relativa se refiere a una ruta desde dicho directorio.
+    	\item Cualquier comando se deberá ejecutar desde el directorio raíz.
+    \end{itemize}
+    
+    \section{Instalación del servidor}
+    Esta sección se refiere a la instalación y uso del servidor de base de datos y API. Se asume una base de conocimientos informáticos sencillos.
+    
+    \subsection{Requisitos previos}
+    Para poder instalar el servidor correctamente, se necesitará una máquina con los tres prerrequisitos siguientes:
+    \begin{enumerate}
+    	\item O bien un sistema operativo \textbf{Linux} (se recomienda uno basado en Debian, como Ubuntu), o bien un sistema operativo Windows con la versión más reciente de \textbf{WSL} (\textit{Windows Subsystem for Linux}). En caso de utilizar Windows, todas las instrucciones posteriores deberán ejecutarse desde la terminal de la distribución Linux instalada mediante WSL.
+    	\item El sistema gestor de bases de datos \textbf{MariaDB} en la versión v10.11.14 ó superior.
+    	\item La plataforma \textbf{Node.js} en la versión v24.15.0 ó superior.
+    \end{enumerate}
+    
+    Si no se tiene alguno de estos prerrequisitos, se ruega al instalador que busque cómo instalarlos antes de continuar. MariaDB puede instalarse mediante \texttt{apt}, mientras que la instalación de cualquier versión de Node.js viene guiada en su sitio oficial. Los números de versión exactos de las dos últimas dependencias se pueden comprobar con los comandos ``\texttt{sudo mariadb -e "SELECT VERSION();"}'' y ``\texttt{node -{}-version}'', respectivamente.
+    
+    \subsection{Activación de eventos automáticos en MariaDB}
+    Una vez se haya instalado MariaDB, se debe modificar la configuración del servidor de base de datos. El archivo de configuración suele estar localizado en la ruta \textbf{\texttt{/etc/mysql/my.cnf}}. Añada las dos siguientes líneas al final del archivo:
+    \begin{lstlisting}[style=ruled, gobble=4]
+	[mysqld]
+	event_scheduler=ON
+    \end{lstlisting}
+    Tras guardarlo, reinicie el servicio con el comando
+    \begin{lstlisting}[style=ruled, language=bash, gobble=4]
+	sudo systemctl restart mariadb
+    \end{lstlisting}
+    
+    Se puede comprobar la realización correcta de este paso con el siguiente comando: 
+    \begin{lstlisting}[style=ruled, language=bash, gobble=4]
+    sudo mariadb -e "SHOW VARIABLES LIKE 'event_scheduler';"
+    \end{lstlisting}
+    La salida textual debería ser como la siguiente:
+    \begin{lstlisting}[style=ruled, language=bash, gobble=4]
+    +-----------------+-------+
+    | Variable_name   | Value |
+    +-----------------+-------+
+    | event_scheduler | ON    |
+    +-----------------+-------+
+    \end{lstlisting}
+    
+    \subsection{Creación del archivo de entorno}
+	El servidor de API requiere de un archivo para almacenar las variables de entorno. En la carpeta \texttt{backend/api-server}, cree un \textbf{nuevo archivo \texttt{.env}}. Sus contenidos deberán ser de la misma estructura que los del archivo \texttt{.env\_example} proporcionado en la misma carpeta; basta con copiar el archivo dado y cambiarle el nombre:
+	\begin{itemize}
+		\item La variable \texttt{DATABASE\_URL} contiene la URL necesaria para que el servidor de API se conecte a la base de datos. La parte en \texttt{.env\_example} donde dice ``\texttt{cambiameporfavor}'' es la contraseña provisional ilustrativa. Esta contraseña es la que guarda el acceso a la base de datos. Cámbiela a una contraseña segura \textbf{que tan solo use caracteres alfanuméricos, `-' ó `\_'}.
+	\end{itemize}
+	
+	\subsection{Configuración y ejecución del \textit{script} inicializador de la base de datos}
+	El archivo \texttt{backend/db/setup.sql} es el \textit{script} que hace el ajuste inicial de la base de datos. En la tercera línea de dicho \textit{script}:
+	\begin{lstlisting}[style=ruled, language=sql, gobble=4]
+	CREATE USER 'miagenda'@'localhost' IDENTIFIED BY 'cambiameporfavor';
+	\end{lstlisting}
+	\textbf{Cambie la cadena} \texttt{'cambiameporfavor'} por la nueva contraseña que escribió en el archivo de entorno en el paso anterior. Una vez realizado el cambio, \textbf{ejecute el \textit{script}} con permisos de administrador mediante el comando
+	\begin{lstlisting}[style=ruled, language=bash, gobble=4]
+	sudo mariadb < backend/db/setup.sql
+	\end{lstlisting}
+	
+	Se puede comprobar que se ha ejecutado correctamente si no ha habido error y si al ejecutar el siguiente comando: 
+	\begin{lstlisting}[style=ruled, language=bash, gobble=4]
+	mariadb -umiagenda -p --database=miagenda_db
+	\end{lstlisting}
+	el sistema da acceso a la línea de comandos de MariaDB tras introducir la contraseña acordada. Para mayor comprobación, pueden ejecutarse sentencias como ``\texttt{SELECT 1;}'', la cual deberá devolver una tabla con una única fila de valor 1. Para salir de la línea de comandos de MariaDB, ejecute la sentencia ``EXIT''.
+	
+	\subsection{Instalación del proyecto de Node.js}
+	Finalmente, para instalar la parte del servidor de API, \textbf{ejecute los dos siguientes comandos} desde una terminal situada en el directorio \texttt{backend/api-server}:
+	\begin{lstlisting}[style=ruled, language=bash, gobble=4]
+	npm ci 				# Instala las dependencias
+	npm run db:migrate 	# Ejecuta la creación de todas las tablas de la BD
+	\end{lstlisting}
+	
+	Los comandos deberían dar una salida sin errores de la base de datos o avisos de vulnerabilidades severas. Si se desea comprobar la creación correcta de la base de datos, se puede ejecutar el comando comprobativo del apartado anterior y, en la entrada de comandos de MariaDB, ejecutar la sentencia ``\texttt{SHOW TABLES;}'', tras lo cual la salida debería ser la siguiente:
+	\begin{lstlisting}[style=ruled, gobble=4]
+	+----------------------------+
+	| Tables_in_miagenda_db      |
+	+----------------------------+
+	| ma_admins                  |
+	| ma_assistance_misses       |
+	| ma_class_members           |
+	| ma_classes                 |
+	| ma_dietary_restrictions    |
+	| ma_family_tutors           |
+	| ma_professional_management |
+	| ma_professionals           |
+	| ma_sessions                |
+	| ma_student_config          |
+	| ma_student_diets           |
+	| ma_student_tasks           |
+	| ma_students                |
+	| ma_tutor_management        |
+	| ma_users                   |
+	| ma_virtual_tasks           |
+	| ma_vt_alternative_tasks    |
+	| ma_vt_steps                |
+	| schema_migrations          |
+	+----------------------------+
+	19 rows in set (0,001 sec)
+	\end{lstlisting}
+	
+	\subsection{Ejecución del servidor}
+	El servidor de base de datos de MariaDB debería iniciarse de manera automática cuando el sistema operativo se inicie. Para el servidor de API, basta con ejecutar el proyecto de Node.js situado en el directorio \texttt{backend/api-server}, con el siguiente comando ejecutado desde dicho directorio:
+	\begin{lstlisting}[style=ruled, language=bash, gobble=4]
+	npm run dev
+	\end{lstlisting}
+	Este comando se deberá dejar ejecutando indefinidamente: la aplicación móvil solo funcionará correctamente si puede acceder al servidor, para lo cual el proceso debe mantenerse abierto. Si se reinicia el sistema, debe volver a ejecutarse el proyecto; o bien configurar el sistema para que se ejecute de forma automática al iniciar.
+	
+	Para comprobar que el servidor se ejecuta correctamente, se puede acceder a la URL ``\texttt{http://localhost:3000/api/status}'' en un navegador. La salida deberá ser una pantalla con el contenido
+	\begin{lstlisting}[style=ruled, language=bash, gobble=4]
+	"status": "running"
+	\end{lstlisting}
+	o similar.
+	
+	\section{Instalación de Flutter y de la aplicación}
+	
+	\section{Guía de funcionalidad para administradores}
+	\section{Guía de funcionalidad para tutores}
+		\subsection{Particularidades para profesionales}
+	\section{Guía de funcionalidad para alumnos}
+\end{document}
