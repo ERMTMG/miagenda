@@ -37,3 +37,23 @@ doc/latex/*.pdf
 doc/latex/*.run.xml
 doc/latex/*.synctex.gz
 doc/latex/*.toc
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+Documentos de DGP/actas_entrega_04_11.pdf
+Documentos de DGP/actas_entrega_04_11.run.xml
+Documentos de DGP/actas_entrega_04_11.synctex.gz
+Documentos de DGP/interno_iteracion3.pdf
+Documentos de DGP/interno_iteracion3.synctex(busy)
+Documentos de DGP/interno_iteracion3.tex
+Documentos de DGP/interno_iteracion3.toc
+Documentos de DGP/registro_carlos.tex
+Documentos de DGP/registro_horas_iteracion3.tex
+frontend/lib/api/base_api_service.dart
+frontend/lib/api/todo_el_codigo.txt
+frontend/lib/components/todo_el_codigo.txt
+frontend/lib/todo_el_codigo.txt
