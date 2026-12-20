@@ -60,9 +60,9 @@ class _ViewStudentsPageState extends State<ViewStudentsPage> {
 
     if (!mounted) return;
     setState(() {
-    _students = students;
-    _currentPage = 0;
-    _isLoading = false;
+      _students = students;
+      _currentPage = 0;
+      _isLoading = false;
     });
   }
 
@@ -453,51 +453,6 @@ class _ViewStudentsPageState extends State<ViewStudentsPage> {
                             ),
                           ),
                         ],
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // 3. BOTÓN "Añadir una tarea para varios alumnos" -> alta_tarea.dart
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(28),
-                      onTap: _openAddTaskForStudents,
-                      child: Container(
-                        constraints: BoxConstraints(minHeight: 50 * btnScale),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: outerCardBg,
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.check_box_outlined,
-                              size: 26,
-                              color: textCol,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'Añadir una tarea para varios alumnos',
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w400,
-                                  color: textCol,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
                     ),
                   ),

@@ -22,7 +22,6 @@ class AccessibleLoginPage extends StatefulWidget {
 class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
   final ArasaacService _arasaacService = ArasaacService();
   final AuthService _authService = AuthService();
-  final TextEditingController _searchController = TextEditingController();
 
   ArasaacPictogram? _pictoEntrar;
   ArasaacPictogram? _pictoLlave;
@@ -30,7 +29,6 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
   ArasaacPictogram? _pictoUsuarios;
 
   List<dynamic> _users = [];
-  String _searchQuery = '';
   bool _isLoading = true;
   int? _selectedUserIndex;
 
@@ -57,12 +55,6 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
   void initState() {
     super.initState();
     _initPageData();
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
   }
 
   Future<void> _initPageData() async {
@@ -178,28 +170,18 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
         .trim();
   }
 
-  List<dynamic> get _filteredUsers {
-    if (_searchQuery.trim().isEmpty) return _users;
-    final query = _searchQuery.trim().toLowerCase();
-    return _users.where((u) {
-      final name = _resolveUserDisplayName(u).toLowerCase();
-      return name.contains(query);
-    }).toList();
-  }
-
   int get _totalPages {
-    final total = _filteredUsers.length;
+    final total = _users.length;
     if (total == 0) return 1;
     return (total / _itemsPerPage).ceil();
   }
 
   List<dynamic> get _pagedUsers {
-    final filtered = _filteredUsers;
-    if (filtered.isEmpty) return [];
+    if (_users.isEmpty) return [];
     final int safePage = _currentPage.clamp(1, _totalPages);
     final int startIndex = (safePage - 1) * _itemsPerPage;
-    final int endIndex = (startIndex + _itemsPerPage).clamp(0, filtered.length);
-    return filtered.sublist(startIndex, endIndex);
+    final int endIndex = (startIndex + _itemsPerPage).clamp(0, _users.length);
+    return _users.sublist(startIndex, endIndex);
   }
 
   void _confirmSelection() {
@@ -375,68 +357,9 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                 ),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 22),
 
-              // 2. BARRA DE BÚSQUEDA LILA SUAVE CON LUPA
-              Container(
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFCCB8C3),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.search,
-                      size: 26,
-                      color: Colors.black,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: (value) {
-                          setState(() {
-                            _searchQuery = value;
-                            _currentPage = 1;
-                            _selectedUserIndex = null;
-                          });
-                        },
-                        style: const TextStyle(
-                          fontSize: 15,
-                          color: Colors.black87,
-                        ),
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          border: InputBorder.none,
-                          hintText: '',
-                        ),
-                      ),
-                    ),
-                    if (_searchQuery.isNotEmpty)
-                      InkWell(
-                        onTap: () {
-                          _searchController.clear();
-                          setState(() {
-                            _searchQuery = '';
-                            _currentPage = 1;
-                            _selectedUserIndex = null;
-                          });
-                        },
-                        child: const Icon(
-                          Icons.close,
-                          size: 18,
-                          color: Colors.black54,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // 3. CUADRÍCULA DE 3x3
+              // 2. CUADRÍCULA DE 3x3
               if (_isLoading)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 80.0),
@@ -450,8 +373,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 64.0),
                   child: Text(
-                    _authService.lastError ??
-                        'No hay alumnos en esta clase',
+                    _authService.lastError ?? 'No hay alumnos en esta clase',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 16,
@@ -558,7 +480,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
 
               const SizedBox(height: 20),
 
-              // 4. BARRA DE PAGINACIÓN: [ (<<)   1 de 2   (>>) ]
+              // 3. BARRA DE PAGINACIÓN: [ (<<)   1 de 2   (>>) ]
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14.0),
                 child: Container(
@@ -632,7 +554,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
 
               const SizedBox(height: 18),
 
-              // 5. FILA INFERIOR: Volver / Login por texto + Flecha grande confirmar
+              // 4. FILA INFERIOR: Volver / Login por texto + Flecha grande confirmar
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -725,7 +647,7 @@ class _AccessibleLoginPageState extends State<AccessibleLoginPage> {
         ),
       ),
 
-      // 6. PIE DE PÁGINA COPYRIGHT
+      // 5. PIE DE PÁGINA COPYRIGHT
       bottomNavigationBar: Container(
         color: const Color(0xFFD9D9D9),
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),

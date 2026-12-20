@@ -353,13 +353,6 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
         return;
       }
 
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Tarea "$taskName" guardada correctamente'),
-          backgroundColor: Colors.green,
-        ),
-      );
-
       if (widget.onTaskSaved != null) {
         widget.onTaskSaved!(createdTaskId);
       }

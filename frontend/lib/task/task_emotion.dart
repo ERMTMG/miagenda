@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
 import '../api/student_task_manager.dart';
 import '../components/custom_app_bar.dart';
-import '../components/error_window.dart';
 import '../components/user_accesibility_info.dart';
+import '../students/great_job.dart';
 
 class TaskFinishedEmotionPage extends StatefulWidget {
   final int? taskId;
@@ -132,8 +132,6 @@ class _TaskFinishedEmotionPageState extends State<TaskFinishedEmotionPage> {
       }
     });
 
-    final messenger = ScaffoldMessenger.of(context);
-
     if (widget.taskId != null) {
       final bool ok = await _taskManager.toggleTaskCompletion(
         widget.taskId!,
@@ -145,16 +143,6 @@ class _TaskFinishedEmotionPageState extends State<TaskFinishedEmotionPage> {
 
       if (!ok) {
         setState(() => _isSubmitting = false);
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ErrorWindow(
-              errorMessage: _taskManager.lastError ??
-                  'No se pudo guardar el estado en el servidor',
-              pictogramId: 38264,
-            ),
-          ),
-        );
         return;
       }
     }
@@ -163,35 +151,22 @@ class _TaskFinishedEmotionPageState extends State<TaskFinishedEmotionPage> {
       widget.onSelectEmotion?.call(option.label);
     }
 
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          option != null
-              ? '¡Tarea completada! (${option.label})'
-              : '¡Tarea completada!',
-        ),
-        backgroundColor: const Color(0xFF4CAF50),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-
     if (widget.onFinish != null) {
       widget.onFinish!(option?.label);
       return;
     }
 
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop(<String, dynamic>{
-        'completed': true,
-        'emotion': option?.label,
-        'apiEmotion': option?.apiValue,
-      });
-    }
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => const GreatJobPage(),
+      ),
+    );
   }
 
   void _onEmotionTap(_EmotionOption option) {
-    _completeAndReturn(option);
+    setState(() {
+      _selectedEmotion = _selectedEmotion == option.label ? null : option.label;
+    });
   }
 
   void _onFinishTap() {
