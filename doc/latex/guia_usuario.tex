@@ -1,6 +1,10 @@
 \providecommand{\capturamanual}[1]{%
     \begin{center}
-        \includegraphics[width=\textwidth, height=7cm, keepaspectratio]{#1}%
+        \setlength{\fboxsep}{0pt}% 0pt = borde pegado a la imagen (pon 3pt si quieres un pequeño margen interno)
+        \setlength{\fboxrule}{0.6pt}% grosor del borde
+        \fcolorbox{gray!50}{white}{%
+            \includegraphics[width=0.98\textwidth, height=7cm, keepaspectratio]{#1}%
+        }%
     \end{center}
 }
 
