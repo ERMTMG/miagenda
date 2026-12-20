@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
+import '../components/error_window.dart';
 import '../components/forward_buttons.dart';
 import '../components/user_accesibility_info.dart';
 import 'set_start_hour.dart';
@@ -95,7 +96,33 @@ class _SetStartDatePageState extends State<SetStartDatePage> {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
+  Future<void> _abrirErrorWindow({
+    required String message,
+    required int pictogramId,
+  }) async {
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ErrorWindow(
+          errorMessage: message,
+          pictogramId: pictogramId,
+        ),
+      ),
+    );
+  }
+
   Future<void> _goToHourSelection() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (_selectedDate.isBefore(today)) {
+      await _abrirErrorWindow(
+        message: 'No puedes seleccionar una fecha anterior a hoy',
+        pictogramId: 6964,
+      );
+      return;
+    }
+
     final DateTime dateWithInitialTime = DateTime(
       _selectedDate.year,
       _selectedDate.month,

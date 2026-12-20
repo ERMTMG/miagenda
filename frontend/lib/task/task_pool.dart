@@ -6,6 +6,7 @@ import '../api/arasaac_service.dart';
 import '../api/student_task_manager.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
+import '../components/error_window.dart';
 import '../components/user_accesibility_info.dart';
 import '../api/professional_manager.dart';
 import 'task_view.dart';
@@ -342,10 +343,13 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
 
     if (vtId == null || vtId == 99901) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Esta tarea de ejemplo no se puede añadir al horario'),
-          backgroundColor: Colors.orange,
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const ErrorWindow(
+            errorMessage: 'Esta tarea de ejemplo no se puede añadir al horario',
+            pictogramId: 38264,
+          ),
         ),
       );
       return;
@@ -362,12 +366,14 @@ class _TaskPoolPageState extends State<TaskPoolPage> {
     if (!mounted) return;
 
     if (createdTaskId == null) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            _taskManager.lastError ?? 'No se pudo añadir la tarea al horario',
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ErrorWindow(
+            errorMessage: _taskManager.lastError ??
+                'No se pudo añadir la tarea al horario',
+            pictogramId: 38264,
           ),
-          backgroundColor: Colors.red,
         ),
       );
       return;

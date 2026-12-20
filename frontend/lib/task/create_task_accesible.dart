@@ -7,6 +7,7 @@ import '../api/arasaac_service.dart';
 import '../api/student_task_manager.dart';
 import '../components/back_buttons.dart';
 import '../components/custom_app_bar.dart';
+import '../components/error_window.dart';
 import '../components/user_accesibility_info.dart';
 import 'select_pictogram.dart';
 import 'fav_pictograms.dart';
@@ -262,10 +263,26 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
           return base64Encode(response.bodyBytes);
         }
       } catch (e) {
-        print('Error descargando pictograma para Base64: $e');
+        debugPrint('Error descargando pictograma para Base64: $e');
       }
     }
     return null;
+  }
+
+  Future<void> _abrirErrorWindow({
+    required String message,
+    required int pictogramId,
+  }) async {
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ErrorWindow(
+          errorMessage: message,
+          pictogramId: pictogramId,
+        ),
+      ),
+    );
   }
 
   Future<void> _saveAccessibleTask() async {
@@ -277,11 +294,9 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
     final String taskName = _nameController.text.trim();
 
     if (taskName.isEmpty) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Escribe el nombre de la tarea antes de guardar'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'Escribe el nombre de la tarea antes de guardar',
+        pictogramId: 38264,
       );
       return;
     }
@@ -292,11 +307,9 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
     }
 
     if (_startDateTime == null) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Selecciona la fecha y hora de inicio'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'Selecciona la fecha y hora de inicio',
+        pictogramId: 6964,
       );
       return;
     }
@@ -306,11 +319,9 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
         : 0;
 
     if (totalMinutes <= 0) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Selecciona una duración mayor a 0 minutos'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'Selecciona una duración mayor a 0 minutos',
+        pictogramId: 6964,
       );
       return;
     }
@@ -335,11 +346,9 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
       setState(() => _isSaving = false);
 
       if (createdTaskId == null) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(manager.lastError ?? 'Error al crear la tarea'),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message: manager.lastError ?? 'Error al crear la tarea',
+          pictogramId: 38264,
         );
         return;
       }
@@ -358,11 +367,9 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Error inesperado: $e'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'Error inesperado: $e',
+        pictogramId: 38264,
       );
     }
   }
@@ -374,11 +381,9 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
       ) async {
     final int? taskId = _resolveEditTaskId();
     if (taskId == null) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('No se encontró el identificador de la tarea'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'No se encontró el identificador de la tarea',
+        pictogramId: 38264,
       );
       return;
     }
@@ -406,11 +411,9 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
       setState(() => _isSaving = false);
 
       if (!ok) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(manager.lastError ?? 'Error al modificar la tarea'),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message: manager.lastError ?? 'Error al modificar la tarea',
+          pictogramId: 38264,
         );
         return;
       }
@@ -432,11 +435,9 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Error inesperado: $e'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'Error inesperado: $e',
+        pictogramId: 38264,
       );
     }
   }
@@ -696,8 +697,8 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                           textCol: textCol,
                           btnScale: btnScale,
                           size: 140,
-                          onSelectTap: () =>
-                              _navegarAPictogramas(const SelectPictogramPage()),
+                          onSelectTap: () => _navegarAPictogramas(
+                              const SelectPictogramPage()),
                           onFavTap: () =>
                               _navegarAPictogramas(const FavPictogramsPage()),
                           onRecentTap: () => _navegarAPictogramas(
@@ -766,8 +767,7 @@ class _CreateTaskAccessiblePageState extends State<CreateTaskAccessiblePage> {
                               : Icon(
                             Icons.check_rounded,
                             size: 36,
-                            color:
-                            _isReadyToSave ? Colors.white : textCol,
+                            color: _isReadyToSave ? Colors.white : textCol,
                           ),
                         ),
                       ),

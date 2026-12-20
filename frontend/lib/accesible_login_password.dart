@@ -5,8 +5,8 @@ import 'professional/proffesional_menu.dart';
 import 'api/arasaac_service.dart';
 import 'api/auth_service.dart';
 import 'components/app_colors.dart';
+import 'components/error_window.dart';
 import 'components/user_accesibility_info.dart';
-
 
 class PasswordSlotEntry {
   final String keyword;
@@ -145,18 +145,31 @@ class _AccessibleLoginPasswordPageState
     }
   }
 
+  Future<void> _abrirErrorWindow({
+    required String message,
+    required int pictogramId,
+  }) async {
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ErrorWindow(
+          errorMessage: message,
+          pictogramId: pictogramId,
+        ),
+      ),
+    );
+  }
+
   // Valida que los 4 pictogramas estén puestos, construye el string y entra al menú
   Future<void> _submitAccessiblePassword() async {
     if (_isSubmitting) return;
 
     final bool isComplete = _passwordSlots.every((slot) => slot != null);
     if (!isComplete) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Selecciona los 4 pictogramas de tu contraseña'),
-          backgroundColor: Colors.orange,
-          duration: Duration(seconds: 2),
-        ),
+      await _abrirErrorWindow(
+        message: 'Selecciona los 4 pictogramas de tu contraseña',
+        pictogramId: 38264,
       );
       return;
     }
@@ -174,19 +187,19 @@ class _AccessibleLoginPasswordPageState
         .toString();
 
     if (loginUsername.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No se pudo identificar al alumno seleccionado'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'No se pudo identificar al alumno seleccionado',
+        pictogramId: 38264,
       );
       return;
     }
 
     setState(() => _isSubmitting = true);
-    debugPrint('[ACCESIBLE LOGIN] usuario=$loginUsername | pass=$passwordGenerada');
+    debugPrint(
+        '[ACCESIBLE LOGIN] usuario=$loginUsername | pass=$passwordGenerada');
 
-    final bool loginOk = await _authService.login(loginUsername, passwordGenerada);
+    final bool loginOk =
+    await _authService.login(loginUsername, passwordGenerada);
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
@@ -197,12 +210,9 @@ class _AccessibleLoginPasswordPageState
           _passwordSlots[i] = null;
         }
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Contraseña incorrecta. Inténtalo de nuevo.'),
-          backgroundColor: Colors.red,
-          duration: Duration(seconds: 2),
-        ),
+      await _abrirErrorWindow(
+        message: 'Contraseña incorrecta. Inténtalo de nuevo.',
+        pictogramId: 38264,
       );
       return;
     }
@@ -404,7 +414,8 @@ class _AccessibleLoginPasswordPageState
                           color: Colors.grey[400],
                           borderRadius: BorderRadius.circular(14),
                           border: slot != null
-                              ? Border.all(color: AppColors.primaryLilac, width: 2.0)
+                              ? Border.all(
+                              color: AppColors.primaryLilac, width: 2.0)
                               : null,
                         ),
                         child: slot != null
@@ -425,7 +436,8 @@ class _AccessibleLoginPasswordPageState
               Expanded(
                 child: _isLoading
                     ? Center(
-                    child: CircularProgressIndicator(color: AppColors.primaryLilac))
+                    child: CircularProgressIndicator(
+                        color: AppColors.primaryLilac))
                     : Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 340),
@@ -444,7 +456,9 @@ class _AccessibleLoginPasswordPageState
                         // Casilla 12 (índice 11): Botón blanco redondeado "Acabar"
                         if (index == 11) {
                           return GestureDetector(
-                            onTap: _isSubmitting ? null : _submitAccessiblePassword,
+                            onTap: _isSubmitting
+                                ? null
+                                : _submitAccessiblePassword,
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
@@ -466,15 +480,18 @@ class _AccessibleLoginPasswordPageState
                                         ? Image.network(
                                       _pictoAcabar!.imageUrl,
                                       fit: BoxFit.contain,
-                                      errorBuilder: (_, __, ___) =>
+                                      errorBuilder: (_, __,
+                                          ___) =>
                                       const Icon(
                                           Icons
                                               .check_circle_outline,
                                           size: 36,
-                                          color: Colors.black),
+                                          color: Colors
+                                              .black),
                                     )
                                         : const Icon(
-                                        Icons.check_circle_outline,
+                                        Icons
+                                            .check_circle_outline,
                                         size: 36,
                                         color: Colors.black),
                                   ),

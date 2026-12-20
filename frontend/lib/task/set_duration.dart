@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
+import '../components/error_window.dart';
 import '../components/forward_buttons.dart';
 import '../components/user_accesibility_info.dart';
 
@@ -77,17 +78,20 @@ class _SetDurationPageState extends State<SetDurationPage> {
     });
   }
 
-  void _confirmSelection() {
+  Future<void> _confirmSelection() async {
     final int hours = (_hourTens * 10) + _hourUnits;
     final int minutes = (_minuteTens * 10) + _minuteUnits;
     final Duration selectedDuration = Duration(hours: hours, minutes: minutes);
 
     if (selectedDuration == Duration.zero) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Por favor, selecciona una duración mayor que 00:00'),
-          backgroundColor: Colors.orange,
-          duration: Duration(seconds: 2),
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const ErrorWindow(
+            errorMessage: 'Por favor, selecciona una duración mayor que 00:00',
+            pictogramId: 6964,
+          ),
         ),
       );
       return;
@@ -120,7 +124,8 @@ class _SetDurationPageState extends State<SetDurationPage> {
           ),
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 18.0),
+              padding:
+              const EdgeInsets.symmetric(horizontal: 20.0, vertical: 18.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

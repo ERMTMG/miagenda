@@ -1,11 +1,65 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:frontend/accesible_login.dart';
 import 'api/auth_service.dart';
+import 'components/error_window.dart';
 import 'components/user_accesibility_info.dart';
 import 'select_my_class.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    _ErrorNavigator.open(
+      errorMessage: 'Se ha producido un fallo al mostrar la pantalla.',
+      pictogramId: 38264,
+    );
+  };
+
+  ui.PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    _ErrorNavigator.open(
+      errorMessage: 'Ha ocurrido un error inesperado en la aplicación.',
+      pictogramId: 38264,
+    );
+    return true;
+  };
+
   runApp(const SeluvisApp());
+}
+
+class _ErrorNavigator {
+  static final GlobalKey<NavigatorState> navigatorKey =
+  GlobalKey<NavigatorState>();
+  static bool _isShowingError = false;
+
+  static void open({
+    required String errorMessage,
+    required int pictogramId,
+  }) {
+    if (_isShowingError) return;
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) return;
+
+    _isShowingError = true;
+    navigator
+        .push(
+      MaterialPageRoute(
+        builder: (_) => ErrorWindow(
+          errorMessage: errorMessage,
+          pictogramId: pictogramId,
+          onBack: () {
+            _isShowingError = false;
+            if (navigator.canPop()) {
+              navigator.pop();
+            }
+          },
+        ),
+      ),
+    )
+        .whenComplete(() {
+      _isShowingError = false;
+    });
+  }
 }
 
 class SeluvisApp extends StatefulWidget {
@@ -25,6 +79,19 @@ class _SeluvisAppState extends State<SeluvisApp> {
     if (AuthService().cookie != null) {
       _accessibilityInfo.loadFromApi();
     }
+
+    ErrorWidget.builder = (FlutterErrorDetails details) {
+      return ErrorWindow(
+        errorMessage: 'No se pudo cargar este contenido.',
+        pictogramId: 38264,
+        onBack: () {
+          final navigator = _ErrorNavigator.navigatorKey.currentState;
+          if (navigator != null && navigator.canPop()) {
+            navigator.pop();
+          }
+        },
+      );
+    };
   }
 
   ThemeData _buildTheme({required bool isDark}) {
@@ -100,6 +167,7 @@ class _SeluvisAppState extends State<SeluvisApp> {
       listenable: _accessibilityInfo,
       builder: (context, _) {
         return MaterialApp(
+          navigatorKey: _ErrorNavigator.navigatorKey,
           title: 'Seluvis',
           debugShowCheckedModeBanner: false,
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -11,8 +12,8 @@ import 'recent_pictograms.dart';
 import '../components/app_colors.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
+import '../components/error_window.dart';
 import '../components/pictogram_selector_block.dart';
-import 'dart:async';
 
 class EditTaskPage extends StatefulWidget {
   final String userRole;
@@ -71,7 +72,8 @@ class _EditTaskPageState extends State<EditTaskPage> {
 
   bool _canEditTask(Map<String, dynamic> taskDetails) {
     final DateTime? beginDt =
-    DateTime.tryParse((taskDetails['beginTime'] ?? '').toString())?.toLocal();
+    DateTime.tryParse((taskDetails['beginTime'] ?? '').toString())
+        ?.toLocal();
     if (beginDt == null || !beginDt.isAfter(DateTime.now())) {
       return false;
     }
@@ -116,7 +118,7 @@ class _EditTaskPageState extends State<EditTaskPage> {
       _populateFormFromTask(details);
       setState(() => _isLoading = false);
     } catch (e) {
-      print('Error cargando tarea ${widget.taskId}: $e');
+      debugPrint('Error cargando tarea ${widget.taskId}: $e');
       if (!mounted) return;
       setState(() {
         _blockMessage = 'Error al cargar la tarea.';
@@ -147,14 +149,16 @@ class _EditTaskPageState extends State<EditTaskPage> {
 
     final List rawSteps = (task['steps'] is List) ? task['steps'] : [];
     final List<String> stepNames = rawSteps
-        .map((s) => s is Map ? (s['step'] ?? '').toString().trim() : s.toString().trim())
+        .map((s) =>
+    s is Map ? (s['step'] ?? '').toString().trim() : s.toString().trim())
         .where((s) => s.isNotEmpty)
         .toList();
 
     _originalSteps = List<String>.from(stepNames);
     if (stepNames.isNotEmpty) {
       _steps = stepNames
-          .map((text) => TaskStepItem(textController: TextEditingController(text: text)))
+          .map((text) =>
+          TaskStepItem(textController: TextEditingController(text: text)))
           .toList();
     } else {
       _steps = [TaskStepItem(textController: TextEditingController())];
@@ -228,7 +232,7 @@ class _EditTaskPageState extends State<EditTaskPage> {
           return base64Encode(response.bodyBytes);
         }
       } catch (e) {
-        print('Error descargando pictograma para Base64: $e');
+        debugPrint('Error descargando pictograma para Base64: $e');
       }
     }
     return '';
@@ -242,6 +246,22 @@ class _EditTaskPageState extends State<EditTaskPage> {
     return false;
   }
 
+  Future<void> _abrirErrorWindow({
+    required String message,
+    required int pictogramId,
+  }) async {
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ErrorWindow(
+          errorMessage: message,
+          pictogramId: pictogramId,
+        ),
+      ),
+    );
+  }
+
   Future<void> _saveChanges() async {
     if (_isSaving || !_formKey.currentState!.validate()) return;
 
@@ -249,17 +269,16 @@ class _EditTaskPageState extends State<EditTaskPage> {
     final navigator = Navigator.of(context);
 
     if (_startDateTime != null && !_startDateTime!.isAfter(DateTime.now())) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Esta tarea ya ha empezado y no se puede modificar'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'Esta tarea ya ha empezado y no se puede modificar',
+        pictogramId: 6964,
       );
       return;
     }
 
-    final int totalMinutes =
-    _durationTime != null ? (_durationTime!.hour * 60 + _durationTime!.minute) : 0;
+    final int totalMinutes = _durationTime != null
+        ? (_durationTime!.hour * 60 + _durationTime!.minute)
+        : 0;
 
     final List<String> validSteps = _steps
         .map((s) => s.textController.text.trim())
@@ -268,35 +287,29 @@ class _EditTaskPageState extends State<EditTaskPage> {
 
     for (final stepText in validSteps) {
       if (stepText.length < 4 || stepText.length > 64) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text('El paso "$stepText" debe tener entre 4 y 64 caracteres'),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message: 'El paso "$stepText" debe tener entre 4 y 64 caracteres',
+          pictogramId: 38264,
         );
         return;
       }
     }
 
-    final Set<String> uniqueSteps = validSteps.map((s) => s.toLowerCase()).toSet();
+    final Set<String> uniqueSteps =
+    validSteps.map((s) => s.toLowerCase()).toSet();
     if (uniqueSteps.length != validSteps.length) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('No puede haber dos pasos con el mismo nombre'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'No puede haber dos pasos con el mismo nombre',
+        pictogramId: 38264,
       );
       return;
     }
 
     if (validSteps.isNotEmpty && totalMinutes < validSteps.length) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'La duración de la tarea no permite guardar ${validSteps.length} pasos',
-          ),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message:
+        'La duración de la tarea no permite guardar ${validSteps.length} pasos',
+        pictogramId: 6964,
       );
       return;
     }
@@ -316,16 +329,15 @@ class _EditTaskPageState extends State<EditTaskPage> {
         putPayload['thumbnail'] = encodedThumb.isNotEmpty ? encodedThumb : null;
       }
 
-      final bool updated = await _taskManager.updateTask(widget.taskId, putPayload);
+      final bool updated =
+      await _taskManager.updateTask(widget.taskId, putPayload);
 
       if (!mounted) return;
       if (!updated) {
         setState(() => _isSaving = false);
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(_taskManager.lastError ?? 'Error al modificar la tarea'),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message: _taskManager.lastError ?? 'Error al modificar la tarea',
+          pictogramId: 38264,
         );
         return;
       }
@@ -356,7 +368,8 @@ class _EditTaskPageState extends State<EditTaskPage> {
       if (failedSteps == 0) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text('Tarea "${putPayload['name']}" modificada correctamente'),
+            content:
+            Text('Tarea "${putPayload['name']}" modificada correctamente'),
             backgroundColor: Colors.green,
           ),
         );
@@ -375,11 +388,9 @@ class _EditTaskPageState extends State<EditTaskPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Error inesperado: $e'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'Error inesperado: $e',
+        pictogramId: 38264,
       );
     }
   }
@@ -388,12 +399,9 @@ class _EditTaskPageState extends State<EditTaskPage> {
     if (_isSaving) return;
 
     if (_startDateTime != null && !_startDateTime!.isAfter(DateTime.now())) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Esta tarea ya ha empezado y no se puede eliminar'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'Esta tarea ya ha empezado y no se puede eliminar',
+        pictogramId: 6964,
       );
       return;
     }
@@ -439,23 +447,17 @@ class _EditTaskPageState extends State<EditTaskPage> {
         );
         navigator.pop(true);
       } else {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              _taskManager.lastError ?? 'No se pudo eliminar la tarea',
-            ),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message: _taskManager.lastError ?? 'No se pudo eliminar la tarea',
+          pictogramId: 38264,
         );
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Error inesperado: $e'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'Error inesperado: $e',
+        pictogramId: 38264,
       );
     }
   }
@@ -479,7 +481,8 @@ class _EditTaskPageState extends State<EditTaskPage> {
             child: Text(
               _blockMessage!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, color: Colors.black54),
+              style: const TextStyle(
+                  fontSize: 16, color: Colors.black54),
             ),
           ),
         )
@@ -649,7 +652,6 @@ class _EditTaskPageState extends State<EditTaskPage> {
                 const SizedBox(height: 26),
 
                 // Botones Guardar cambios y Eliminar tarea
-                // Botones Guardar cambios y Eliminar tarea
                 Column(
                   children: [
                     SizedBox(
@@ -806,6 +808,7 @@ class _EditTaskPageState extends State<EditTaskPage> {
       ],
     );
   }
+
   Widget _buildDeleteButton() {
     return SizedBox(
       width: 240,

@@ -9,6 +9,7 @@ import '../api/student_task_manager.dart';
 import '../components/app_colors.dart';
 import '../components/arasaac_pictogram_box.dart';
 import '../components/custom_app_bar.dart';
+import '../components/error_window.dart';
 import '../components/pill_pagination.dart';
 import '../components/sounds.dart';
 import 'alternative_task_menu.dart';
@@ -200,6 +201,22 @@ class _TaskViewPageState extends State<TaskViewPage> {
   void dispose() {
     _deleteConfirmTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _abrirErrorWindow({
+    required String message,
+    required int pictogramId,
+  }) async {
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ErrorWindow(
+          errorMessage: message,
+          pictogramId: pictogramId,
+        ),
+      ),
+    );
   }
 
   Uint8List? _decodeBase64Bytes(dynamic raw) {
@@ -851,14 +868,10 @@ class _TaskViewPageState extends State<TaskViewPage> {
           step.isCompleted = previousValue;
         });
         _persistActivePlanStepsIfNeeded();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              _taskManager.lastError ??
-                  'No se pudo guardar el estado en el servidor',
-            ),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message: _taskManager.lastError ??
+              'No se pudo guardar el estado en el servidor',
+          pictogramId: 38264,
         );
       }
     }
@@ -911,13 +924,9 @@ class _TaskViewPageState extends State<TaskViewPage> {
     if (!mounted) return;
 
     if (!synced) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _taskManager.lastError ?? 'No se pudo actualizar la tarea',
-          ),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: _taskManager.lastError ?? 'No se pudo actualizar la tarea',
+        pictogramId: 38264,
       );
     } else {
       setState(() {
@@ -952,9 +961,13 @@ class _TaskViewPageState extends State<TaskViewPage> {
     if (widget.onDeleteTask != null) {
       try {
         await widget.onDeleteTask!();
-      } catch (_) {
+      } catch (e) {
         if (mounted) {
           setState(() => _isUpdatingApi = false);
+          await _abrirErrorWindow(
+            message: 'No se pudo eliminar la tarea: $e',
+            pictogramId: 38264,
+          );
         }
         return;
       }
@@ -980,14 +993,10 @@ class _TaskViewPageState extends State<TaskViewPage> {
         navigator.pop({'deleted': true});
       } else {
         setState(() => _isUpdatingApi = false);
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              _professionalManager.lastError ??
-                  'No se pudo eliminar la tarea virtual',
-            ),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message: _professionalManager.lastError ??
+              'No se pudo eliminar la tarea virtual',
+          pictogramId: 38264,
         );
       }
       return;
@@ -1009,13 +1018,9 @@ class _TaskViewPageState extends State<TaskViewPage> {
         navigator.pop({'deleted': true});
       } else {
         setState(() => _isUpdatingApi = false);
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              _taskManager.lastError ?? 'No se pudo eliminar la tarea',
-            ),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message: _taskManager.lastError ?? 'No se pudo eliminar la tarea',
+          pictogramId: 38264,
         );
       }
       return;
@@ -1039,23 +1044,6 @@ class _TaskViewPageState extends State<TaskViewPage> {
     });
   }
 
-  void _reproducirAudioPaso(TaskStepViewItem step, int numeroPaso) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.volume_up, color: Colors.white),
-            const SizedBox(width: 10),
-            Expanded(child: Text('$numeroPaso. ${step.text}')),
-          ],
-        ),
-        backgroundColor: AppColors.primaryLilac,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
   Future<void> _abrirEnlacePaso(TaskStepViewItem step, int numeroPaso) async {
     final String rawLink = (step.link ?? '').trim();
     if (rawLink.isEmpty) return;
@@ -1071,13 +1059,9 @@ class _TaskViewPageState extends State<TaskViewPage> {
         '[TaskViewPage] Enlace inválido en paso $numeroPaso: "$rawLink"',
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('El enlace de este paso no es válido'),
-          backgroundColor: Colors.orange,
-          duration: Duration(seconds: 2),
-        ),
+      await _abrirErrorWindow(
+        message: 'El enlace del paso $numeroPaso no es válido',
+        pictogramId: 38264,
       );
       return;
     }
@@ -1104,27 +1088,11 @@ class _TaskViewPageState extends State<TaskViewPage> {
 
     await Clipboard.setData(ClipboardData(text: uri.toString()));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.videocam_rounded, color: Colors.white),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                lastError != null
-                    ? 'Error al abrir vídeo ($numeroPaso). Enlace copiado.'
-                    : 'No se pudo abrir el vídeo del paso $numeroPaso. Enlace copiado.',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: Colors.orange,
-        duration: const Duration(seconds: 3),
-      ),
+    await _abrirErrorWindow(
+      message: lastError != null
+          ? 'Error al abrir el vídeo del paso $numeroPaso. Enlace copiado.'
+          : 'No se pudo abrir el vídeo del paso $numeroPaso. Enlace copiado.',
+      pictogramId: 38264,
     );
   }
 
@@ -1628,10 +1596,13 @@ class _TaskViewPageState extends State<TaskViewPage> {
                                           : 'Marcar como completada',
                                     ),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: _isCompletedInApi
-                                          ? AppColors.completedGreen
+                                      backgroundColor:
+                                      _isCompletedInApi
+                                          ? AppColors
+                                          .completedGreen
                                           : (_isInProgress
-                                          ? AppColors.primaryLilac
+                                          ? AppColors
+                                          .primaryLilac
                                           : Colors.grey),
                                       foregroundColor: Colors.white,
                                       elevation: 0,

@@ -11,6 +11,7 @@ import 'recent_pictograms.dart';
 import '../components/app_colors.dart';
 import '../components/custom_app_bar.dart';
 import '../components/back_buttons.dart';
+import '../components/error_window.dart';
 import '../components/pictogram_selector_block.dart';
 
 class _EditableStepItem {
@@ -68,7 +69,6 @@ class EditVirtualTaskPage extends StatefulWidget {
   final Map<String, dynamic>? initialTaskData;
   final String? targetStudentName;
   final String? targetClassName;
-
 
   const EditVirtualTaskPage({
     super.key,
@@ -259,8 +259,7 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
   Uint8List? _decodeBase64Safe(dynamic raw) {
     if (raw is! String || raw.trim().isEmpty) return null;
     try {
-      final String clean =
-      (raw.contains(',') ? raw.split(',').last : raw)
+      final String clean = (raw.contains(',') ? raw.split(',').last : raw)
           .replaceAll(RegExp(r'\s+'), '');
       return base64Decode(base64.normalize(clean));
     } catch (_) {
@@ -576,6 +575,22 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
     return '${hh.toString().padLeft(2, '0')}:${mm.toString().padLeft(2, '0')}:00';
   }
 
+  Future<void> _abrirErrorWindow({
+    required String message,
+    required int pictogramId,
+  }) async {
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ErrorWindow(
+          errorMessage: message,
+          pictogramId: pictogramId,
+        ),
+      ),
+    );
+  }
+
   Future<void> _saveVirtualTaskChanges() async {
     HapticFeedback.mediumImpact();
     if (_isSaving || !_formKey.currentState!.validate()) return;
@@ -584,22 +599,18 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
     final navigator = Navigator.of(context);
 
     if (_selectedRecurringDays.isEmpty) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Selecciona al menos un día de la semana'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'Selecciona al menos un día de la semana',
+        pictogramId: 6964,
       );
       return;
     }
 
     final String? mainLinkError = _validateStepItemsLinks(_steps);
     if (mainLinkError != null) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(mainLinkError),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: mainLinkError,
+        pictogramId: 38264,
       );
       return;
     }
@@ -613,11 +624,9 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
 
     for (final text in validSteps) {
       if (text.length < 4 || text.length > 64) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text('El paso "$text" debe tener entre 4 y 64 caracteres'),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message: 'El paso "$text" debe tener entre 4 y 64 caracteres',
+          pictogramId: 38264,
         );
         return;
       }
@@ -626,11 +635,9 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
     final Set<String> uniqueSteps =
     validSteps.map((s) => s.toLowerCase()).toSet();
     if (uniqueSteps.length != validSteps.length) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('No puede haber dos pasos con el mismo nombre'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'No puede haber dos pasos con el mismo nombre',
+        pictogramId: 38264,
       );
       return;
     }
@@ -654,11 +661,9 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
       }
 
       if (planTitle.isEmpty) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text('Introduce un nombre para el Plan ${i + 1}'),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message: 'Introduce un nombre para el Plan ${i + 1}',
+          pictogramId: 38264,
         );
         return;
       }
@@ -668,11 +673,9 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         planTitle: planTitle,
       );
       if (planLinkError != null) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(planLinkError),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message: planLinkError,
+          pictogramId: 38264,
         );
         return;
       }
@@ -682,13 +685,10 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
 
       for (final sText in planStepNames) {
         if (sText.length < 4 || sText.length > 64) {
-          messenger.showSnackBar(
-            SnackBar(
-              content: Text(
-                'En "$planTitle", el paso "$sText" debe tener entre 4 y 64 caracteres',
-              ),
-              backgroundColor: Colors.red,
-            ),
+          await _abrirErrorWindow(
+            message:
+            'En "$planTitle", el paso "$sText" debe tener entre 4 y 64 caracteres',
+            pictogramId: 38264,
           );
           return;
         }
@@ -696,13 +696,10 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
 
       if (planStepNames.map((s) => s.toLowerCase()).toSet().length !=
           planStepNames.length) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'En "$planTitle", no puede haber dos pasos con el mismo nombre',
-            ),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message:
+          'En "$planTitle", no puede haber dos pasos con el mismo nombre',
+          pictogramId: 38264,
         );
         return;
       }
@@ -732,14 +729,10 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
 
       if (!updated) {
         setState(() => _isSaving = false);
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              _professionalManager.lastError ??
-                  'Error al modificar la tarea virtual',
-            ),
-            backgroundColor: Colors.red,
-          ),
+        await _abrirErrorWindow(
+          message: _professionalManager.lastError ??
+              'Error al modificar la tarea virtual',
+          pictogramId: 38264,
         );
         return;
       }
@@ -753,14 +746,10 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
         if (!removed) {
           if (!mounted) return;
           setState(() => _isSaving = false);
-          messenger.showSnackBar(
-            SnackBar(
-              content: Text(
-                _professionalManager.lastError ??
-                    'Error al actualizar el paso "$oldStepName"',
-              ),
-              backgroundColor: Colors.red,
-            ),
+          await _abrirErrorWindow(
+            message: _professionalManager.lastError ??
+                'Error al actualizar el paso "$oldStepName"',
+            pictogramId: 38264,
           );
           return;
         }
@@ -1037,11 +1026,9 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Error inesperado: $e'),
-          backgroundColor: Colors.red,
-        ),
+      await _abrirErrorWindow(
+        message: 'Error inesperado: $e',
+        pictogramId: 38264,
       );
     }
   }
@@ -1318,8 +1305,8 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
                 PictogramSelectorBlock(
                   pictogram: _mainPictogram,
                   customImageBytes: _mainCustomImageBytes,
-                  onSelectTap: () =>
-                      _navegarAPictogramas(const SelectPictogramPage()),
+                  onSelectTap: () => _navegarAPictogramas(
+                      const SelectPictogramPage()),
                   onFavoritesTap: () =>
                       _navegarAPictogramas(const FavPictogramsPage()),
                   onRecentTap: () =>
@@ -1803,7 +1790,8 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
                                 setState(() {
                                   final removed = _alternativePlans
                                       .removeAt(planIndex);
-                                  if (removed.existingVirtualTaskId != null) {
+                                  if (removed.existingVirtualTaskId !=
+                                      null) {
                                     _removedAlternativePlanIds.add(
                                       removed.existingVirtualTaskId!,
                                     );
@@ -1811,8 +1799,10 @@ class _EditVirtualTaskPageState extends State<EditVirtualTaskPage> {
                                   _controllersToDispose
                                       .add(removed.titleController);
                                   for (final s in removed.steps) {
-                                    _controllersToDispose.add(s.textController);
-                                    _controllersToDispose.add(s.linkController);
+                                    _controllersToDispose
+                                        .add(s.textController);
+                                    _controllersToDispose
+                                        .add(s.linkController);
                                   }
                                 });
                               },

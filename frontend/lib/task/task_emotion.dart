@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api/arasaac_service.dart';
 import '../api/student_task_manager.dart';
 import '../components/custom_app_bar.dart';
+import '../components/error_window.dart';
 import '../components/user_accesibility_info.dart';
 
 class TaskFinishedEmotionPage extends StatefulWidget {
@@ -144,14 +145,14 @@ class _TaskFinishedEmotionPageState extends State<TaskFinishedEmotionPage> {
 
       if (!ok) {
         setState(() => _isSubmitting = false);
-        messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              _taskManager.lastError ??
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ErrorWindow(
+              errorMessage: _taskManager.lastError ??
                   'No se pudo guardar el estado en el servidor',
+              pictogramId: 38264,
             ),
-            backgroundColor: Colors.red,
           ),
         );
         return;
