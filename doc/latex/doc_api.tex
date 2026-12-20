@@ -1,0 +1,273 @@
+\subsection{Diagrama entidad-relación de la base de datos}
+En la página siguiente, se incluye un diagrama completo y detallado de la estructura conceptual de la base de datos. Debido a su tamaño, el diagrama ocupa la página entera en horizontal.
+
+\begin{landscape}
+	\begin{figure}
+		\centering
+		\includegraphics[width=\pdfpagewidth]{resources/diagramas/diagrama_er_post_revision_3.drawio}
+		\label{fig:entidad-relacion}
+		\caption{Diagrama entidad-relación de la base de datos del \textit{back-end}}
+	\end{figure}
+\end{landscape}
+
+\subsection{Especificación de las rutas de la API creadas}
+A continuación se documentan las nuevas rutas de la API que se han creado a lo largo de la iteración, incluyendo las rutas existentes que se han modificado. Se sigue un formato similar al visto en el documento de la iteración anterior. 
+
+\begin{itemize}
+	% Fragmento de documentación: insertar estos elementos dentro del entorno itemize
+	% que contiene la lista de endpoints del documento principal.
+	
+	\item \textbf{\texttt{DELETE /api/tutor/virtualTasks/\{taskId\}/steps/\{stepName\}}}: Eliminar un paso (\texttt{stepName}) de una tarea virtual (\texttt{taskId}).
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			removed: boolean
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{PUT /api/tutor/virtualTasks/\{taskId\}/alternative}}: Asignar una tarea virtual alternativa a otra tarea virtual (\texttt{taskId}). Si la tarea no tenía ninguna alternativa asignada, se le asigna la indicada.
+	
+	\textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+		\item \textbf{\texttt{alternativeTaskId}}: El identificador de la tarea virtual que se desea asignar como alternativa, un entero.
+	\end{itemize}
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			assigned: boolean
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{DELETE /api/tutor/virtualTasks/\{taskId\}/alternative}}: Desasignar la tarea virtual alternativa de una tarea virtual (\texttt{taskId}).
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			removed: boolean
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{PUT /api/tutor/virtualTasks/\{taskId\}}}: Modificar una tarea virtual (\texttt{taskId}).
+	
+	\textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+		\item \textbf{\texttt{title}}: El título de la tarea virtual. Opcional; si no se incluye no se modifica el título.
+		\item \textbf{\texttt{thumbnail}}: La miniatura, un BLOB codificado en base64, o \texttt{null}. Opcional; si no se incluye no se modifica la miniatura.
+		\item \textbf{\texttt{weekdays}}: Los días de la semana para los que está disponible la tarea, una cadena de caracteres con una combinación de los valores \texttt{L, M, X, J, V, S, D}. Opcional; si no se incluye no se modifican los días.
+	\end{itemize}
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			modified: boolean
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{DELETE /api/tutor/virtualTasks/\{taskId\}}}: Eliminar una tarea virtual (\texttt{taskId}).
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			removed: boolean
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{GET /api/classes}}: Obtener la lista paginada de todas las clases accesibles desde el inicio de sesión. Esta ruta no requiere cookie de sesión.
+	
+	\textbf{Parámetros de \textit{query}}: \begin{itemize}
+		\item \textbf{\texttt{page}}: El número de página.
+		\item \textbf{\texttt{pageSize}}: El número de clases por página.
+	\end{itemize}
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			classes: Array<{
+				id: integer,
+				className: string,
+				pictogramId: string,
+				classGrade?: string // No se incluye si la clase no tiene curso
+			}>,
+			page: integer,
+			pageSize: integer,
+			totalClasses: integer,
+			totalPages: integer
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{GET /api/classes/\{classId\}/users}}: Obtener la lista de usuarios pertenecientes a una clase (\texttt{classId}) accesible desde el inicio de sesión. La lista no está paginada y esta ruta no requiere cookie de sesión.
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			total: integer,
+			users: Array<{
+				id: integer,
+				imgBlob: string | null, // BLOB codificado en base64
+				name: string
+			}>
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{GET /api/users/ungrouped}}: Obtener la lista paginada de usuarios que no pertenecen a ninguna clase y que son accesibles desde el inicio de sesión. Esta ruta no requiere cookie de sesión.
+	
+	\textbf{Parámetros de \textit{query}}: \begin{itemize}
+		\item \textbf{\texttt{page}}: El número de página.
+		\item \textbf{\texttt{pageSize}}: El número de usuarios por página.
+	\end{itemize}
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			users: Array<{
+				id: integer,
+				imgBlob: string | null, // BLOB codificado en base64
+				name: string
+			}>,
+			page: integer,
+			pageSize: integer,
+			totalUsers: integer,
+			totalPages: integer
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{POST /api/student/tasks/\{taskId\}/complete}}: Marcar una tarea (\texttt{taskId}) del estudiante como completada. Se puede registrar opcionalmente la emoción experimentada al completar la tarea.
+	
+	\textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+		\item \textbf{\texttt{emotion}}: La emoción experimentada por el alumno al completar la tarea: \texttt{happy, bored, tired, scared, angry, sad}. Opcional; puede omitirse.
+	\end{itemize}
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			success: boolean
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{POST /api/student/tasks/\{taskId\}/uncomplete}}: Desmarcar una tarea (\texttt{taskId}) como completada.
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			success: boolean
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{GET /api/tasks/\{taskId\}}}: Obtener los detalles de una tarea (\texttt{taskId}). Si la petición la realiza un estudiante, la tarea debe estar en su horario; si la realiza un tutor, debe estar en el horario de uno de los estudiantes que gestione.
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			title: string,
+			thumbnail: string | null, // BLOB codificado en base64
+			beginDateTime: string, // Fecha en formato ISO
+			duration: string, // hh:mm:ss
+			completed: boolean,
+			completionEmotion?: 'happy' | 'bored' | 'tired' | 'scared' | 'angry' | 'sad',
+			// No se incluye si no hay una emoción registrada.
+			originId?: integer // ID de la tarea virtual que la origina
+			// Este campo no se incluye si la tarea es propia.
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{POST /api/user/logout}}: Cerrar la sesión del usuario e invalidarla.
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			success: boolean // Debería ser siempre true
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{GET /api/user/profilePicture}}: Obtener únicamente la imagen de perfil del propio usuario.
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			imgBlob: string | null // BLOB codificado en base64
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{GET /api/tutor/managedStudents/\{studentId\}/report}}: Obtener un informe de las faltas y de las tareas completadas y no completadas de un estudiante (\texttt{studentId}) durante la última semana.
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			id: integer,
+			from: string, // Fecha de hace siete días, en formato YYYY-MM-DD
+			to: string, // Fecha de hoy, en formato YYYY-MM-DD
+			tasksNotCompleted: integer,
+			tasksCompleted: {
+				total: integer, // Igual a la suma de los campos siguientes
+				happy: integer,
+				bored: integer,
+				tired: integer,
+				scared: integer,
+				angry: integer,
+				sad: integer,
+				noEmotion: integer
+			},
+			daysMissed: integer // Número de faltas registradas
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{GET /api/professional/managedStudents/\{studentId\}/misses}}: Obtener la lista de faltas registradas para un estudiante (\texttt{studentId}).
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			total: integer,
+			misses: Array<{
+				className: string,
+				classId: integer,
+				date: string // Formato YYYY-MM-DD
+			}>
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{POST /api/professional/classes/\{classId\}/misses}}: Registrar las faltas de los estudiantes de una clase (\texttt{classId}) en un día determinado.
+	
+	\textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+		\item \textbf{\texttt{date}}: La fecha en la que se registran las faltas, en formato \texttt{YYYY-MM-DD}.
+		\item \textbf{\texttt{missingStudentIds}}: La lista de identificadores de los estudiantes que han faltado, un array de enteros.
+	\end{itemize}
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			added: boolean
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{DELETE /api/professional/managedStudents/\{studentId\}/misses/\{classId\}/\{date\}}}: Eliminar una falta específica de un estudiante (\texttt{studentId}) en una clase (\texttt{classId}) y una fecha determinadas. El profesional que realiza la petición debe pertenecer a la clase en cuestión. La fecha debe estar en formato \texttt{YYYY-MM-DD}.
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			removed: boolean
+		}
+	\end{lstlisting}
+	
+	\item \textbf{\texttt{GET /api/tutor/virtualTasks/\{taskId\}}}: Obtener los detalles de una tarea virtual (\texttt{taskId}) desde la vista del tutor.
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			title: string,
+			thumbnail: string | null, // BLOB codificado en base64
+			beginTime: string, // hh:mm:ss
+			duration: string, // hh:mm:ss
+			assignedClassName?: string, // Nombre de la clase asignada
+			// No se incluye si se asigna solo al estudiante.
+			steps: Array<{
+				stepName: string,
+				pictogramId: string,
+				beginTime?: string, // hh:mm:ss
+				endTime?: string, // hh:mm:ss
+				videoLink?: string // Enlace de vídeo en YouTube
+			}>,
+			alternativeVtId?: integer // ID de la tarea virtual alternativa
+			// No se incluye si no hay una tarea alternativa.
+		}
+	\end{lstlisting}
+	
+	La lista de pasos viene ordenada por \texttt{beginTime} para los pasos que tienen hora de comienzo, y por orden alfabético para aquellos que no la tienen.
+	
+	\item \textbf{\texttt{POST /api/tutor/virtualTasks/\{taskId\}/steps}}: Añadir un nuevo paso a una tarea virtual (\texttt{taskId}).
+	
+	\textbf{Parámetros de cuerpo de petición}: \begin{itemize}
+		\item \textbf{\texttt{stepName}}: El nombre del paso.
+		\item \textbf{\texttt{pictogramId}}: El identificador del pictograma asociado al paso, una cadena de caracteres.
+		\item \textbf{\texttt{beginTime}}: La hora de comienzo del paso, en formato \texttt{hh:mm:ss}. Opcional.
+		\item \textbf{\texttt{endTime}}: La hora de finalización del paso, en formato \texttt{hh:mm:ss}. Opcional.
+		\item \textbf{\texttt{videoLink}}: El enlace de YouTube del vídeo asociado al paso, una cadena de caracteres. Opcional.
+	\end{itemize}
+	
+	\textbf{Estructura del JSON devuelto}: \begin{lstlisting}[style=ruled, gobble=4]
+		{
+			added: boolean
+		}
+	\end{lstlisting}
+\end{itemize}
