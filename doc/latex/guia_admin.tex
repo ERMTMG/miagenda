@@ -1,21 +1,52 @@
+\providecommand{\capturamanual}[1]{%
+    \begin{center}
+        \setlength{\fboxsep}{0pt}% 0pt = borde pegado a la imagen (pon 3pt si quieres un pequeño margen interno)
+        \setlength{\fboxrule}{0.6pt}% grosor del borde
+        \fcolorbox{gray!50}{white}{%
+            \includegraphics[width=0.98\textwidth, height=7cm, keepaspectratio]{#1}%
+        }%
+    \end{center}
+}
+
 \section{Guía de funcionalidad para administradores}
 
 \subsection{Menú de administración}
+\capturamanual{bocetos_manual/admin/menu.png}
 
 \subsection{Gestión de usuarios}
+\capturamanual{bocetos_manual/admin/gestion_usuarios.png}
 
 \subsubsection{Lista de usuarios}
+\capturamanual{bocetos_manual/admin/lista_usuarios.png}
 
 \subsubsection{Crear un usuario}
+\capturamanual{bocetos_manual/admin/crear_usuario.png}
 
 \textbf{Particularidades de cada usuario}
+\begin{itemize}
+    \item Si es un alumno aparecerá para añadir sus necesidades dietéticas
+    \capturamanual{bocetos_manual/admin/alumno.png}
+    \item Si es un profesional o tutor aparecerá para añadir los alumnos a cargo.
+    \capturamanual{bocetos_manual/admin/profesional.png}
+\end{itemize}
 
 \subsubsection{Modificar un usuario}
+\capturamanual{bocetos_manual/admin/modificar_usuario.png}
+
+\subsubsection{Dar de alta/baja a un usuario}
+\capturamanual{bocetos_manual/admin/alternar.png}
 
 \subsection{Gestión de clases}
+\capturamanual{bocetos_manual/admin/gestion_clases.png}
 
 \subsubsection{Lista de clases}
+\capturamanual{bocetos_manual/admin/lista_clases.png}
 
-\subsubsection{Crear una clases}
+\subsubsection{Crear una clase}
+\capturamanual{bocetos_manual/admin/crear_clase.png}
 
 \subsubsection{Modificar una clase}
+\capturamanual{bocetos_manual/admin/modificar_clase.png}
+
+\subsubsection{Eliminar una clase}
+\capturamanual{bocetos_manual/admin/eliminar_clase.png}

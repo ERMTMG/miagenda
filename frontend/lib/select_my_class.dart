@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'api/auth_service.dart';
-import 'components/back_buttons.dart';
 import 'components/custom_app_bar.dart';
 import 'components/user_accesibility_info.dart';
 import 'accesible_login.dart';
@@ -85,18 +84,11 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
   }
 
   void _goBack() {
-    if (widget.onBackTap != null) {
-      widget.onBackTap!();
-      return;
-    }
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
-    } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginPage()),
-      );
-    }
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginPage()),
+          (route) => false,
+    );
   }
 
   @override
@@ -118,6 +110,9 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
         final double btnScale =
         _accessibilityInfo.buttonScale.clamp(0.85, 1.25);
         final double fScale = _accessibilityInfo.fontScale;
+        final Color buttonFgColor =
+        _accessibilityInfo.isDarkMode ? Colors.black87 : Colors.white;
+        final Color primaryColor = _accessibilityInfo.primaryColor;
 
         return Scaffold(
           backgroundColor: bgColor,
@@ -400,11 +395,47 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
 
                   const Spacer(flex: 2),
 
-                  // 3. BOTÓN CIRCULAR DE VOLVER ATRÁS ABAJO A LA IZQUIERDA
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FloatingBackButton(
+                  // 3. BOTÓN "LOGIN POR TEXTO"
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
                       onPressed: _goBack,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryColor,
+                        foregroundColor: buttonFgColor,
+                        elevation: 0,
+                        minimumSize: Size.fromHeight(56 * btnScale),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 14 * btnScale,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.keyboard_alt_outlined,
+                            size: 24 * fScale,
+                            color: buttonFgColor,
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              'Login por texto',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 18 * fScale,
+                                fontWeight: FontWeight.w400,
+                                color: buttonFgColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
