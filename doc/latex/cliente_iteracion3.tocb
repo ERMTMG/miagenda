@@ -18,51 +18,52 @@
 \contentsline {subsection}{\numberline {3.6}Problemas frecuentes}{13}{subsection.manual.3.6}%
 \contentsline {section}{\numberline {4}Guía de funcionalidad para un usuario cualquiera}{14}{section.manual.4}%
 \contentsline {subsection}{\numberline {4.1}Inicio de sesión}{14}{subsection.manual.4.1}%
-\contentsline {subsection}{\numberline {4.2}Visualizar perfil}{14}{subsection.manual.4.2}%
-\contentsline {subsection}{\numberline {4.3}Cambiar la contraseña}{14}{subsection.manual.4.3}%
-\contentsline {subsection}{\numberline {4.4}Cerrar sesión}{14}{subsection.manual.4.4}%
-\contentsline {section}{\numberline {5}Guía de funcionalidad para administradores}{14}{section.manual.5}%
-\contentsline {subsection}{\numberline {5.1}Menú de administración}{14}{subsection.manual.5.1}%
-\contentsline {subsection}{\numberline {5.2}Gestión de usuarios}{14}{subsection.manual.5.2}%
-\contentsline {subsubsection}{Lista de usuarios}{14}{subsubsection*.11}%
-\contentsline {subsubsection}{Crear un usuario}{14}{subsubsection*.12}%
-\contentsline {subsubsection}{Modificar un usuario}{15}{subsubsection*.13}%
-\contentsline {subsection}{\numberline {5.3}Gestión de clases}{15}{subsection.manual.5.3}%
-\contentsline {subsubsection}{Lista de clases}{15}{subsubsection*.14}%
-\contentsline {subsubsection}{Crear una clases}{15}{subsubsection*.15}%
-\contentsline {subsubsection}{Modificar una clase}{15}{subsubsection*.16}%
-\contentsline {section}{\numberline {6}Guía de funcionalidad para tutores}{15}{section.manual.6}%
-\contentsline {subsection}{\numberline {6.1}Menú de tutor}{15}{subsection.manual.6.1}%
-\contentsline {subsubsection}{Consultar el perfil de un alumno}{15}{subsubsection*.17}%
-\contentsline {subsection}{\numberline {6.2}Gestión de tareas para un alumno}{15}{subsection.manual.6.2}%
-\contentsline {subsubsection}{Crear una tarea para un alumno}{15}{subsubsection*.18}%
-\contentsline {subsubsection}{Crear un plan alternativo para una tarea}{15}{subsubsection*.19}%
-\contentsline {subsubsection}{Ver las tareas creadas para un alumno}{15}{subsubsection*.20}%
-\contentsline {subsubsection}{Modificar una tarea creada para un alumno}{15}{subsubsection*.21}%
-\contentsline {subsubsection}{Eliminar una tarea creada para un alumno}{15}{subsubsection*.22}%
-\contentsline {subsubsection}{Ver el horario de un alumno}{15}{subsubsection*.23}%
-\contentsline {subsection}{\numberline {6.3}Ver las estadísticas de un alumno}{15}{subsection.manual.6.3}%
-\contentsline {section}{\numberline {7}Funcionalidades para los profesionales}{15}{section.manual.7}%
-\contentsline {subsection}{\numberline {7.1}Menú de profesional}{16}{subsection.manual.7.1}%
-\contentsline {subsubsection}{Consultar una clase}{16}{subsubsection*.24}%
-\contentsline {subsubsection}{Consultar los alumnos asignados}{16}{subsubsection*.25}%
-\contentsline {subsection}{\numberline {7.2}Gestión de tareas para una clase}{16}{subsection.manual.7.2}%
-\contentsline {subsubsection}{Crear tarea para una clase}{16}{subsubsection*.26}%
-\contentsline {subsubsection}{Modificar una tarea de clase}{16}{subsubsection*.27}%
-\contentsline {subsubsection}{Eliminar una tarea de clase}{16}{subsubsection*.28}%
-\contentsline {subsection}{\numberline {7.3}Gestión de un alumno}{16}{subsection.manual.7.3}%
-\contentsline {subsubsection}{Personalizar la aplicación de un alumno}{17}{subsubsection*.29}%
-\contentsline {subsubsection}{Gestionar las faltas de un alumno}{17}{subsubsection*.30}%
-\contentsline {section}{\numberline {8}Guía de funcionalidad para alumnos}{17}{section.manual.8}%
-\contentsline {subsection}{\numberline {8.1}Inicio de sesión accesible}{17}{subsection.manual.8.1}%
-\contentsline {subsection}{\numberline {8.2}Gestión de tareas}{17}{subsection.manual.8.2}%
-\contentsline {subsubsection}{Ver horario}{17}{subsubsection*.31}%
-\contentsline {subsubsection}{Crear una tarea}{17}{subsubsection*.32}%
-\contentsline {subsubsection}{Modificar una tarea}{17}{subsubsection*.33}%
-\contentsline {subsubsection}{Eliminar una tarea}{17}{subsubsection*.34}%
-\contentsline {subsubsection}{Añadir una tarea ya creada}{17}{subsubsection*.35}%
-\contentsline {subsubsection}{Consultar una tarea}{17}{subsubsection*.36}%
-\contentsline {subsubsection}{Realizar una tarea}{17}{subsubsection*.37}%
-\contentsline {subsection}{\numberline {8.3}Gestión del perfil}{17}{subsection.manual.8.3}%
-\contentsline {subsubsection}{Cambiar la contraseña}{17}{subsubsection*.38}%
-\contentsline {subsubsection}{Personalizar la aplicación}{17}{subsubsection*.39}%
+\contentsline {subsection}{\numberline {4.2}Visualizar perfil}{15}{subsection.manual.4.2}%
+\contentsline {subsection}{\numberline {4.3}Cambiar la contraseña}{15}{subsection.manual.4.3}%
+\contentsline {subsection}{\numberline {4.4}Cerrar sesión}{16}{subsection.manual.4.4}%
+\contentsline {section}{\numberline {5}Guía de funcionalidad para administradores}{17}{section.manual.5}%
+\contentsline {subsection}{\numberline {5.1}Menú de administración}{17}{subsection.manual.5.1}%
+\contentsline {subsection}{\numberline {5.2}Gestión de usuarios}{17}{subsection.manual.5.2}%
+\contentsline {subsubsection}{Lista de usuarios}{17}{subsubsection*.11}%
+\contentsline {subsubsection}{Crear un usuario}{17}{subsubsection*.12}%
+\contentsline {subsubsection}{Modificar un usuario}{18}{subsubsection*.13}%
+\contentsline {subsection}{\numberline {5.3}Gestión de clases}{18}{subsection.manual.5.3}%
+\contentsline {subsubsection}{Lista de clases}{18}{subsubsection*.14}%
+\contentsline {subsubsection}{Crear una clase}{19}{subsubsection*.15}%
+\contentsline {subsubsection}{Modificar una clase}{20}{subsubsection*.16}%
+\contentsline {subsubsection}{Eliminar una clase}{21}{subsubsection*.17}%
+\contentsline {section}{\numberline {6}Guía de funcionalidad para tutores}{21}{section.manual.6}%
+\contentsline {subsection}{\numberline {6.1}Menú de tutor}{21}{subsection.manual.6.1}%
+\contentsline {subsubsection}{Consultar el perfil de un alumno}{21}{subsubsection*.18}%
+\contentsline {subsection}{\numberline {6.2}Gestión de tareas para un alumno}{21}{subsection.manual.6.2}%
+\contentsline {subsubsection}{Crear una tarea para un alumno}{21}{subsubsection*.19}%
+\contentsline {subsubsection}{Crear un plan alternativo para una tarea}{21}{subsubsection*.20}%
+\contentsline {subsubsection}{Ver las tareas creadas para un alumno}{21}{subsubsection*.21}%
+\contentsline {subsubsection}{Modificar una tarea creada para un alumno}{21}{subsubsection*.22}%
+\contentsline {subsubsection}{Eliminar una tarea creada para un alumno}{21}{subsubsection*.23}%
+\contentsline {subsubsection}{Ver el horario de un alumno}{21}{subsubsection*.24}%
+\contentsline {subsection}{\numberline {6.3}Ver las estadísticas de un alumno}{21}{subsection.manual.6.3}%
+\contentsline {section}{\numberline {7}Funcionalidades para los profesionales}{21}{section.manual.7}%
+\contentsline {subsection}{\numberline {7.1}Menú de profesional}{22}{subsection.manual.7.1}%
+\contentsline {subsubsection}{Consultar una clase}{22}{subsubsection*.25}%
+\contentsline {subsubsection}{Consultar los alumnos asignados}{22}{subsubsection*.26}%
+\contentsline {subsection}{\numberline {7.2}Gestión de tareas para una clase}{22}{subsection.manual.7.2}%
+\contentsline {subsubsection}{Crear tarea para una clase}{22}{subsubsection*.27}%
+\contentsline {subsubsection}{Modificar una tarea de clase}{22}{subsubsection*.28}%
+\contentsline {subsubsection}{Eliminar una tarea de clase}{22}{subsubsection*.29}%
+\contentsline {subsection}{\numberline {7.3}Gestión de un alumno}{22}{subsection.manual.7.3}%
+\contentsline {subsubsection}{Personalizar la aplicación de un alumno}{23}{subsubsection*.30}%
+\contentsline {subsubsection}{Gestionar las faltas de un alumno}{23}{subsubsection*.31}%
+\contentsline {section}{\numberline {8}Guía de funcionalidad para alumnos}{23}{section.manual.8}%
+\contentsline {subsection}{\numberline {8.1}Inicio de sesión accesible}{23}{subsection.manual.8.1}%
+\contentsline {subsection}{\numberline {8.2}Gestión de tareas}{23}{subsection.manual.8.2}%
+\contentsline {subsubsection}{Ver horario}{23}{subsubsection*.32}%
+\contentsline {subsubsection}{Crear una tarea}{24}{subsubsection*.33}%
+\contentsline {subsubsection}{Modificar una tarea}{24}{subsubsection*.34}%
+\contentsline {subsubsection}{Eliminar una tarea}{24}{subsubsection*.35}%
+\contentsline {subsubsection}{Añadir una tarea ya creada}{24}{subsubsection*.36}%
+\contentsline {subsubsection}{Consultar una tarea}{24}{subsubsection*.37}%
+\contentsline {subsubsection}{Realizar una tarea}{24}{subsubsection*.38}%
+\contentsline {subsection}{\numberline {8.3}Gestión del perfil}{24}{subsection.manual.8.3}%
+\contentsline {subsubsection}{Cambiar la contraseña}{24}{subsubsection*.39}%
+\contentsline {subsubsection}{Personalizar la aplicación}{24}{subsubsection*.40}%
