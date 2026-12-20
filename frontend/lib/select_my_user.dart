@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'components/back_buttons.dart';
 import 'components/custom_app_bar.dart';
+import 'components/forward_buttons.dart';
 import 'components/user_accesibility_info.dart';
 import 'login.dart';
 import 'select_my_class.dart';
@@ -7,11 +9,15 @@ import 'select_my_class.dart';
 class SelectMyUserPage extends StatelessWidget {
   final VoidCallback? onStudentTap;
   final VoidCallback? onOtherTap;
+  final VoidCallback? onBackTap;
+  final VoidCallback? onForwardTap;
 
   const SelectMyUserPage({
     super.key,
     this.onStudentTap,
     this.onOtherTap,
+    this.onBackTap,
+    this.onForwardTap,
   });
 
   @override
@@ -35,12 +41,13 @@ class SelectMyUserPage extends StatelessWidget {
           ),
           body: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22.0),
+              padding:
+              const EdgeInsets.symmetric(horizontal: 22.0, vertical: 16.0),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Pregunta principal centrada
+                  const Spacer(flex: 1),
+
                   Text(
                     'Qué eres?',
                     textAlign: TextAlign.center,
@@ -53,7 +60,6 @@ class SelectMyUserPage extends StatelessWidget {
 
                   const SizedBox(height: 46),
 
-                  // Dos botones en fila: "Alumno" y "Otro"
                   Row(
                     children: [
                       Expanded(
@@ -97,13 +103,32 @@ class SelectMyUserPage extends StatelessWidget {
                     ],
                   ),
 
-                  const SizedBox(height: 60),
+                  const Spacer(flex: 1),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      FloatingBackButton(
+                        onPressed: onBackTap ??
+                                () {
+                              if (Navigator.canPop(context)) {
+                                Navigator.pop(context);
+                              }
+                            },
+                      ),
+                      StandardForwardButton(
+                        onPressed: onForwardTap,
+                        destinationPage: onForwardTap == null
+                            ? const SelectMyClassPage()
+                            : null,
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
           ),
 
-          // Pie de página Copyright
           bottomNavigationBar: Container(
             color: cardBg,
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'api/auth_service.dart';
+import 'components/back_buttons.dart';
 import 'components/custom_app_bar.dart';
 import 'components/user_accesibility_info.dart';
 import 'accesible_login.dart';
@@ -114,7 +115,8 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
         final Color innerCardBg = _accessibilityInfo.isDarkMode
             ? const Color(0xFF38333B)
             : const Color(0xFFECECEC);
-        final double btnScale = _accessibilityInfo.buttonScale.clamp(0.85, 1.25);
+        final double btnScale =
+        _accessibilityInfo.buttonScale.clamp(0.85, 1.25);
         final double fScale = _accessibilityInfo.fontScale;
 
         return Scaffold(
@@ -401,27 +403,8 @@ class _SelectMyClassPageState extends State<SelectMyClassPage> {
                   // 3. BOTÓN CIRCULAR DE VOLVER ATRÁS ABAJO A LA IZQUIERDA
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _goBack,
-                      child: Container(
-                        width: 56 * btnScale,
-                        height: 56 * btnScale,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: textCol,
-                            width: 3.0,
-                          ),
-                        ),
-                        child: Center(
-                          child: Icon(
-                            Icons.arrow_back_rounded,
-                            size: 36 * btnScale,
-                            color: textCol,
-                          ),
-                        ),
-                      ),
+                    child: FloatingBackButton(
+                      onPressed: _goBack,
                     ),
                   ),
                 ],

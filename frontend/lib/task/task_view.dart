@@ -266,8 +266,10 @@ class _TaskViewPageState extends State<TaskViewPage> {
     }
   }
 
-  List<TaskStepViewItem> _parseStepsList(dynamic rawSteps,
-      {bool markCompleted = false}) {
+  List<TaskStepViewItem> _parseStepsList(
+      dynamic rawSteps, {
+        bool markCompleted = false,
+      }) {
     if (rawSteps is! List) return [];
     return rawSteps.map((s) {
       if (s is Map) {
@@ -298,7 +300,8 @@ class _TaskViewPageState extends State<TaskViewPage> {
   }
 
   List<AlternativePlanViewItem> _parseAlternativePlansFromMap(
-      Map<String, dynamic> source) {
+      Map<String, dynamic> source,
+      ) {
     final dynamic rawList = source['alternativePlans'] ??
         source['alternatives'] ??
         source['alternativeTasks'] ??
@@ -392,7 +395,9 @@ class _TaskViewPageState extends State<TaskViewPage> {
         Map<String, dynamic> details = const <String, dynamic>{};
         int? originVtId = widget.originVirtualTaskId;
 
-        if (!hasInitialSteps || _steps.any((s) => !s.hasLink) || originVtId == null) {
+        if (!hasInitialSteps ||
+            _steps.any((s) => !s.hasLink) ||
+            originVtId == null) {
           final bool ok = await _taskManager.getTaskDetails(widget.taskId!);
           if (ok) {
             details = Map<String, dynamic>.from(_taskManager.tareaActual);
@@ -467,7 +472,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
         return;
       }
 
-      // 2. ALUMNO (previsualización de tarea virtual o tarea real asignada)
+      // 3. ALUMNO (previsualización de tarea virtual o tarea real asignada)
       final bool isStudentVirtualPreview = widget.beginDateTime == null &&
           widget.endDateTime == null &&
           (widget.weekdaysLabel != null || widget.durationLabel != null);
@@ -550,8 +555,7 @@ class _TaskViewPageState extends State<TaskViewPage> {
     }
 
     if (activeOverride != null &&
-    ((activeOverride.vtId != null &&
-    planVtId == activeOverride.vtId) ||
+    ((activeOverride.vtId != null && planVtId == activeOverride.vtId) ||
     activeOverride.title.trim().toLowerCase() == normTitle)) {
     _activePlanIndex = i;
     }
@@ -676,8 +680,8 @@ class _TaskViewPageState extends State<TaskViewPage> {
           : Future.value(<ArasaacPictogram>[]);
 
       final planFutures = _originalPlans
-          .map((plan) => (plan.thumbnailBytes == null &&
-          plan.effectiveImageUrl == null)
+          .map((plan) =>
+      (plan.thumbnailBytes == null && plan.effectiveImageUrl == null)
           ? _arasaacService
           .searchPictograms(plan.keyword ?? plan.title.toLowerCase())
           : Future.value(<ArasaacPictogram>[]))
@@ -1063,7 +1067,9 @@ class _TaskViewPageState extends State<TaskViewPage> {
     if (uri == null ||
         (uri.scheme != 'http' && uri.scheme != 'https') ||
         uri.host.isEmpty) {
-      debugPrint('[TaskViewPage] Enlace inválido en paso $numeroPaso: "$rawLink"');
+      debugPrint(
+        '[TaskViewPage] Enlace inválido en paso $numeroPaso: "$rawLink"',
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1085,10 +1091,14 @@ class _TaskViewPageState extends State<TaskViewPage> {
       try {
         final bool opened = await launchUrl(uri, mode: mode);
         if (opened) return;
-        debugPrint('[TaskViewPage] launchUrl devolvió false ($mode) para $uri');
+        debugPrint(
+          '[TaskViewPage] launchUrl devolvió false ($mode) para $uri',
+        );
       } catch (e) {
         lastError = e.toString();
-        debugPrint('[TaskViewPage] Error en launchUrl ($mode) para $uri: $e');
+        debugPrint(
+          '[TaskViewPage] Error en launchUrl ($mode) para $uri: $e',
+        );
       }
     }
 
@@ -1971,26 +1981,6 @@ class _TaskViewPageState extends State<TaskViewPage> {
             ),
           ),
         ],
-        const SizedBox(width: 6),
-        InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () => _reproducirAudioPaso(step, stepNumber),
-          child: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.primaryLilac,
-              shape: BoxShape.circle,
-            ),
-            child: const Center(
-              child: Icon(
-                Icons.volume_up_outlined,
-                color: Colors.white,
-                size: 22,
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }
