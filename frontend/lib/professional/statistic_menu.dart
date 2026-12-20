@@ -13,6 +13,7 @@ class StatisticsPage extends StatefulWidget {
   final List<AbsenceItem> absences;
   final int? studentId;
   final String? studentName;
+  final String? viewerRole;
   final List<String> availablePeriods;
   final ValueChanged<List<AbsenceItem>>? onAbsencesChanged;
 
@@ -24,6 +25,7 @@ class StatisticsPage extends StatefulWidget {
     this.absences = const [],
     this.studentId,
     this.studentName,
+    this.viewerRole,
     this.availablePeriods = const [
       'Todo',
       'Esta semana',
@@ -56,8 +58,13 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
   late List<AbsenceItem> _absences;
   late String _selectedPeriod;
+  late String _viewerRole;
+
+  bool get _canViewAbsences => _viewerRole == 'professional';
 
   Future<void> _openAbsencesPage() async {
+    if (!_canViewAbsences) return;
+
     final dynamic result = await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => AbsencesPage(
@@ -95,9 +102,30 @@ class _StatisticsPageState extends State<StatisticsPage> {
         ? widget.availablePeriods.first
         : 'Todo';
 
+    _viewerRole = (widget.viewerRole ??
+        _professionalManager.profileData['role']?.toString() ??
+        '')
+        .trim()
+        .toLowerCase();
+
+    if (_viewerRole.isEmpty) {
+      _loadViewerRole();
+    }
+
     if (widget.studentId != null) {
       _loadStudentStatistics();
     }
+  }
+
+  Future<void> _loadViewerRole() async {
+    await _professionalManager.getProfile();
+    if (!mounted) return;
+    setState(() {
+      _viewerRole =
+          (_professionalManager.profileData['role']?.toString() ?? '')
+              .trim()
+              .toLowerCase();
+    });
   }
 
   String _formatDateSql(DateTime date) {
@@ -513,37 +541,39 @@ class _StatisticsPageState extends State<StatisticsPage> {
                           ),
                         ),
 
-                        const SizedBox(height: 18),
+                        if (_canViewAbsences) ...[
+                          const SizedBox(height: 18),
 
-                        // Botón grande "Faltas" conectado a AbsencesPage
-                        InkWell(
-                          borderRadius: BorderRadius.circular(36),
-                          onTap: _openAbsencesPage,
-                          child: Container(
-                            constraints: BoxConstraints(
-                              minHeight: 74 * btnScale,
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 16,
-                            ),
-                            decoration: BoxDecoration(
-                              color: pillBg,
-                              borderRadius: BorderRadius.circular(36),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              'Faltas',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 28 * fScale,
-                                fontWeight: FontWeight.w400,
-                                color: textCol,
+                          // Botón grande "Faltas" conectado a AbsencesPage
+                          InkWell(
+                            borderRadius: BorderRadius.circular(36),
+                            onTap: _openAbsencesPage,
+                            child: Container(
+                              constraints: BoxConstraints(
+                                minHeight: 74 * btnScale,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 16,
+                              ),
+                              decoration: BoxDecoration(
+                                color: pillBg,
+                                borderRadius: BorderRadius.circular(36),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Faltas',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 28 * fScale,
+                                  fontWeight: FontWeight.w400,
+                                  color: textCol,
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),

@@ -36,35 +36,37 @@
 \contentsline {section}{\numberline {6}Guía de funcionalidad para tutores}{22}{section.manual.6}%
 \contentsline {subsection}{\numberline {6.1}Menú de tutor}{22}{subsection.manual.6.1}%
 \contentsline {subsubsection}{Consultar el perfil de un alumno}{22}{subsubsection*.19}%
-\contentsline {subsection}{\numberline {6.2}Gestión de tareas para un alumno}{22}{subsection.manual.6.2}%
-\contentsline {subsubsection}{Crear una tarea para un alumno}{22}{subsubsection*.20}%
-\contentsline {subsubsection}{Crear un plan alternativo para una tarea}{22}{subsubsection*.21}%
-\contentsline {subsubsection}{Ver las tareas creadas para un alumno}{22}{subsubsection*.22}%
-\contentsline {subsubsection}{Modificar una tarea creada para un alumno}{22}{subsubsection*.23}%
-\contentsline {subsubsection}{Eliminar una tarea creada para un alumno}{22}{subsubsection*.24}%
-\contentsline {subsubsection}{Ver el horario de un alumno}{22}{subsubsection*.25}%
-\contentsline {subsection}{\numberline {6.3}Ver las estadísticas de un alumno}{22}{subsection.manual.6.3}%
-\contentsline {section}{\numberline {7}Funcionalidades para los profesionales}{22}{section.manual.7}%
-\contentsline {subsection}{\numberline {7.1}Menú de profesional}{23}{subsection.manual.7.1}%
-\contentsline {subsubsection}{Consultar una clase}{23}{subsubsection*.26}%
-\contentsline {subsubsection}{Consultar los alumnos asignados}{23}{subsubsection*.27}%
-\contentsline {subsection}{\numberline {7.2}Gestión de tareas para una clase}{23}{subsection.manual.7.2}%
-\contentsline {subsubsection}{Crear tarea para una clase}{23}{subsubsection*.28}%
-\contentsline {subsubsection}{Modificar una tarea de clase}{23}{subsubsection*.29}%
-\contentsline {subsubsection}{Eliminar una tarea de clase}{23}{subsubsection*.30}%
-\contentsline {subsection}{\numberline {7.3}Gestión de un alumno}{23}{subsection.manual.7.3}%
-\contentsline {subsubsection}{Personalizar la aplicación de un alumno}{24}{subsubsection*.31}%
-\contentsline {subsubsection}{Gestionar las faltas de un alumno}{24}{subsubsection*.32}%
-\contentsline {section}{\numberline {8}Guía de funcionalidad para alumnos}{24}{section.manual.8}%
-\contentsline {subsection}{\numberline {8.1}Inicio de sesión accesible}{24}{subsection.manual.8.1}%
-\contentsline {subsection}{\numberline {8.2}Gestión de tareas}{24}{subsection.manual.8.2}%
-\contentsline {subsubsection}{Ver horario}{24}{subsubsection*.33}%
-\contentsline {subsubsection}{Crear una tarea}{25}{subsubsection*.34}%
-\contentsline {subsubsection}{Modificar una tarea}{25}{subsubsection*.35}%
-\contentsline {subsubsection}{Eliminar una tarea}{25}{subsubsection*.36}%
-\contentsline {subsubsection}{Añadir una tarea ya creada}{25}{subsubsection*.37}%
-\contentsline {subsubsection}{Consultar una tarea}{25}{subsubsection*.38}%
-\contentsline {subsubsection}{Realizar una tarea}{25}{subsubsection*.39}%
-\contentsline {subsection}{\numberline {8.3}Gestión del perfil}{25}{subsection.manual.8.3}%
-\contentsline {subsubsection}{Cambiar la contraseña}{25}{subsubsection*.40}%
-\contentsline {subsubsection}{Personalizar la aplicación}{25}{subsubsection*.41}%
+\contentsline {subsection}{\numberline {6.2}Gestión de tareas para un alumno}{23}{subsection.manual.6.2}%
+\contentsline {subsubsection}{Crear una tarea para un alumno}{23}{subsubsection*.20}%
+\contentsline {subsubsection}{Crear un plan alternativo para una tarea}{24}{subsubsection*.21}%
+\contentsline {subsubsection}{Ver las tareas creadas para un alumno}{24}{subsubsection*.22}%
+\contentsline {subsubsection}{Consultar una tarea creada}{25}{subsubsection*.23}%
+\contentsline {subsubsection}{Modificar una tarea creada para un alumno}{25}{subsubsection*.24}%
+\contentsline {subsubsection}{Eliminar una tarea creada para un alumno}{26}{subsubsection*.25}%
+\contentsline {subsubsection}{Ver el horario de un alumno}{26}{subsubsection*.26}%
+\contentsline {subsection}{\numberline {6.3}Ver las estadísticas de un alumno}{26}{subsection.manual.6.3}%
+\contentsline {section}{\numberline {7}Funcionalidades para los profesionales}{26}{section.manual.7}%
+\contentsline {subsection}{\numberline {7.1}Menú de profesional}{27}{subsection.manual.7.1}%
+\contentsline {subsubsection}{Consultar una clase}{27}{subsubsection*.27}%
+\contentsline {subsubsection}{Consultar los alumnos asignados}{27}{subsubsection*.28}%
+\contentsline {subsection}{\numberline {7.2}Gestión de tareas para una clase}{27}{subsection.manual.7.2}%
+\contentsline {subsubsection}{Crear tarea para una clase}{27}{subsubsection*.29}%
+\contentsline {subsubsection}{Modificar una tarea de clase}{27}{subsubsection*.30}%
+\contentsline {subsubsection}{Eliminar una tarea de clase}{27}{subsubsection*.31}%
+\contentsline {subsection}{\numberline {7.3}Gestión de un alumno}{27}{subsection.manual.7.3}%
+\contentsline {subsubsection}{Personalizar la aplicación de un alumno}{27}{subsubsection*.32}%
+\contentsline {subsubsection}{Gestionar las faltas de un alumno}{27}{subsubsection*.33}%
+\contentsline {section}{\numberline {8}Guía de funcionalidad para alumnos}{27}{section.manual.8}%
+\contentsline {subsection}{\numberline {8.1}Inicio de sesión accesible}{27}{subsection.manual.8.1}%
+\contentsline {subsection}{\numberline {8.2}Gestión de tareas}{28}{subsection.manual.8.2}%
+\contentsline {subsubsection}{Ver horario}{28}{subsubsection*.34}%
+\contentsline {subsubsection}{Crear una tarea}{28}{subsubsection*.35}%
+\contentsline {subsubsection}{Modificar una tarea}{29}{subsubsection*.36}%
+\contentsline {subsubsection}{Eliminar una tarea}{29}{subsubsection*.37}%
+\contentsline {subsubsection}{Añadir una tarea ya creada}{29}{subsubsection*.38}%
+\contentsline {subsubsection}{Consultar una tarea}{29}{subsubsection*.39}%
+\contentsline {subsubsection}{Realizar una tarea}{30}{subsubsection*.40}%
+\contentsline {subsubsection}{Elegir un plan alternativo}{30}{subsubsection*.41}%
+\contentsline {subsection}{\numberline {8.3}Gestión del perfil}{30}{subsection.manual.8.3}%
+\contentsline {subsubsection}{Cambiar la contraseña}{30}{subsubsection*.42}%
+\contentsline {subsubsection}{Personalizar la aplicación}{30}{subsubsection*.43}%

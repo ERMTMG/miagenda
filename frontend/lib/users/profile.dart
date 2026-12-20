@@ -119,12 +119,19 @@ class _ProfilePageState extends State<ProfilePage> {
       widget.onStatisticsTap!();
       return;
     }
+
+    final String viewerRole =
+    (_professionalManager.profileData['role']?.toString() ?? '')
+        .trim()
+        .toLowerCase();
+
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => StatisticsPage(
           studentId: targetUserId,
           studentName: fullName,
+          viewerRole: viewerRole.isNotEmpty ? viewerRole : null,
         ),
       ),
     );
