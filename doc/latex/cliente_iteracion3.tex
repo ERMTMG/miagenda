@@ -1,0 +1,141 @@
+\documentclass[a4paper,12pt]{report}
+
+%%%%%%%%%%%%
+% Packages %
+%%%%%%%%%%%%
+
+\usepackage[spanish]{babel}
+\usepackage{packages/sleek}
+\usepackage{packages/sleek-title}
+\usepackage{packages/sleek-theorems}
+\usepackage{packages/sleek-listings}
+\lstset{numberbychapter=false}
+
+% Profundidad del índice (2 = hasta \subsection, oculta \subsubsection)
+\setcounter{tocdepth}{2}
+\hypersetup{bookmarksdepth=2}
+
+% Comandos para quitar el "0." del capítulo
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+% Sistema de doble índice usando el \tableofcontents ORIGINAL de la plantilla
+\newcommand{\currenttoc}{toca}
+\makeatletter
+\newcommand{\plantillatoc}{%
+  \let\orig@starttoc\@starttoc
+  \def\@starttoc##1{%
+    \def\my@ext{##1}\def\my@toc{toc}%
+    \ifx\my@ext\my@toc
+      \expandafter\orig@starttoc\expandafter{\currenttoc}%
+    \else
+      \orig@starttoc{##1}%
+    \fi
+  }%
+  \tableofcontents
+  \let\@starttoc\orig@starttoc
+}
+\AtBeginDocument{%
+  \let\orig@addtocontents\addtocontents
+  \renewcommand{\addtocontents}[2]{%
+    \def\my@ext{#1}\def\my@toc{toc}%
+    \ifx\my@ext\my@toc
+      \expandafter\orig@addtocontents\expandafter{\currenttoc}{#2}%
+    \else
+      \orig@addtocontents{#1}{#2}%
+    \fi
+  }%
+}
+\makeatother
+
+%%%%%%%%%%%%%%
+% Title-page %
+%%%%%%%%%%%%%%
+
+\logo{./resources/seluvis.png}
+\institute{Universidad de Granada}
+\faculty{Dirección y Gestión de Proyectos y Metodologías de Desarrollo Ágil}
+\department{Grado de Ingeniería Informática}
+\author{Grupo de prácticas (\textsc{Seluvis})}
+\date{\today}
+
+%%%%%%%%%%%%%%%%
+% Bibliography %
+%%%%%%%%%%%%%%%%
+
+\addbibresource{./resources/bib/references.bib}
+
+%%%%%%%%%%
+% Macros %
+%%%%%%%%%%
+
+\def\tbs{\textbackslash}
+\newcounter{savedpage}
+
+%%%%%%%%%%%%
+% Document %
+%%%%%%%%%%%%
+
+\begin{document}
+    % Se guardan los comandos antes del primer uso por si la clase o plantilla los desactiva
+    \let\savedmaketitle\maketitle
+    \let\savedtitle\title
+    \let\savedsubtitle\subtitle
+
+    % ========================
+    % 1. INFORME DE ITERACIÓN
+    % ========================
+    \title{Informe de Entrega -- Iteración 3}
+    \subtitle{Resumen de la iteración y próximos pasos}
+
+    \pdfbookmark[0]{Informe de Entrega - Iteración 3}{informe}
+    \maketitle
+
+    \clearpage
+    \pagenumbering{arabic}
+    \plantillatoc
+    \clearpage
+
+    \input{trabajo_it3.tex}
+    \input{bocetos_cliente.tex}
+    \input{futuro.tex}
+
+    % ========================
+    % 2. MANUAL DE USUARIO
+    % ========================
+    \clearpage
+    \renewcommand{\currenttoc}{tocb}
+    % La portada ocupará el número actual (sin mostrarlo) y el índice seguirá en el siguiente
+    \setcounter{savedpage}{\value{page}}
+    \stepcounter{savedpage}
+
+    \savedtitle{Manual de usuario de MiAgenda}
+    \savedsubtitle{Instalación y uso}
+
+    \pdfbookmark[0]{Manual de Usuario de MiAgenda}{manual}
+    % Evita avisos de page.1 duplicado en hyperref si titlepage reinicia el contador
+    \hypersetup{pageanchor=false}
+    \savedmaketitle
+    \clearpage
+    \hypersetup{pageanchor=true}
+    \setcounter{page}{\value{savedpage}}
+
+    % Reinicia el número de sección (1, 2, 3...) sin romper los enlaces de hyperref
+    \setcounter{section}{0}
+    \renewcommand{\theHsection}{manual.\arabic{section}}
+    \renewcommand{\theHsubsection}{manual.\arabic{section}.\arabic{subsection}}
+    \renewcommand{\theHsubsubsection}{manual.\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+    \plantillatoc
+    \clearpage
+
+    \input{intro_manual.tex}
+    \input{instalacion_server.tex}
+    \input{instalacion_flutter.tex}
+    \input{guia_usuario.tex}
+    \input{guia_admin.tex}
+    \input{guia_tutores.tex}
+    \input{guia_alum.tex}
+
+\end{document}

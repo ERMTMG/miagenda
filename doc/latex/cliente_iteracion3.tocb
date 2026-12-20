@@ -1,0 +1,14 @@
+\contentsline {section}{\numberline {1}Introducción}{6}{section.manual.1}%
+\contentsline {section}{\numberline {2}Instalación del servidor}{6}{section.manual.2}%
+\contentsline {subsection}{\numberline {2.1}Requisitos previos}{6}{subsection.manual.2.1}%
+\contentsline {subsection}{\numberline {2.2}Activación de eventos automáticos en MariaDB}{6}{subsection.manual.2.2}%
+\contentsline {subsection}{\numberline {2.3}Creación del archivo de entorno}{7}{subsection.manual.2.3}%
+\contentsline {subsection}{\numberline {2.4}Configuración y ejecución del \textit {script} inicializador de la base de datos}{7}{subsection.manual.2.4}%
+\contentsline {subsection}{\numberline {2.5}Instalación del proyecto de Node.js}{8}{subsection.manual.2.5}%
+\contentsline {subsection}{\numberline {2.6}Ejecución del servidor}{9}{subsection.manual.2.6}%
+\contentsline {section}{\numberline {3}Instalación de Flutter y de la aplicación}{10}{section.manual.3}%
+\contentsline {section}{\numberline {4}Guía de funcionalidad para un usuario cualquiera}{10}{section.manual.4}%
+\contentsline {section}{\numberline {5}Guía de funcionalidad para administradores}{10}{section.manual.5}%
+\contentsline {section}{\numberline {6}Guía de funcionalidad para tutores}{10}{section.manual.6}%
+\contentsline {subsection}{\numberline {6.1}Particularidades para profesionales}{10}{subsection.manual.6.1}%
+\contentsline {section}{\numberline {7}Guía de funcionalidad para alumnos}{10}{section.manual.7}%

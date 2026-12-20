@@ -1,70 +1,4 @@
-\documentclass[a4paper,12pt]{report}
-
-%%%%%%%%%%%%
-% Packages %
-%%%%%%%%%%%%
-
-\usepackage[spanish]{babel}
-\usepackage{packages/sleek}
-\usepackage{packages/sleek-title}
-\usepackage{packages/sleek-theorems}
-\usepackage{packages/sleek-listings}
-\lstset{numberbychapter=false}
-
-% Comandos específicamente para hacer que los números de sección y subsección no sean precedidos por el "0." del capítulo (asumo que ninguno de los documentos va a tener tanto como para tener varios capítulos.)
-\renewcommand{\thesection}{\arabic{section}}
-\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
-\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
-
-%%%%%%%%%%%%%%
-% Title-page %
-%%%%%%%%%%%%%%
-
-\logo{./resources/logo_ugr.pdf}
-\institute{Universidad de Granada}
-\faculty{Dirección y Gestión de Proyectos}
-\department{Grado de Ingeniería Informática}
-\title{Manual de usuario de MiAgenda}
-\subtitle{Instalación y uso}
-\author{Grupo de prácticas DGP4.2 (\textsc{Seluvis})}
-%\supervisor{Linus \textsc{Torvalds}}
-%\context{A long time ago in a galaxy far, far away...}
-\date{\today}
-
-%%%%%%%%%%%%%%%%
-% Bibliography %
-%%%%%%%%%%%%%%%%
-
-\addbibresource{./resources/bib/references.bib}
-
-%%%%%%%%%%
-% Macros %
-%%%%%%%%%%
-
-\def\tbs{\textbackslash}
-
-%%%%%%%%%%%%
-% Document %
-%%%%%%%%%%%%
-
-\begin{document}
-    \maketitle
-
-    \clearpage
-    \pagenumbering{roman}
-    \tableofcontents
-    \clearpage
-    \pagenumbering{arabic}
-
-    \section{Introducción}
-    Este documento sirve a modo de manual de instalación y uso para los usuarios de la aplicación \textbf{MiAgenda}. En las siguientes secciones se detallan cómo instalar y ejecutar el servidor, la aplicación en Flutter y cómo usarla ya se sea un administrador, un tutor o un alumno.
-    
-    Las instrucciones de instalación asumen que se ha clonado el repositorio de GitHub conteniendo el código fuente del proyecto. El término ``directorio raíz'' se refiere al directorio raíz del repositorio clonado, y a no ser que se indique lo contrario: \begin{itemize}
-    	\item Cualquier ruta de archivo relativa se refiere a una ruta desde dicho directorio.
-    	\item Cualquier comando se deberá ejecutar desde el directorio raíz.
-    \end{itemize}
-    
-    \section{Instalación del servidor}
+\section{Instalación del servidor}
     Esta sección se refiere a la instalación y uso del servidor de base de datos y API. Se asume una base de conocimientos informáticos sencillos.
     
     \subsection{Requisitos previos}
@@ -170,11 +104,3 @@
 	"status": "running"
 	\end{lstlisting}
 	o similar.
-	
-	\section{Instalación de Flutter y de la aplicación}
-	
-	\section{Guía de funcionalidad para administradores}
-	\section{Guía de funcionalidad para tutores}
-		\subsection{Particularidades para profesionales}
-	\section{Guía de funcionalidad para alumnos}
-\end{document}
