@@ -12,6 +12,7 @@ import '../components/custom_app_bar.dart';
 import '../components/error_window.dart';
 import '../components/pill_pagination.dart';
 import '../components/sounds.dart';
+import '../students/student_help.dart';
 import 'alternative_task_menu.dart';
 import 'editar_tarea_virtual.dart';
 import 'task_emotion.dart';
@@ -803,15 +804,10 @@ class _TaskViewPageState extends State<TaskViewPage> {
     if (_isUpdatingApi) return;
 
     if (!_isInProgress) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Solo puedes cambiar el estado de los pasos mientras la tarea está en curso',
-          ),
-          backgroundColor: Colors.orange,
-          duration: Duration(seconds: 2),
-        ),
+      await _abrirErrorWindow(
+        message:
+        'Solo puedes cambiar el estado de los pasos mientras la tarea está en curso',
+        pictogramId: 6964,
       );
       return;
     }
@@ -881,15 +877,10 @@ class _TaskViewPageState extends State<TaskViewPage> {
     if (_isUpdatingApi) return;
 
     if (!_isInProgress) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Solo puedes cambiar el estado mientras la tarea está en curso',
-          ),
-          backgroundColor: Colors.orange,
-          duration: Duration(seconds: 2),
-        ),
+      await _abrirErrorWindow(
+        message:
+        'Solo puedes cambiar el estado mientras la tarea está en curso',
+        pictogramId: 6964,
       );
       return;
     }
@@ -977,19 +968,11 @@ class _TaskViewPageState extends State<TaskViewPage> {
     }
 
     if (allowFallbackVirtualDelete && widget.taskId != null) {
-      final messenger = ScaffoldMessenger.of(context);
       final navigator = Navigator.of(context);
       final bool ok =
       await _professionalManager.deleteVirtualTask(widget.taskId!);
       if (!mounted) return;
       if (ok) {
-        messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Tarea virtual eliminada correctamente'),
-            backgroundColor: Colors.green,
-          ),
-        );
         navigator.pop({'deleted': true});
       } else {
         setState(() => _isUpdatingApi = false);
@@ -1003,18 +986,10 @@ class _TaskViewPageState extends State<TaskViewPage> {
     }
 
     if (allowFallbackApiDelete && widget.taskId != null) {
-      final messenger = ScaffoldMessenger.of(context);
       final navigator = Navigator.of(context);
       final bool ok = await _taskManager.deleteTask(widget.taskId!);
       if (!mounted) return;
       if (ok) {
-        messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Tarea eliminada correctamente'),
-            backgroundColor: Colors.green,
-          ),
-        );
         navigator.pop({'deleted': true});
       } else {
         setState(() => _isUpdatingApi = false);
@@ -1106,8 +1081,6 @@ class _TaskViewPageState extends State<TaskViewPage> {
         ? _taskManager.getAttemptedAlternativeTitles(widget.taskId!)
         : const <String>{};
 
-    // Filtramos siempre sobre `_originalPlans` (los planes de la tarea original)
-    // excluyendo todos los que ya se hayan intentado (en esta sesión o antes).
     final List<int> remainingPlanIndices = [
       for (int i = 0; i < _originalPlans.length; i++)
         if (!_attemptedPlanIndices.contains(i) &&
@@ -1121,27 +1094,12 @@ class _TaskViewPageState extends State<TaskViewPage> {
     ];
 
     if (remainingPlanIndices.isEmpty) {
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('No hay más planes alternativos'),
-          content: Text(
-            'Avisa a tu profesor para completar la tarea "${widget.taskTitle}".',
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => StudentHelpPage(
+            taskTitle: widget.taskTitle,
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(
-                'Entendido',
-                style: TextStyle(
-                  color: AppColors.primaryLilac,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
         ),
       );
       return;
@@ -1511,15 +1469,10 @@ class _TaskViewPageState extends State<TaskViewPage> {
                                       firstVideoIndex + 1,
                                     );
                                   } else {
-                                    ScaffoldMessenger.of(context)
-                                        .hideCurrentSnackBar();
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Esta tarea no tiene vídeos asociados',
-                                        ),
-                                        duration: Duration(seconds: 2),
-                                      ),
+                                    _abrirErrorWindow(
+                                      message:
+                                      'Esta tarea no tiene vídeos asociados',
+                                      pictogramId: 2566,
                                     );
                                   }
                                 },

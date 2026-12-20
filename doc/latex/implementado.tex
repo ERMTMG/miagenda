@@ -1,35 +1,63 @@
+\providecommand{\capturamanual}[1]{%
+    \begin{center}
+        \setlength{\fboxsep}{0pt}% 0pt = borde pegado a la imagen (pon 3pt si quieres un pequeño margen interno)
+        \setlength{\fboxrule}{0.6pt}% grosor del borde
+        \fcolorbox{gray!50}{white}{%
+            \includegraphics[width=0.98\textwidth, height=7cm, keepaspectratio]{#1}%
+        }%
+    \end{center}
+}
+
 \section{Funcionalidades implementadas}
-\subsection{Funcionalidades para un usuario}
-\subsubsection{Interfaz 1}
-%\includegraphics{} La interfaz que sea
+
+\subsection{Modificación de login accesible}
+Ahora al acceder a la aplicación, se muestra una lista de clases. El alumno selecciona la
+clase donde está y aparece una lista con todos los alumnos de la clase.
+\capturamanual{bocetos_manual/student/login_accesible.png}
+
+\subsubsection{Interfaz de seleccionar clase}
+\capturamanual{impl_it3/select_class.png}
 \textbf{Checklists accesibilidad}
 
 \textbf{Checklists calidad}
 
-\subsection{Funcionalidades para el administrador}
-\subsubsection{Interfaz 1}
-%\includegraphics{} La interfaz que sea
+\subsubsection{Interfaz de seleccionar usuario}
+\capturamanual{impl_it3/select_class.png}
 \textbf{Checklists accesibilidad}
 
 \textbf{Checklists calidad}
 
-\subsection{Funcionalidades para un alumno}
-\subsubsection{Interfaz 1}
-%\includegraphics{} La interfaz que sea
+\subsection{Permiso de autonomía (Administrador)}
+El administrador puede dar y quitar el permiso de autonomía en función de las capacidades del alumno.
+\capturamanual{impl_it3/permiso.png}
 \textbf{Checklists accesibilidad}
 
 \textbf{Checklists calidad}
 
-\subsection{Funcionalidades para un profesional}
-\subsubsection{Interfaz 1}
-%\includegraphics{} La interfaz que sea
+\subsection{Restablecer contraseña (Administrador)}
+El administrador puede restablecer la contraseña de un usuario que la haya olvidado.
+\capturamanual{impl_it3/restablecer.png}
 \textbf{Checklists accesibilidad}
 
 \textbf{Checklists calidad}
 
-\subsection{Funcionalidades para un tutor}
-\subsubsection{Interfaz 1}
-%\includegraphics{} La interfaz que sea
+\subsection{Añadir planes alternativos a tareas (Tutores y profesionales)}
+Los profesionales y tutores pueden añadir planes alternativos a tareas
+\capturamanual{bocetos_manual/tutor/crear_plan_alternativo.png}
+\textbf{Checklists accesibilidad}
+
+\textbf{Checklists calidad}
+
+\subsection{Añadir vídeos de YouTube a pasos (Tutores y profesionales)}
+Los profesionales y tutores pueden añadir vídeos de YouTube a pasos.
+\capturamanual{impl_it3/videos.png}
+\textbf{Checklists accesibilidad}
+
+\textbf{Checklists calidad}
+
+\subsection{Modificar tareas (Tutores y profesionales)}
+Los profesionales y tutores pueden modificar tareas
+\capturamanual{bocetos_manual/tutor/modificar_tarea.png}
 \textbf{Checklists accesibilidad}
 
 \textbf{Checklists calidad}

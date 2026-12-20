@@ -3,6 +3,7 @@ import '../api/arasaac_service.dart';
 import '../components/custom_app_bar.dart';
 import '../components/user_accesibility_info.dart';
 import '../animated_confetti.dart';
+import 'daily_student_schedule.dart'; // Ajusta esta ruta si StudentSchedulePage está en otra carpeta
 
 class GreatJobPage extends StatefulWidget {
   final String? taskTitle;
@@ -58,9 +59,12 @@ class _GreatJobPageState extends State<GreatJobPage> {
       widget.onContinuePressed!();
       return;
     }
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop(true);
-    }
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => const StudentSchedulePage(),
+      ),
+          (route) => false,
+    );
   }
 
   @override

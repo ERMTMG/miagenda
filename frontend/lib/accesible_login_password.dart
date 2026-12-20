@@ -181,10 +181,6 @@ class _AccessibleLoginPasswordPageState
         '')
         .toString()
         .trim();
-    final String displayName = (widget.selectedUser?['name'] ??
-        widget.selectedUser?['username'] ??
-        'Alumno')
-        .toString();
 
     if (loginUsername.isEmpty) {
       await _abrirErrorWindow(
@@ -217,14 +213,6 @@ class _AccessibleLoginPasswordPageState
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('¡Bienvenido/a, $displayName!'),
-        backgroundColor: Colors.green,
-        duration: const Duration(seconds: 1),
-      ),
-    );
-
     final String? role = widget.selectedUser?['role']?.toString();
     final Widget menu;
     if (role == 'professional' || role == 'family-tutor') {
@@ -236,6 +224,7 @@ class _AccessibleLoginPasswordPageState
       menu = const StudentSchedulePage();
     }
 
+    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (context) => menu),
