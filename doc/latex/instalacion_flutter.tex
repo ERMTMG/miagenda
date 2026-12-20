@@ -1,1 +1,140 @@
 \section{Instalación de Flutter y de la aplicación}
+
+Esta sección describe paso a paso cómo preparar el entorno de desarrollo con Android Studio, Flutter y Dart, abrir el proyecto \textbf{MiAgenda} y ejecutarlo en un emulador de móvil, en navegador web o en un dispositivo físico mediante cable USB. Antes de ejecutar la aplicación, asegúrese de tener el servidor backend iniciado y escuchando en el puerto \texttt{3000} (según lo indicado en la sección de instalación del servidor).
+
+\subsection{Instalación de Android Studio}
+
+Android Studio proporciona el SDK de Android, las herramientas de línea de comandos y el gestor de emuladores necesarios para compilar y probar la aplicación en Android.
+
+\begin{enumerate}
+    \item Descargue el instalador de \textbf{Android Studio} desde la página oficial de desarrolladores de Android (\texttt{developer.android.com/studio}) acorde a su sistema operativo (Windows, macOS o Linux).
+    \item Ejecute el instalador y siga el asistente con la configuración recomendada (\textit{Standard}), asegurándose de marcar el componente \textbf{Android Virtual Device (AVD)} para poder crear emuladores.
+    \item Abra Android Studio por primera vez y complete la descarga inicial de componentes (Android SDK, \textit{Platform-Tools} y el emulador).
+    \item Desde la pantalla de bienvenida pulse en \textit{More Actions} $\rightarrow$ \textit{SDK Manager} (o dentro del IDE en \textit{Settings} $\rightarrow$ \textit{Languages \& Frameworks} $\rightarrow$ \textit{Android SDK}).
+    \item En la pestaña \textit{SDK Tools}, marque la casilla \textbf{Android SDK Command-line Tools (latest)} y pulse \textit{Apply} para instalarla. Sin este componente no podrán validarse las licencias de Android desde Flutter.
+    \item Vaya a \textit{Plugins} (en la pantalla de bienvenida o en \textit{Settings} $\rightarrow$ \textit{Plugins}), busque e instale el plugin \textbf{Flutter}. Al instalarlo, el IDE le preguntará si desea instalar también el plugin \textbf{Dart}; acepte para instalar ambos y reinicie Android Studio cuando termine.
+\end{enumerate}
+
+\subsection{Instalación de Flutter y Dart}
+
+El SDK de Flutter ya incluye internamente el SDK de Dart, por lo que no es necesario instalar Dart por separado.
+
+\begin{enumerate}
+    \item Descargue el paquete estable del SDK de Flutter para su sistema operativo desde la documentación oficial (\texttt{docs.flutter.dev/get-started/install}).
+    \item Descomprima el archivo en una ruta fija \textbf{sin espacios ni caracteres especiales}:
+    \begin{itemize}
+        \item \textbf{Windows:} por ejemplo, \texttt{C:\textbackslash src\textbackslash flutter} (evite carpetas protegidas como \texttt{Program Files}).
+        \item \textbf{macOS / Linux:} por ejemplo, \texttt{\textasciitilde/development/flutter}.
+    \end{itemize}
+    \item Añada la subcarpeta \texttt{bin} de Flutter a la variable de entorno \texttt{PATH} del sistema para poder ejecutar los comandos desde cualquier terminal:
+    \begin{itemize}
+        \item \textbf{Windows:} busque \textit{Editar las variables de entorno del sistema} $\rightarrow$ \textit{Variables de entorno} $\rightarrow$ seleccione \texttt{Path} en las variables de usuario $\rightarrow$ \textit{Editar} $\rightarrow$ \textit{Nuevo} y añada \texttt{C:\textbackslash src\textbackslash flutter\textbackslash bin}. Guarde los cambios y abra una terminal nueva.
+        \item \textbf{macOS / Linux:} añada la siguiente línea al archivo de configuración de su terminal (\texttt{\textasciitilde/.zshrc} o \texttt{\textasciitilde/.bashrc}) y reinicie la terminal:
+\begin{lstlisting}
+export PATH="$PATH:$HOME/development/flutter/bin"
+\end{lstlisting}
+    \end{itemize}
+    \item Abra una terminal y compruebe que tanto Flutter como Dart están accesibles y revise el estado del entorno:
+\begin{lstlisting}
+flutter --version
+dart --version
+flutter doctor
+\end{lstlisting}
+    \item Acepte las licencias del SDK de Android ejecutando el siguiente comando y respondiendo \texttt{y} a cada solicitud:
+\begin{lstlisting}
+flutter doctor --android-licenses
+\end{lstlisting}
+    \item Ejecute de nuevo \texttt{flutter doctor} para confirmar que los apartados de \textit{Flutter}, \textit{Android toolchain} y \textit{Android Studio} aparecen marcados en verde.
+\end{enumerate}
+
+\subsection{Apertura y preparación del proyecto MiAgenda}
+
+\begin{enumerate}
+    \item Obtenga el código fuente del proyecto \textbf{MiAgenda} (clonando el repositorio o descomprimiendo la carpeta entregada).
+    \item Abra Android Studio y seleccione \textit{Open} en la pantalla inicial (o \textit{File} $\rightarrow$ \textit{Open}).
+    \item Navegue hasta la carpeta raíz del proyecto Flutter de MiAgenda —la que contiene el archivo \texttt{pubspec.yaml}— y ábrala.
+    \item Espere a que Android Studio indexe el proyecto y descargue las dependencias. Puede lanzar la descarga manualmente pulsando el botón \textbf{Pub get} en la parte superior del editor al abrir \texttt{pubspec.yaml}, o desde la terminal integrada del IDE ejecutando:
+\begin{lstlisting}
+flutter pub get
+\end{lstlisting}
+    \item Verifique que en la barra superior de Android Studio aparece seleccionado un dispositivo de destino y la configuración de ejecución del proyecto (\texttt{main.dart}).
+\end{enumerate}
+
+\subsection{Configuración de la URL del servidor (defaultBaseUrl)}
+
+La aplicación se comunica con la API del backend a través de la variable \texttt{defaultBaseUrl}, definida en la clase del archivo \texttt{/lib/api/base\_api\_service.dart} (ruta relativa a la raíz del proyecto Flutter). Según el entorno en el que vaya a ejecutar la aplicación, deberá utilizar una dirección distinta:
+
+\begin{itemize}
+    \item \textbf{Emulador de Android:} mantenga \texttt{'http://10.0.2.2:3000'}. En el emulador de Android, la IP \texttt{10.0.2.2} es un alias especial que apunta al \texttt{localhost} del ordenador anfitrión.
+    \item \textbf{Navegador web o dispositivo móvil por cable USB:} cambie la variable a \texttt{'http://localhost:3000'}.
+\end{itemize}
+
+Para realizar el cambio, abra el archivo \texttt{/lib/api/base\_api\_service.dart}, localice la variable \texttt{defaultBaseUrl} y sustituya el valor por defecto:
+
+\begin{lstlisting}
+// Para emulador de Android:
+'http://10.0.2.2:3000'
+
+// Para navegador web o dispositivo fisico por USB:
+'http://localhost:3000'
+\end{lstlisting}
+
+Guarde los cambios antes de lanzar la aplicación (o realice un \textit{Hot Restart} si ya estaba abierta).
+
+\subsection{Ejecución de la aplicación}
+
+Una vez abierto el proyecto y con el servidor backend activo en el puerto \texttt{3000}, elija una de las tres modalidades de ejecución.
+
+\subsubsection{Ejecución en emulador de móvil (Android)}
+
+\begin{enumerate}
+    \item Asegúrese de que \texttt{defaultBaseUrl} en \texttt{/lib/api/base\_api\_service.dart} tiene el valor \texttt{'http://10.0.2.2:3000'}.
+    \item En Android Studio, abra el gestor de dispositivos en \textit{Device Manager} (icono de móvil en la barra lateral o en \textit{Tools} $\rightarrow$ \textit{Device Manager}).
+    \item Si aún no tiene ningún emulador creado, pulse \textbf{Create Virtual Device}, elija un modelo de teléfono (por ejemplo, Pixel), seleccione y descargue una imagen de sistema Android estable y pulse \textit{Finish}.
+    \item Pulse el botón de reproducción (\textit{Start}) junto al emulador creado y espere a que arranque completamente la pantalla de inicio de Android.
+    \item En la barra superior de Android Studio, seleccione el emulador como dispositivo destino y pulse el botón verde \textbf{Run} (o ejecute desde la terminal \texttt{flutter run}).
+\end{enumerate}
+
+\subsubsection{Ejecución en navegador web}
+
+\begin{enumerate}
+    \item Asegúrese de tener instalado Google Chrome o Microsoft Edge en el equipo.
+    \item Compruebe que el soporte web de Flutter está habilitado ejecutando (solo es necesario la primera vez):
+\begin{lstlisting}
+flutter config --enable-web
+\end{lstlisting}
+    \item Abra \texttt{/lib/api/base\_api\_service.dart} y cambie la variable \texttt{defaultBaseUrl} de \texttt{'http://10.0.2.2:3000'} a \texttt{'http://localhost:3000'}. Guarde el archivo.
+    \item En la barra superior de Android Studio, despliegue el selector de dispositivos, elija \textbf{Chrome (web)} (o Edge) y pulse \textbf{Run}. Alternativamente, desde la terminal integrada del proyecto ejecute:
+\begin{lstlisting}
+flutter run -d chrome
+\end{lstlisting}
+    \item El navegador se abrirá automáticamente mostrando la aplicación MiAgenda conectada al servidor local.
+\end{enumerate}
+
+\subsubsection{Ejecución en dispositivo móvil físico mediante cable USB}
+
+\begin{enumerate}
+    \item En el teléfono Android, active las \textbf{Opciones de desarrollador}: vaya a \textit{Ajustes} $\rightarrow$ \textit{Acerca del teléfono} y pulse siete veces seguidas sobre \textbf{Número de compilación} hasta ver el mensaje de confirmación.
+    \item Entre en \textit{Ajustes} $\rightarrow$ \textit{Sistema} $\rightarrow$ \textit{Opciones de desarrollador} (la ruta exacta puede variar según el fabricante) y active la opción \textbf{Depuración por USB}.
+    \item Conecte el móvil al ordenador mediante un cable USB que permita transferencia de datos (no solo carga). En la pantalla del teléfono aparecerá una ventana pidiendo confiar en la huella RSA del equipo; marque \textit{Permitir siempre desde este ordenador} y pulse \textbf{Permitir}.
+    \item Compruebe que Flutter detecta el teléfono ejecutando en la terminal:
+\begin{lstlisting}
+flutter devices
+\end{lstlisting}
+    \item Abra \texttt{/lib/api/base\_api\_service.dart} y cambie la variable \texttt{defaultBaseUrl} de \texttt{'http://10.0.2.2:3000'} a \texttt{'http://localhost:3000'}. Guarde el archivo.
+    \item Para que la dirección \texttt{http://localhost:3000} dentro del teléfono apunte al servidor que se ejecuta en su ordenador (y no al propio móvil), redirija el puerto mediante \texttt{adb} ejecutando en la terminal:
+\begin{lstlisting}
+adb reverse tcp:3000 tcp:3000
+\end{lstlisting}
+    \textit{Nota:} este redireccionamiento se pierde al desconectar el cable USB, por lo que deberá repetir el comando cada vez que vuelva a enchufar el dispositivo. Si prefiere no usar \texttt{adb}, debería conectar ambos equipos a la misma red Wi-Fi e indicar en \texttt{defaultBaseUrl} la dirección IP local del ordenador.
+    \item Seleccione el teléfono físico en la barra superior de Android Studio y pulse \textbf{Run} (o ejecute \texttt{flutter run} en la terminal). La primera compilación tardará unos minutos en instalar la aplicación en el dispositivo y abrirla.
+\end{enumerate}
+
+\subsection{Problemas frecuentes}
+
+\begin{itemize}
+    \item \textbf{Error de conexión con el servidor:} verifique que el backend sigue activo en el puerto \texttt{3000}, que \texttt{defaultBaseUrl} coincide con el modo de ejecución (\texttt{10.0.2.2} en emulador, \texttt{localhost} en web o USB) y, en caso de usar un móvil físico con \texttt{localhost}, que ha ejecutado \texttt{adb reverse tcp:3000 tcp:3000}.
+    \item \textbf{El móvil por USB no aparece en \texttt{flutter devices}:} pruebe otro cable USB de datos, cambie el modo USB en las notificaciones del móvil a \textit{Transferencia de archivos} y confirme que ha aceptado el diálogo de depuración USB en la pantalla.
+    \item \textbf{El comando \texttt{adb} no se reconoce:} añada la carpeta \texttt{platform-tools} del SDK de Android al \texttt{PATH} del sistema o llámelo usando su ruta completa dentro de la carpeta del Android SDK.
+    \item \textbf{Dependencias desactualizadas o errores tras cambiar de rama:} ejecute \texttt{flutter clean} seguido de \texttt{flutter pub get} y vuelva a lanzar la aplicación.
+\end{itemize}
