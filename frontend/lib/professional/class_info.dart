@@ -653,27 +653,6 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
               ),
             ),
           ),
-
-          // 5. PIE DE PÁGINA COPYRIGHT
-          bottomNavigationBar: Container(
-            color: _accessibilityInfo.cardColor,
-            padding:
-            const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            child: Row(
-              children: [
-                Icon(Icons.copyright, size: 14, color: textCol),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Copyright Seluvis, 2026',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: textCol, fontSize: 11),
-                  ),
-                ),
-              ],
-            ),
-          ),
         );
       },
     );
