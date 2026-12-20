@@ -272,7 +272,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              // Fila "Tareas realizadas" + "n" + desplegable
+                              // Fila "Tareas realizadas" + "n"
                               Row(
                                 children: [
                                   Container(
@@ -316,40 +316,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                           fontWeight: FontWeight.w400,
                                           color: textCol,
                                         ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  PopupMenuButton<String>(
-                                    initialValue: _selectedPeriod,
-                                    tooltip: 'Filtrar periodo',
-                                    onSelected: (value) {
-                                      setState(() {
-                                        _selectedPeriod = value;
-                                      });
-                                      _loadStudentStatistics();
-                                    },
-                                    itemBuilder: (context) =>
-                                        widget.availablePeriods
-                                            .map(
-                                              (period) => PopupMenuItem<String>(
-                                            value: period,
-                                            child: Text(period),
-                                          ),
-                                        )
-                                            .toList(),
-                                    child: Container(
-                                      width: 22,
-                                      height: 24,
-                                      decoration: BoxDecoration(
-                                        color: whiteBubbleBg,
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Icon(
-                                        Icons.keyboard_arrow_down_rounded,
-                                        size: 18,
-                                        color: textCol,
                                       ),
                                     ),
                                   ),
@@ -555,26 +521,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: StandardBackButton(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Pie de página Copyright
-          bottomNavigationBar: Container(
-            color: panelBg,
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            child: Row(
-              children: [
-                Icon(Icons.copyright, size: 14, color: textCol),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Copyright Seluvis, 2026',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: textCol, fontSize: 11),
                   ),
                 ),
               ],

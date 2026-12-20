@@ -32,12 +32,12 @@ class _ProfessionalMenuState extends State<ProfessionalMenu> {
   static const int _itemsPerPage = 3;
 
   static final List _mockClasses = [
-  {
-  'id': 101,
-  'className': '1º ESO A',
-  'course': '1º ESO A',
-  'memberCount': 6,
-  },
+    {
+      'id': 101,
+      'className': '1º ESO A',
+      'course': '1º ESO A',
+      'memberCount': 6,
+    },
   ];
 
   @override
@@ -470,26 +470,6 @@ class _ProfessionalMenuState extends State<ProfessionalMenu> {
                   const SizedBox(height: 18),
                 ],
               ),
-            ),
-          ),
-
-          // 5. PIE DE PÁGINA COPYRIGHT
-          bottomNavigationBar: Container(
-            color: _accessibilityInfo.cardColor,
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            child: Row(
-              children: [
-                Icon(Icons.copyright, size: 14, color: textCol),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Copyright Seluvis, 2026',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: textCol, fontSize: 11),
-                  ),
-                ),
-              ],
             ),
           ),
         );
