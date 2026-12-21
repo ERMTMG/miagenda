@@ -28,15 +28,20 @@ frontend/linux/flutter/generated_plugin_registrant.cc
 # para la documentación de LaTeX:
 doc/latex/*.aux
 doc/latex/*.bbl
+doc/latex/*.bbl-SAVE-ERROR
 doc/latex/*.bcf
 doc/latex/*.blg
 doc/latex/*.fdb_latexmk
 doc/latex/*.fls
 doc/latex/*.log
+doc/latex/*.out
 doc/latex/*.pdf
+doc/latex/*.ptc
 doc/latex/*.run.xml
 doc/latex/*.synctex.gz
 doc/latex/*.toc
+doc/latex/*.toca
+doc/latex/*.tocb
 *.aux
 *.bbl
 *.bcf
