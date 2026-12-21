@@ -9,31 +9,56 @@
 }
 
 \section{Guía de funcionalidad para administradores}
+Esta sección recopila las funcionalidades de la aplicación disponibles a los administradores del sistema, así como su funcionamiento.
 
 \subsection{Menú de administración}
+Al iniciar sesión en la cuenta de un administrador, el menú principal tiene tres opciones: la de gestionar los usuarios del sistema, la de gestionar las clases\footnote{Por ``clase'' entendemos un agrupamiento de varios alumnos y un profesor correspondiente a un aula del colegio.}, y la de cerrar la sesión. 
+
 \capturamanual{bocetos_manual/admin/menu.png}
 
 \subsection{Gestión de usuarios}
+El menú de gestión de usuarios se accede al presionar el primer botón.
 \capturamanual{bocetos_manual/admin/gestion_usuarios.png}
 
 \subsubsection{Lista de usuarios}
+El componente principal del menú de gestión de usuarios es el listado, una enumeración de todos los usuarios del sistema: administradores, tutores y alumnos; estén activos o dados de baja.
+
 \capturamanual{bocetos_manual/admin/lista_usuarios.png}
 
+Este listado:
+\begin{itemize}
+	\item Puede ser filtrado por varios criterios, ya sea mostrar solo los usuarios activos o inactivos, o bien solo los de un rol específico.
+	\item Puede ser ordenado de varias maneras. El criterio por defecto es la fecha de creación, pero también pueden ser ordenados alfabéticamente o agrupados por su rol.
+	\item Tiene una barra de búsqueda para filtrar por el nombre del usuario, pudiendo buscar a un usuario específico.
+\end{itemize}
+
 \subsubsection{Crear un usuario}
+Para añadir un nuevo usuario al sistema, presione el botón marcado con un signo más. El botón llevará al submenú de creación de usuario, donde podrá introducir sus datos: \begin{itemize}
+	\item El nombre y apellidos del usuario
+	\item La imagen de perfil que se muestra (no es obligatorio que sea una fotografía real; puede ser un avatar)
+	\item El rol del usuario: o bien un alumno, o bien un tutor profesional, o un tutor familiar (en la aplicación, solo ``tutor''). 
+\end{itemize}
 \capturamanual{bocetos_manual/admin/crear_usuario.png}
 
-\textbf{Particularidades de cada usuario}
+\textbf{Particularidades de cada rol}
+
+Cada rol de usuario almacena más información específica que se rellenará tras especificar el rol en cuestión.
 \begin{itemize}
-    \item Si es un alumno aparecerá para añadir sus necesidades dietéticas
+    \item Si es un alumno, debe añadir sus necesidades o restricciones dietéticas (alérgenos, intolerancias, necesidades de comida triturada). Estas necesidades se introducen textualmente en lugar de ser una lista predeterminada, pero al teclear una para añadir, se sugiere de las que ya están registradas en otros alumnos.
     \capturamanual{bocetos_manual/admin/alumno.png}
-    \item Si es un profesional o tutor aparecerá para añadir los alumnos a cargo.
+    \item Si es un profesional o tutor familiar, debe especificar qué alumnos están a cargo de dicho tutor. De nuevo, al teclear el nombre de un alumno a añadir, se sugieren los nombres de los alumnos existentes registrados.
     \capturamanual{bocetos_manual/admin/profesional.png}
 \end{itemize}
 
+Una vez se hayan introducido todos los datos, presione el botón ``Terminado'' en la esquina inferior derecha para crear el usuario dentro del sistema.
+
 \subsubsection{Modificar un usuario}
+Al lado del nombre de cada usuario en el listado, hay un botón con un icono de lápiz que permite modificar los datos de un usuario. El submenú de modificación es idéntico al de creación. Puede pulsar el botón inferior derecho para guardar los cambios hechos. 
 \capturamanual{bocetos_manual/admin/modificar_usuario.png}
 
 \subsubsection{Dar de alta/baja a un usuario}
+Por razones de archivamiento, el sistema no permite eliminar usuarios completamente del sistema; sin embargo, se les puede dar de baja para simbolizar que su cuenta estará inactiva. Un usuario que ha sido dado de baja no puede iniciar sesión. El botón con icono de papelera que se sitúa a la derecha de cada usuario en el listado permite dar de baja su cuenta. Un usuario dado de baja puede volver a ser dado de alta presionando el mismo botón, cuyo icono habrá cambiado a un más verde. 
+
 \capturamanual{bocetos_manual/admin/alternar.png}
 
 \subsection{Gestión de clases}
