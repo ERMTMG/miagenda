@@ -1,80 +1,462 @@
 \subsection{Informes de accesibilidad}
 
-Durante la tercera iteración se evalúa la accesibilidad de
-las nuevas interfaces destinadas al alumnado, prestando
-especial atención a las necesidades de las personas con
-trastorno del espectro autista (TEA) y dificultades motoras.
+Durante las distintas iteraciones del proyecto se ha
+trabajado en el diseño y desarrollo de interfaces de
+usuario accesibles, considerando especialmente los
+requisitos del alumnado con trastorno del espectro
+autista (TEA) y dificultades motoras.
 
-El objetivo de esta evaluación es favorecer la autonomía
-del alumnado mediante interfaces sencillas, intuitivas,
-predecibles y fáciles de utilizar.
+Para ello, se han aplicado criterios de usabilidad,
+accesibilidad cognitiva y motora, consistencia visual
+y simplificación de los flujos de navegación.
 
-\subsubsection{Selección de clase}
+Las principales decisiones de diseño se han centrado
+en la distribución de los componentes gráficos, el
+dimensionamiento de los elementos interactivos, la
+reducción de la densidad de información y el uso de
+pictogramas como apoyo a la interacción.
 
-La interfaz de selección de clase cumple todos los criterios
-de accesibilidad evaluados.
 
-Presenta un diseño sencillo, con instrucciones claras,
-botones de tamaño adecuado y suficiente separación entre
-ellos. El alumno puede identificar y seleccionar su clase
-mediante una única pulsación, sin necesidad de desplazarse
-por la pantalla en las condiciones evaluadas.
+\subsubsection{Inicio de sesión accesible}
 
-Estas características facilitan el acceso a la aplicación
-y favorecen la autonomía del alumnado.
+El sistema de autenticación accesible se estructura
+en tres interfaces consecutivas: selección de clase,
+selección de usuario e introducción de credenciales
+mediante pictogramas.
 
-\subsubsection{Selección de usuario}
+Este flujo de navegación permite realizar el proceso
+de autenticación sin depender de un teclado alfanumérico.
 
-La interfaz de selección de usuario cumple todos los
-criterios de accesibilidad evaluados.
+\paragraph{Problemas encontrados}
 
-El uso de fotografías o elementos visuales facilita que
-el alumno pueda reconocer su perfil sin necesidad de
-introducir manualmente su nombre de usuario.
+Inicialmente, la interfaz de autenticación mediante
+texto era la pantalla de entrada predeterminada de
+la aplicación.
 
-Además, la selección se realiza mediante una única
-pulsación y se mantiene un diseño coherente con la
-pantalla de selección de clase, facilitando la comprensión
-del proceso de acceso a la aplicación.
+El acceso al sistema de autenticación mediante
+pictogramas requería una interacción adicional,
+incrementando el número de pulsaciones necesarias.
 
-\subsubsection{Selección de plan alternativo}
+Además, la interfaz de selección de usuario mostraba
+el conjunto de usuarios registrados sin aplicar un
+filtrado previo por clase.
 
-La interfaz permite al alumno elegir una alternativa
-cuando encuentra dificultades para realizar una tarea.
+El mecanismo de búsqueda disponible requería la
+introducción de texto mediante teclado, lo que
+limitaba su accesibilidad.
 
-Presenta instrucciones sencillas, botones de tamaño
-adecuado y un número reducido de pulsaciones, facilitando
-su utilización.
+\paragraph{Cambios realizados}
 
-\subsubsection{Selección de emoción}
+Se ha modificado el flujo inicial de navegación,
+estableciendo la interfaz de autenticación accesible
+como punto de entrada predeterminado de la aplicación.
 
-La interfaz permite al alumno expresar cómo se ha sentido
-durante la realización de una tarea.
+Se ha incorporado una interfaz de selección de clase
+que permite filtrar el conjunto de usuarios mostrado
+en la siguiente pantalla.
 
-Las emociones se representan mediante elementos visuales
-acompañados de texto, facilitando su identificación y
-comprensión. La selección puede realizarse mediante una
-única pulsación y sin restricciones de tiempo.
+De esta forma, se reduce el número de elementos
+visualizados simultáneamente y se simplifica la
+selección del perfil.
 
-Como aspectos de mejora, se debería aumentar la separación
-entre las opciones para evitar pulsaciones accidentales.
+Asimismo, se mantiene la autenticación mediante texto
+como método alternativo de acceso.
+
+
+\subsubsection{Horario del alumno}
+
+La interfaz del horario dispone de dos modos de
+visualización: diario y semanal.
+
+Las tareas se representan mediante componentes
+gráficos que contienen el nombre de la actividad,
+su pictograma y la información temporal asociada.
+
+\paragraph{Problemas encontrados}
+
+Inicialmente, los componentes correspondientes a
+las tareas no presentaban una diferenciación visual
+adecuada en función de su estado temporal.
+
+Esto dificultaba la identificación de la tarea
+correspondiente al momento actual.
+
+Además, los controles de navegación entre las vistas
+diaria y semanal no identificaban de forma suficientemente
+clara el estado de visualización activo.
+
+\paragraph{Cambios realizados}
+
+Se ha incorporado un estado visual diferenciado
+para el componente correspondiente a la tarea actual,
+utilizando el color verde como indicador.
+
+También se han modificado las cabeceras de las
+interfaces y las etiquetas de los botones de
+navegación entre ambas vistas.
+
+Estas modificaciones mejoran la identificación
+del contexto de navegación y la representación
+visual del estado temporal de las tareas.
+
+
+\subsubsection{Consulta de tareas}
+
+La interfaz de consulta permite visualizar los
+atributos de una tarea y acceder a las operaciones
+disponibles sobre ella.
+
+Los componentes interactivos se distribuyen de
+forma que las acciones principales sean fácilmente
+identificables.
+
+\paragraph{Problemas encontrados}
+
+En el diseño inicial, la información de la tarea
+se mostraba mediante una ventana de dimensiones
+reducidas.
+
+Esta distribución limitaba el espacio disponible
+para los componentes gráficos, los textos y las
+áreas de interacción.
+
+La proximidad entre los controles incrementaba
+el riesgo de pulsaciones accidentales.
+
+Además, las operaciones de modificación y eliminación
+se representaban mediante botones que únicamente
+contenían iconos.
+
+\paragraph{Cambios realizados}
+
+Se ha sustituido la presentación reducida de la
+información por una interfaz que aprovecha mejor
+el espacio disponible en pantalla.
+
+Se han aumentado las dimensiones de los componentes
+interactivos y la separación entre ellos.
+
+Asimismo, se han incorporado etiquetas textuales
+a los botones de modificación y eliminación,
+evitando que la identificación de las operaciones
+dependa exclusivamente de la interpretación de
+los iconos.
+
+
+\subsubsection{Finalización de tareas}
+
+La interfaz permite actualizar el estado de los
+pasos asociados a una tarea mediante controles
+de selección.
+
+Cada paso dispone de una representación visual
+que permite diferenciar los elementos completados
+de los pendientes.
+
+\paragraph{Problemas encontrados}
+
+Inicialmente, los componentes correspondientes a
+los pasos de una tarea presentaban dimensiones
+reducidas y una separación insuficiente.
+
+Las áreas de pulsación de las casillas de selección
+requerían una mayor precisión motora por parte
+del usuario.
+
+\paragraph{Cambios realizados}
+
+Se han redimensionado los controles de selección
+y aumentado el espaciado entre los componentes
+correspondientes a cada paso.
+
+También se ha incrementado el tamaño de los
+indicadores numéricos para reforzar la jerarquía
+visual y representar el orden de ejecución.
+
+La utilización de marcas visuales permite identificar
+el estado de finalización de cada paso.
+
+
+\subsubsection{Selección de emociones}
+
+Tras completar una tarea, se presenta una interfaz
+que permite registrar el estado emocional del alumno.
+
+Las emociones se distribuyen mediante una cuadrícula
+de componentes interactivos, cada uno compuesto
+por un pictograma y una etiqueta textual.
+
+Esta representación proporciona dos mecanismos
+complementarios de identificación de las opciones.
+
+El diseño evita la necesidad de introducir texto
+para registrar la emoción seleccionada.
+
+
+\subsubsection{Selección de tareas existentes}
+
+La interfaz permite seleccionar una tarea previamente
+creada e incorporarla a la planificación del alumno.
+
+Las tareas disponibles se representan mediante
+componentes que incluyen su nombre, pictograma
+y un botón de selección.
+
+Se utiliza un sistema de paginación para limitar
+el número de elementos mostrados simultáneamente
+y evitar desplazamientos verticales innecesarios.
+
+La distribución de los componentes mantiene una
+estructura homogénea, facilitando la identificación
+de las acciones disponibles.
+
+
+\subsubsection{Creación de tareas}
+
+La creación de tareas se realiza mediante un
+formulario distribuido en diferentes interfaces.
+
+El flujo de interacción permite introducir los
+datos de la tarea de forma progresiva, evitando
+la concentración de todos los controles de entrada
+en una única pantalla.
+
+\paragraph{Problemas encontrados}
+
+En el diseño inicial, el formulario agrupaba
+todos los campos de entrada y opciones de
+configuración en una única interfaz.
+
+La elevada densidad de componentes gráficos
+limitaba el tamaño de los controles y dificultaba
+la identificación de las acciones disponibles.
+
+En una versión intermedia se redujo el número
+de elementos, aunque algunos controles continuaban
+presentando dimensiones insuficientes.
+
+\paragraph{Cambios realizados}
+
+Se ha simplificado el formulario de creación
+de tareas, eliminando opciones innecesarias
+para el perfil de alumno.
+
+Se ha dividido la introducción de los datos
+temporales en interfaces independientes para
+la selección de la fecha, la hora de inicio
+y la duración.
+
+Para la introducción de valores temporales se
+han incorporado controles gráficos que permiten
+modificar los valores mediante pulsaciones.
+
+Asimismo, se han aumentado las dimensiones
+de los elementos interactivos y se han añadido
+pictogramas asociados a los distintos campos.
+
+Esta organización reduce la densidad de información
+de cada pantalla y simplifica el flujo de interacción.
+
+
+\subsubsection{Modificación de tareas}
+
+La interfaz de modificación permite actualizar
+los atributos de una tarea existente mediante
+un formulario que mantiene una estructura similar
+a la interfaz de creación.
+
+\paragraph{Problemas encontrados}
+
+En el diseño inicial, el formulario de modificación
+presentaba una elevada concentración de campos
+de entrada y controles de configuración.
+
+Las dimensiones reducidas de los componentes
+dificultaban la interacción y aumentaban la
+complejidad visual de la interfaz.
+
+\paragraph{Cambios realizados}
+
+Se ha reducido el número de componentes presentes
+en la interfaz y se han aumentado las dimensiones
+de los campos de entrada.
+
+Se han simplificado los controles destinados
+a la modificación del nombre y del pictograma
+de la tarea.
+
+Asimismo, se ha mantenido la consistencia visual
+y funcional con el formulario de creación de
+tareas, utilizando patrones de interacción similares
+en ambas interfaces.
+
+
+\subsubsection{Eliminación de tareas}
+
+La operación de eliminación se encuentra disponible
+mediante un botón específico dentro de la interfaz
+de consulta de tareas.
+
+El componente incorpora una etiqueta textual y
+un icono de papelera que permiten identificar
+la funcionalidad asociada.
+
+Esta combinación evita que el reconocimiento
+de la operación dependa exclusivamente del color
+o de la interpretación de un símbolo gráfico.
+
+
+\subsubsection{Selección de planes alternativos}
+
+La aplicación proporciona una interfaz para
+seleccionar una tarea alternativa cuando el
+alumno no puede completar la actividad actual.
+
+Las alternativas se representan mediante componentes
+interactivos que contienen el nombre, el pictograma
+y la duración de cada actividad.
+
+Se utiliza una distribución vertical de los
+componentes, con áreas de pulsación amplias
+y diferenciadas.
+
+Asimismo, se incorpora un sistema de paginación
+para controlar el número de alternativas mostradas
+simultáneamente.
+
+Esta funcionalidad permite establecer un flujo
+de navegación alternativo ante la imposibilidad
+de completar la tarea inicial.
+
+
+\subsubsection{Perfil del alumno}
+
+La interfaz del perfil permite consultar los
+datos asociados a la cuenta del usuario y acceder
+a las funcionalidades de configuración disponibles.
+
+La información se organiza en bloques gráficos
+diferenciados según su funcionalidad.
+
+Los accesos al cambio de contraseña, personalización
+y cierre de sesión se representan mediante
+componentes interactivos acompañados de etiquetas
+textuales.
+
+Esta distribución establece una jerarquía visual
+entre los datos informativos y las acciones
+disponibles.
+
+
+\subsubsection{Personalización de la aplicación}
+
+La aplicación dispone de parámetros de configuración
+que permiten modificar la apariencia de las
+interfaces en función de las necesidades del usuario.
+
+Los parámetros disponibles incluyen el tamaño
+de los botones, el tamaño de la tipografía,
+el modo de visualización y el tema de colores.
+
+\paragraph{Problemas encontrados}
+
+Inicialmente, todos los controles de configuración
+se encontraban agrupados en una única interfaz.
+
+Esta distribución generaba una elevada densidad
+de componentes gráficos y limitaba las dimensiones
+de las áreas de interacción.
+
+Además, la presentación simultánea de todos los
+parámetros dificultaba la identificación de las
+distintas opciones de configuración.
+
+\paragraph{Cambios realizados}
+
+Se ha dividido la interfaz de configuración
+en tres pantallas independientes, correspondientes
+al tamaño de los botones, el tamaño de la
+tipografía y la apariencia visual.
+
+Se han redimensionado los componentes de selección
+y se han incorporado indicadores visuales para
+identificar la opción seleccionada.
+
+También se han añadido componentes de previsualización
+para representar el tamaño de los botones y
+de la tipografía.
+
+El flujo de navegación secuencial permite configurar
+cada parámetro de forma independiente, reduciendo
+la cantidad de elementos presentes en cada interfaz.
+
 
 \subsubsection{Cambio de contraseña}
 
-La interfaz de cambio de contraseña presenta una estructura
-sencilla, con instrucciones comprensibles y campos
-claramente identificados.
+La interfaz de cambio de contraseña dispone de
+dos modalidades de entrada de datos: texto
+y pictogramas.
 
-El proceso evita pasos innecesarios y permite corregir
-los errores antes de continuar, sin necesidad de comenzar
-de nuevo.
+El usuario puede alternar entre ambas modalidades
+mediante un control específico de la interfaz.
 
-Queda pendiente asegurarse de que el alumno recibe una
-confirmación clara cuando la contraseña se ha modificado
-correctamente.
+En la modalidad de pictogramas, los elementos
+de entrada se distribuyen mediante una cuadrícula
+de componentes seleccionables.
+
+El proceso se divide en diferentes fases y dispone
+de un indicador de progreso que permite identificar
+la etapa actual.
+
+Esta estructura proporciona un mecanismo alternativo
+a la introducción de credenciales mediante teclado
+alfanumérico.
+
 
 \subsubsection{Conclusiones}
 
-Los resultados obtenidos muestran un cumplimiento
-favorable de los criterios de accesibilidad establecidos
-para esta iteración.
+Durante el desarrollo del proyecto se ha seguido
+un proceso iterativo de diseño y modificación
+de las interfaces de usuario, incorporando
+mejoras orientadas a satisfacer los requisitos
+de accesibilidad del alumnado.
+
+Las principales modificaciones realizadas desde
+el punto de vista del desarrollo de interfaces
+han sido:
+
+\begin{itemize}
+    \item Redimensionamiento de los componentes
+    gráficos y de las áreas de interacción.
+
+    \item Incremento del espaciado entre los
+    elementos interactivos.
+
+    \item Simplificación de los flujos de navegación.
+
+    \item División de formularios complejos en
+    interfaces independientes.
+
+    \item Incorporación de sistemas de paginación
+    para reducir desplazamientos verticales.
+
+    \item Utilización de pictogramas y etiquetas
+    textuales como mecanismos complementarios
+    de representación de información.
+
+    \item Incorporación de estados visuales para
+    representar el estado de las tareas y de
+    los elementos seleccionados.
+
+    \item Filtrado de los datos mostrados al usuario.
+
+    \item Mantenimiento de la consistencia visual
+    y funcional entre interfaces.
+
+    \item Incorporación de parámetros de personalización
+    de los componentes gráficos.
+\end{itemize}
+
+El objetivo final del desarrollo ha sido obtener
+una interfaz de usuario adaptable, consistente
+y accesible que favorezca la autonomía del alumnado.
