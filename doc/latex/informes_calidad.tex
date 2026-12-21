@@ -1,1 +1,80 @@
-\subsection{Informe de calidad}
+\subsection{Informes de calidad}
+\label{sec:informe-calidad}
+
+Este informe recoge la revisión interna de calidad de la tercera iteración (3--21 de diciembre de 2026) conforme al documento de calidad de MiAgenda. Se basa en los checklists de las funcionalidades implementadas y en la documentación de la iteración. El responsable de calidad es Manuel López, a quien corresponde coordinar la auditoría y verificar las correcciones antes de cerrar cada defecto.
+
+\subsubsection{Alcance y método}
+
+Se han revisado 16 checklists de calidad, correspondientes a 15 apartados de funcionalidades (el inicio de sesión accesible tiene dos interfaces), con un total de 78 criterios. Los criterios cubren, según la funcionalidad:
+
+\begin{itemize}
+    \item el escenario válido de uso;
+    \item las entradas incompletas o inválidas y los elementos inexistentes;
+    \item los permisos según el rol;
+    \item la persistencia e integridad de los datos;
+    \item la gestión de errores de carga o guardado.
+\end{itemize}
+
+Los estados de este informe son los registrados en dichos checklists. Los criterios de accesibilidad se tratan en el informe de accesibilidad; aquí solo se recoge lo relativo al comportamiento funcional.
+
+\subsubsection{Resultados por funcionalidad}
+
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.50\textwidth}|>{\raggedright\arraybackslash}p{0.20\textwidth}|c|}
+    \hline
+    \textbf{Funcionalidad} & \textbf{Rol} & \textbf{Cumplen} \\
+    \hline
+    \endhead
+    Cambiar contraseña & Admin., tutor, profesional & 5/5 \\ \hline
+    Permiso de autonomía & Administrador & 5/5 \\ \hline
+    Restablecer contraseña & Administrador & 5/5 \\ \hline
+    Añadir planes alternativos & Tutor, profesional & 5/5 \\ \hline
+    Añadir vídeos de YouTube a pasos & Tutor, profesional & 5/5 \\ \hline
+    Modificar tareas & Tutor, profesional & 5/5 \\ \hline
+    Eliminar tareas & Tutor, profesional & 5/5 \\ \hline
+    Ver emociones de un alumno & Tutor, profesional & 5/5 \\ \hline
+    Ver estadísticas de un alumno & Tutor, profesional & 5/5 \\ \hline
+    Pasar lista & Profesional & 5/5 \\ \hline
+    Gestionar faltas & Profesional & 5/5 \\ \hline
+    Login accesible: selección de clase & Alumno & 4/4 \\ \hline
+    Login accesible: selección de usuario & Alumno & 4/4 \\ \hline
+    Seleccionar plan alternativo & Alumno & 5/5 \\ \hline
+    Seleccionar emoción & Alumno & 5/5 \\ \hline
+    Cambiar contraseña & Alumno & 5/5 \\ \hline
+    \textbf{Total} & & \textbf{78/78} \\ \hline
+\end{longtable}
+
+Todos los criterios de calidad registrados figuran como cumplidos. Este resultado se limita a las funcionalidades y comprobaciones incluidas en los checklists.
+
+\subsubsection{Evaluación de los objetivos de calidad}
+
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.23\textwidth}|>{\raggedright\arraybackslash}p{0.16\textwidth}|>{\raggedright\arraybackslash}p{0.47\textwidth}|}
+    \hline
+    \textbf{Objetivo} & \textbf{Valoración} & \textbf{Justificación} \\
+    \hline
+    \endhead
+    Funcionalidad correcta & Completa & Los 78 criterios se cumplen. \\ \hline
+    Ausencia de fallos críticos & Verificada & Los checklists no muestran incumplimientos y no se han dado fallos llevando a cabo sus flujos. \\ \hline
+    Fiabilidad de los datos & Cumple en lo revisado & Se cumplen los criterios de persistencia, relaciones y no afectación a otros registros. \\ \hline
+    Usabilidad & Completa & Todos los objetivos de usabilidad propuestos al inicio del sprint se han alcanzado. \\ \hline
+    Seguridad y privacidad & Cumple & Se cumplen los criterios de permisos y de acceso limitado a los datos de cada ámbito. \\ \hline
+    Cumplimiento de planificación & Cumple & No hubo grandes cambios en la planificación a lo largo de esta iteración y se completó todo el trabajo. \\ \hline
+    Satisfacción del cliente & Pendiente & Se valorará tras la presentación de la iteración. \\ \hline
+\end{longtable}
+
+Respecto a la planificación, se partía de 22 historias de usuario y 77 tareas, y durante la iteración surgieron 6 historias y 34 tareas más, es decir, un 27\,\% y un 44\,\% adicionales. El equipo completó la totalidad. Este aumento conviene tenerlo en cuenta en futuras estimaciones, ya que reduce el margen disponible para las pruebas.
+
+\subsubsection{Cumplimiento de la Definition of Done}
+
+Que un checklist figure como cumplido no basta para dar una tarea por terminada según la \textit{Definition of Done}:
+
+\begin{itemize}
+    \item \textbf{Criterios de aceptación funcionales:} cumplidos en las funcionalidades con checklist.
+    \item \textbf{Integración en la rama principal y pruebas unitarias:} todas las historias de usuario ya se han integrado en la rama principal.
+    \item \textbf{Ausencia de defectos críticos o altos:} verificado.
+    \item \textbf{Documentación e interfaz frente a bocetos:} se ha revisado que toda la documentación esté actualizada.
+    \item \textbf{Estado en JIRA y registro de horas:} las tareas en JIRA se han mantenido actualizadas a lo largo de la iteración y las horas se han registrado correctamente.
+\end{itemize}
+
+\subsubsection{Conclusión}
+
+El resultado de los checklists es favorable, con 78 de 78 criterios cumplidos.
