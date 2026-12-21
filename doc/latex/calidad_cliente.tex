@@ -1,1 +1,22 @@
 \subsection{Informes de calidad}
+
+Durante esta iteración se ha revisado la calidad de las nuevas funcionalidades de MiAgenda, prestando especial atención a que resulten útiles para cada tipo de usuario, que la información se conserve correctamente y que cada persona pueda acceder únicamente a las opciones que le corresponden.
+
+\subsubsection{Revisión de las funcionalidades}
+
+Se han preparado comprobaciones para las funcionalidades incorporadas o modificadas durante la iteración. Entre los aspectos contemplados se encuentran:
+\begin{itemize}
+    \item \textbf{Gestión de cuentas:} cambio y restablecimiento de contraseñas, comprobando que cada usuario pueda realizar únicamente las acciones permitidas.
+    \item \textbf{Gestión de tareas:} creación de planes alternativos, incorporación de vídeos a los pasos, modificación y eliminación de tareas.
+    \item \textbf{Seguimiento del alumnado:} consulta de emociones y estadísticas, registro de asistencia y gestión de faltas.
+    \item \textbf{Acceso del alumnado:} selección de clase y de usuario mediante el nuevo inicio de sesión accesible.
+    \item \textbf{Autonomía y participación:} gestión del permiso de autonomía y selección de planes alternativos por parte del alumno.
+\end{itemize}
+
+En estas comprobaciones se contempla tanto el uso habitual como situaciones que podrían producir problemas, por ejemplo, introducir información incompleta, seleccionar un elemento que ya no existe o intentar realizar una acción sin los permisos necesarios. También se tiene en cuenta que los cambios se guarden y sigan apareciendo correctamente al volver a consultar la información.
+
+\subsubsection{Protección de la información y permisos}
+
+Se ha prestado especial atención a la separación de responsabilidades entre administradores, tutores, profesionales y alumnos. Las operaciones de administración quedan reservadas al administrador; la gestión de tareas y la consulta de información del alumnado se limitan a los tutores y profesionales autorizados; y el alumno dispone de las acciones propias de su cuenta y de sus tareas.
+
+Asimismo, se contempla comprobar que los cambios realizados sobre un alumno o una tarea no afecten a otros usuarios ni a información que no esté relacionada. En las pruebas se han utilizado cuentas y datos de ejemplo, evitando trabajar con información personal real.
