@@ -16,11 +16,49 @@ Los usuarios mencionados pueden cambiar su contraseña de la siguiente manera:
 
 \textbf{Checklists calidad}
 
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que un usuario autenticado puede cambiar su contraseña introduciendo la contraseña actual y una nueva válida. & Cumple \\
+    \hline
+    Verificar que se rechazan contraseñas actuales incorrectas y nuevas contraseñas vacías o que no cumplan las restricciones establecidas. & Cumple \\
+    \hline
+    Comprobar que, tras el cambio, la contraseña nueva permite iniciar sesión y la anterior deja de ser válida. & Cumple \\
+    \hline
+    Verificar que solo el propio usuario puede modificar su contraseña y que los errores se muestran sin revelar información sensible. & Cumple \\
+    \hline
+    Comprobar que el cambio se persiste correctamente en la base de datos y no afecta a otros usuarios. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
+
 \subsection{Permiso de autonomía (Administrador)}
 El administrador puede dar y quitar el permiso de autonomía en función de las capacidades del alumno.
 \capturamanual{impl_it3/permiso.png}
 
 \textbf{Checklists calidad}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que el administrador puede conceder y retirar el permiso de autonomía a un alumno. & Cumple \\
+    \hline
+    Verificar que el estado mostrado se corresponde con el valor guardado y se mantiene al volver a consultar el alumno. & Cumple \\
+    \hline
+    Comprobar que un usuario que no sea administrador no puede modificar este permiso. & Cumple \\
+    \hline
+    Verificar que la operación sobre un alumno inexistente o con datos inválidos se rechaza sin modificar otros registros. & Cumple \\
+    \hline
+    Comprobar que el cambio de permiso se refleja en los flujos del alumno que dependen de la autonomía. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
 
 \subsection{Restablecer contraseña (Administrador)}
 El administrador puede restablecer la contraseña de un usuario que la haya olvidado.
@@ -28,11 +66,49 @@ El administrador puede restablecer la contraseña de un usuario que la haya olvi
 
 \textbf{Checklists calidad}
 
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que el administrador puede restablecer la contraseña del usuario seleccionado. & Cumple \\
+    \hline
+    Verificar que el restablecimiento afecta únicamente al usuario indicado y permite establecer o utilizar una contraseña válida. & Cumple \\
+    \hline
+    Comprobar que se gestionan los identificadores de usuario inexistentes y los datos incompletos sin alterar otros usuarios. & Cumple \\
+    \hline
+    Verificar que tutores, profesionales y alumnos no pueden ejecutar la operación de administración. & Cumple \\
+    \hline
+    Comprobar que la operación queda persistida y que la contraseña anterior deja de permitir el acceso cuando corresponda al mecanismo implementado. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
+
 \subsection{Añadir planes alternativos a tareas (Tutores y profesionales)}
 Los profesionales y tutores pueden añadir planes alternativos a tareas
 \capturamanual{bocetos_manual/tutor/crear_plan_alternativo.png}
 
 \textbf{Checklists calidad}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que tutores y profesionales pueden añadir un plan alternativo a una tarea que tengan permitido gestionar. & Cumple \\
+    \hline
+    Verificar que se pueden introducir los datos requeridos y que se rechazan campos obligatorios vacíos o valores inválidos. & Cumple \\
+    \hline
+    Comprobar que el plan alternativo queda asociado a la tarea correcta y se conserva al volver a consultarla. & Cumple \\
+    \hline
+    Verificar que un usuario sin permisos no puede crear planes alternativos para tareas ajenas o no autorizadas. & Cumple \\
+    \hline
+    Comprobar el comportamiento cuando la tarea no existe o deja de estar disponible. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
 
 \subsection{Añadir vídeos de YouTube a pasos (Tutores y profesionales)}
 Los profesionales y tutores pueden añadir vídeos de YouTube a pasos.
@@ -40,17 +116,74 @@ Los profesionales y tutores pueden añadir vídeos de YouTube a pasos.
 
 \textbf{Checklists calidad}
 
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que tutores y profesionales pueden asociar a un paso una URL válida de un vídeo de YouTube. & Cumple \\
+    \hline
+    Verificar que se rechazan URLs vacías o que no correspondan a un vídeo compatible. & Cumple \\
+    \hline
+    Comprobar que el vídeo queda asociado al paso seleccionado y se muestra al consultar la tarea. & Cumple \\
+    \hline
+    Verificar que el enlace abre el vídeo correcto y que un fallo de conexión o vídeo no disponible se gestiona sin bloquear el resto de la tarea. & Cumple \\
+    \hline
+    Comprobar que solo los roles autorizados pueden añadir o modificar estos enlaces. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
+
 \subsection{Modificar tareas (Tutores y profesionales)}
 Los profesionales y tutores pueden modificar tareas.
 \capturamanual{bocetos_manual/tutor/modificar_tarea.png}
 
 \textbf{Checklists calidad}
 
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que tutores y profesionales autorizados pueden modificar los campos de una tarea existente. & Cumple \\
+    \hline
+    Verificar que los cambios válidos se guardan y aparecen al volver a consultar la tarea. & Cumple \\
+    \hline
+    Comprobar que los campos obligatorios y los formatos se validan, rechazando datos incompletos o inválidos. & Cumple \\
+    \hline
+    Verificar que un usuario sin permisos no puede modificar la tarea y que no se alteran tareas de otros alumnos o clases. & Cumple \\
+    \hline
+    Comprobar que la modificación mantiene la integridad de las relaciones y no introduce regresiones en el horario ni en los pasos de la tarea. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
+
 \subsection{Eliminar tareas (Tutores y profesionales)}
 Los profesionales y tutores pueden eliminar tareas.
 \capturamanual{bocetos_manual/tutor/eliminar_tarea.png}
 
 \textbf{Checklists calidad}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que tutores y profesionales autorizados pueden eliminar la tarea seleccionada. & Cumple \\
+    \hline
+    Verificar que la tarea desaparece de las consultas y vistas correspondientes tras confirmar la eliminación. & Cumple \\
+    \hline
+    Comprobar que no se puede eliminar una tarea inexistente ni una tarea para la que el usuario carezca de permisos. & Cumple \\
+    \hline
+    Verificar que las relaciones y datos asociados quedan en un estado coherente, sin referencias inconsistentes. & Cumple \\
+    \hline
+    Comprobar que la eliminación no afecta a otras tareas ni a otros alumnos. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
 
 \subsection{Ver emociones de un alumno (Tutores y profesionales)}
 Los profesionales y tutores pueden ver cómo se ha sentido un alumno realizando una tarea
@@ -59,6 +192,25 @@ desde el horario.
 
 \textbf{Checklists calidad}
 
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que tutores y profesionales pueden consultar las emociones registradas por el alumno para las tareas de su ámbito. & Cumple \\
+    \hline
+    Verificar que cada emoción se muestra asociada al alumno, la tarea y el registro correctos. & Cumple \\
+    \hline
+    Comprobar que no se muestran registros de alumnos o clases a los que el usuario no tiene acceso. & Cumple \\
+    \hline
+    Verificar el comportamiento cuando no existen emociones registradas o la consulta devuelve un error. & Cumple \\
+    \hline
+    Comprobar que la consulta no modifica ni duplica los registros almacenados. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
+
 \subsection{Ver estadísticas de un alumno (Tutores y profesionales)}
 Los profesionales y tutores pueden ver cuántas tareas ha realizado un alumno, cuántas no ha
 realizado, cuántas ha finalizado y con qué emociones.
@@ -66,17 +218,74 @@ realizado, cuántas ha finalizado y con qué emociones.
 
 \textbf{Checklists calidad}
 
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que las estadísticas corresponden al alumno seleccionado y al conjunto de tareas que debe contabilizarse. & Cumple \\
+    \hline
+    Verificar que los totales de tareas realizadas, no realizadas y finalizadas son coherentes con los datos de origen y no se contabilizan tareas duplicadas. & Cumple \\
+    \hline
+    Comprobar que el desglose de emociones coincide con las emociones registradas para ese alumno. & Cumple \\
+    \hline
+    Verificar el resultado para alumnos sin tareas, sin tareas finalizadas o sin emociones registradas. & Cumple \\
+    \hline
+    Comprobar que solo tutores y profesionales autorizados pueden consultar las estadísticas del alumno. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
+
 \subsection{Pasar lista (Profesionales)}
 Los profesionales pueden pasar lista a una clase.
 \capturamanual{bocetos_manual/professional/pasar_lista.png}
 
 \textbf{Checklists calidad}
 
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que el profesional puede visualizar la clase que tiene asignada y registrar la asistencia de sus alumnos. & Cumple \\
+    \hline
+    Verificar que cada alumno queda marcado con el estado de asistencia seleccionado y que los cambios se guardan correctamente. & Cumple \\
+    \hline
+    Comprobar que no se pueden registrar asistencias para alumnos ajenos a la clase o fuera del ámbito del profesional. & Cumple \\
+    \hline
+    Verificar que los errores de carga o guardado se comunican sin perder datos. & Cumple \\
+    \hline
+    Comprobar que al volver a abrir la lista se recuperan los estados previamente registrados. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
+
 \subsection{Gestionar faltas (Profesionales)}
 Los profesionales pueden ver las faltas de un alumno y quitarlas si están justificadas.
 \capturamanual{bocetos_manual/professional/faltas.png}
 
 \textbf{Checklists calidad}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que el profesional puede consultar las faltas de los alumnos de las clases que tiene asignadas. & Cumple \\
+    \hline
+    Verificar que puede retirar una falta justificada y que esta deja de aparecer como falta vigente. & Cumple \\
+    \hline
+    Comprobar que no puede retirar faltas de alumnos ajenos a su ámbito ni modificar registros sin autorización. & Cumple \\
+    \hline
+    Verificar que una falta inexistente o ya retirada no provoca inconsistencias ni modifica otros registros. & Cumple \\
+    \hline
+    Comprobar que los cambios quedan persistidos y se reflejan al volver a consultar las faltas. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
 
 \subsection{Modificación de login accesible (Alumnos)}
 Ahora al acceder a la aplicación, se muestra una lista de clases. El alumno selecciona la
@@ -118,7 +327,22 @@ clase donde está y aparece una lista con todos los alumnos de la clase.
 
 \textbf{Checklists calidad}
 
-\textbf{Checklists calidad}
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que al iniciar el acceso se carga la lista de clases disponible y que se puede seleccionar una clase. & Cumple \\
+    \hline
+    Verificar que la selección de una clase conduce a la lista de alumnos correspondiente. & Cumple \\
+    \hline
+    Comprobar el comportamiento ante errores de carga o una selección no válida. & Cumple \\
+    \hline
+    Verificar que el flujo no permite acceder a información de clases no disponibles para el usuario. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
 
 \subsubsection{Interfaz de seleccionar usuario}
 \capturamanual{impl_it3/select_user.png}
@@ -162,6 +386,23 @@ clase donde está y aparece una lista con todos los alumnos de la clase.
 \end{center}
 
 \textbf{Checklists calidad}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que la lista de alumnos corresponde exclusivamente a la clase seleccionada. & Cumple \\
+    \hline
+    Verificar que el alumno seleccionado se identifica correctamente y que el flujo continúa con la cuenta prevista. & Cumple \\
+    \hline
+    Comprobar el comportamiento cuando la clase no tiene alumnos o se produce un error de carga. & Cumple \\
+    \hline
+    Verificar que no se permite seleccionar un usuario inexistente ni acceder a datos de otra clase. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
 
 \subsection{Seleccionar plan alternativo (Alumnos)}
 Los alumnos pueden seleccionar planes alternativos que hayan sido creados para las tareas
@@ -207,6 +448,25 @@ si no son capaces de realizarlos.
 \end{center}
 
 \textbf{Checklists calidad}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que el alumno puede consultar y seleccionar un plan alternativo disponible para la tarea actual. & Cumple \\
+    \hline
+    Verificar que solo se muestran planes alternativos asociados a esa tarea y que la selección se aplica a la tarea correcta. & Cumple \\
+    \hline
+    Comprobar que no se permite seleccionar un plan inexistente o no disponible. & Cumple \\
+    \hline
+    Verificar que, tras seleccionar el plan, se muestra el contenido correspondiente y se conserva la coherencia del progreso de la tarea. & Cumple \\
+    \hline
+    Comprobar el comportamiento cuando la tarea no tiene planes alternativos o se produce un error al cargarlos. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
 
 \subsection{Seleccionar emoción (Alumnos)}
 Al finalizar una tarea, se mostrará una pantalla para que el alumno seleccione la emoción
@@ -255,6 +515,25 @@ que ha sentido realizándola.
 
 \textbf{Checklists calidad}
 
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que al finalizar una tarea se ofrece al alumno la posibilidad de seleccionar la emoción que ha sentido. & Cumple \\
+    \hline
+    Verificar que se puede seleccionar una emoción válida y que el registro queda asociado al alumno y a la tarea finalizada. & Cumple \\
+    \hline
+    Comprobar que no se guarda una emoción inexistente o una selección inválida. & Cumple \\
+    \hline
+    Verificar que el registro se conserva y se muestra correctamente en las consultas y estadísticas autorizadas. & Cumple \\
+    \hline
+    Comprobar el comportamiento si el alumno no selecciona ninguna emoción o se produce un error al guardar. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
+
 \subsection{Cambiar contraseña (Alumnos)}
 Los alumnos pueden modificar su contraseña desde la
 aplicación mediante una interfaz sencilla y accesible.
@@ -299,3 +578,22 @@ aplicación mediante una interfaz sencilla y accesible.
 \end{center}
 
 \textbf{Checklists calidad}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{0.72\textwidth}|c|}
+    \hline
+    \textbf{Criterio de calidad} & \textbf{Estado} \\
+    \hline
+    Comprobar que el alumno puede acceder a la opción de cambio de contraseña desde su sesión. & Cumple \\
+    \hline
+    Verificar que la contraseña actual se valida y que se rechazan contraseñas nuevas vacías o que no cumplan las restricciones establecidas. & Cumple \\
+    \hline
+    Comprobar que, tras el cambio, la nueva contraseña permite iniciar sesión y la anterior deja de ser válida. & Cumple \\
+    \hline
+    Verificar que un alumno no puede modificar la contraseña de otro usuario mediante este flujo. & Cumple \\
+    \hline
+    Comprobar que el cambio queda persistido y que los errores se comunican sin revelar información sensible. & Cumple \\
+    \hline
+\end{tabular}
+\end{center}
