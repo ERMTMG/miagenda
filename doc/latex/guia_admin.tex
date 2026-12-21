@@ -33,7 +33,7 @@ Este listado:
 \end{itemize}
 
 \subsubsection{Crear un usuario}
-Para añadir un nuevo usuario al sistema, presione el botón marcado con un signo más. El botón llevará al submenú de creación de usuario, donde podrá introducir sus datos: \begin{itemize}
+Para añadir un nuevo usuario al sistema, presione el botón marcado con un signo más. El botón llevará al submenú de creación, donde podrá introducir los datos del nuevo usuario: \begin{itemize}
 	\item El nombre y apellidos del usuario
 	\item La imagen de perfil que se muestra (no es obligatorio que sea una fotografía real; puede ser un avatar)
 	\item El rol del usuario: o bien un alumno, o bien un tutor profesional, o un tutor familiar (en la aplicación, solo ``tutor''). 
@@ -62,16 +62,36 @@ Por razones de archivamiento, el sistema no permite eliminar usuarios completame
 \capturamanual{bocetos_manual/admin/alternar.png}
 
 \subsection{Gestión de clases}
+El menú de gestión de clases se accede presionando el botón central en el menú principal.
 \capturamanual{bocetos_manual/admin/gestion_clases.png}
 
 \subsubsection{Lista de clases}
+De nuevo, el principal componente del menú de gestión de clases es un listado de todas las clases existentes junto con su información. 
+
 \capturamanual{bocetos_manual/admin/lista_clases.png}
 
+De forma similar al listado de alumnos, éste puede ser ordenado por distintos criterios; por defecto, las clases se ordenan por su cantidad de miembros, pero también pueden distribuirse alfabéticamente o agrupadas por su curso. La barra de búsqueda funciona de manera similar, pudiendo filtrar clases por su nombre o por su curso (esto puede ser elegido, junto con el criterio de ordenación, en el submenú accedido por el botón con icono de embudo)
+
 \subsubsection{Crear una clase}
+Para añadir una nueva clase al sistema, presione el botón marcado con un signo más. El botón llevará al submenú de clase, donde podrá introducir los datos de la nueva clase: \begin{itemize}
+	\item El nombre de la clase
+	\item El curso o grado de la clase: 1º, 2º, etc.
+	\item Un pictograma de ARASAAC que represente a la clase. Se le permitirá búsqueda entre todos los pictogramas disponibles. 
+\end{itemize}
+
+También deberá añadir a los miembros de la clase, introduciendo los alumnos y el profesor o profesores que formen parte. Estos usuarios deberán estar previamente registrados en el sistema.
+
 \capturamanual{bocetos_manual/admin/crear_clase.png}
 
+Una vez se hayan introducido todos los datos, presione el botón ``Terminado'' en la esquina inferior derecha para crear el usuario dentro del sistema.
+
 \subsubsection{Modificar una clase}
+Al lado del nombre de cada clase en el listado, hay un botón con un icono de lápiz que permite modificar los datos de la clase. El submenú de modificación es idéntico al de creación. Puede pulsar el botón inferior derecho para guardar los cambios hechos. 
 \capturamanual{bocetos_manual/admin/modificar_clase.png}
 
 \subsubsection{Eliminar una clase}
+Si desea eliminar una clase enteramente en lugar de modificarla, puede presionar el botón con icono de papelera a la derecha de dicha clase.
+
 \capturamanual{bocetos_manual/admin/eliminar_clase.png}
+
+La acción de eliminar una clase no es reversible; una vez quede borrada, no puede volver a ``darse de alta'' como un usuario. Sin embargo, eliminar una clase con alumnos o profesores aún asignados a dicha clase no eliminará a estos alumnos ni profesores.
